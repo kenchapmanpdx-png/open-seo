@@ -21,10 +21,11 @@ export const COLLECTOR_KEYS = [
   "render",
   "axe",
   "lighthouse",
+  "certificate",
 ] as const;
 export type CollectorKey = (typeof COLLECTOR_KEYS)[number];
 
-import type { AxeData, LighthouseData, RenderData } from "./render-data";
+import type * as Sidecar from "./render-data";
 import type { CrawlScope, UnreadCoverage } from "./exports";
 
 export type Unavailable = { status: "unavailable"; reason: string };
@@ -542,7 +543,9 @@ export type CollectedData = {
   resources: Collected<ResourcesData>;
   jsonld: Collected<JsonLdData>;
   templates: Collected<TemplatesData>;
-  render: Collected<RenderData>;
-  axe: Collected<AxeData>;
-  lighthouse: Collected<LighthouseData>;
+  render: Collected<Sidecar.RenderData>;
+  axe: Collected<Sidecar.AxeData>;
+  lighthouse: Collected<Sidecar.LighthouseData>;
+  /** 1.12.0 (ADR-042): kept beside the other sidecar facts in render-data.ts */
+  certificate: Collected<Sidecar.CertificateData>;
 };

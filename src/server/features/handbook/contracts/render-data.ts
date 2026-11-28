@@ -150,3 +150,19 @@ export type LighthouseData = {
     inpMs: number | null;
   }>;
 };
+
+/**
+ * WO-B28-004 (ADR-042): certificate facts of the canonical host, read once
+ * per run by the sidecar `POST /tls` (SUPP-28). 1.12.0
+ */
+export type CertificateData = {
+  host: string;
+  /** Certificate `notAfter`, ISO 8601. */
+  validTo: string;
+  subject: string | null;
+  altNames: readonly string[];
+  /** Negotiated protocol, e.g. `TLSv1.3`; null when not reported. */
+  protocol: string | null;
+  /** When the sidecar read it, ISO 8601: days left count from here, so a replay gives the same answer. */
+  readAt: string;
+};

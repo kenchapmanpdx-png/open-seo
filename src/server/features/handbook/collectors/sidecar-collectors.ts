@@ -32,6 +32,7 @@ import {
 import { createRenderThrottle, perUrl, type Outcome } from "./sidecar-per-url";
 import { renderBatch } from "./sidecar-render-batch";
 import { createSidecarCall, type SidecarConfig } from "./sidecar-call";
+import { createCertificateCollector } from "./certificate";
 
 export type { SidecarConfig };
 import { renderOnlyLinks } from "./site-crawl";
@@ -386,5 +387,10 @@ export function createSidecarCollectors(config: SidecarConfig) {
     return collected.lighthouse ?? mobile;
   }
 
-  return [render, axe, lighthouse] as const;
+  return [
+    render,
+    axe,
+    lighthouse,
+    createCertificateCollector(sidecar),
+  ] as const;
 }

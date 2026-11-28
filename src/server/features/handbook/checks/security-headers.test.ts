@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { context, ORIGIN, statusOf } from "./check-test-fixtures";
-import { securityHeadersCheck } from "./security-headers";
+import { certificateCheck, securityHeadersCheck } from "./security-headers";
 
 const FULL: [string, string][] = [
   ["content-type", "text/html"],
@@ -44,5 +44,48 @@ describe("headers.security-by-value", () => {
       "HSTS max-age is 0 (HSTS disabled)",
     ]);
     expect(statusOf(result, "P8-05")).toBe("OPEN");
+  });
+});
+
+const cert = (validTo: string, protocol = "TLSv1.3") =>
+  certificateCheck.run(
+    context({
+      certificate: {
+        status: "ok",
+        host: "example.com",
+        validTo,
+        subject: "example.com",
+        altNames: ["example.com"],
+        protocol,
+        readAt: "2026-11-28T12:00:00.000Z",
+      },
+    }),
+  );
+
+describe("headers.certificate (SUPP-28)", () => {
+  it("a certificate with 14 days or less left is an S2 finding", async () => {
+    const result = await cert("2026-12-12T12:00:00.000Z");
+    expect(result.findings.map((f) => [f.severity, f.title])).toEqual([
+      ["S2", "HTTPS certificate expires in 14 days"],
+    ]);
+  });
+
+  it("more than 14 days left: no finding", async () => {
+    const result = await cert("2026-12-13T12:00:00.000Z");
+    expect(result.findings).toEqual([]);
+    expect(statusOf(result, "SUPP-28")).toBe("PASS");
+  });
+
+  it("a protocol below TLS 1.2 is an S4 finding", async () => {
+    const result = await cert("2027-06-01T00:00:00.000Z", "TLSv1.1");
+    expect(result.findings.map((f) => [f.severity, f.title])).toEqual([
+      ["S4", "HTTPS uses an old protocol (TLSv1.1)"],
+    ]);
+  });
+
+  it("certificate not read (no sidecar): N/A with the reason", async () => {
+    const result = await certificateCheck.run(context({}));
+    expect(statusOf(result, "SUPP-28")).toBe("NA");
+    expect(result.statuses[0]?.note).toBe("certificate not read: test");
   });
 });

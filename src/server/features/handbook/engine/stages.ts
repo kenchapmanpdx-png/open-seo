@@ -69,7 +69,8 @@ export function resolveCrawlMaxMinutes(env: string | undefined): number {
 /** Collector keys owned by a sidecar stage; every other collector runs in `crawl`. */
 const STAGE_COLLECTORS: Partial<Record<StageName, readonly CollectorKey[]>> = {
   render: ["render"],
-  axe: ["axe"],
+  // WO-B28-004: one cheap `/tls` call, no browser slot; rides the axe unit.
+  axe: ["axe", "certificate"],
   lighthouse: ["lighthouse"],
 };
 
@@ -151,6 +152,7 @@ export function completeCollected(
     render: collected.render ?? off,
     axe: collected.axe ?? off,
     lighthouse: collected.lighthouse ?? off,
+    certificate: collected.certificate ?? off,
   };
 }
 

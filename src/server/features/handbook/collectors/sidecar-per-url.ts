@@ -86,6 +86,7 @@ export const CLIENT_TIMEOUT_MS = {
   "/render": 120_000,
   "/axe": 150_000,
   "/lighthouse": 270_000,
+  "/tls": 15_000,
 } as const;
 export const SIDECAR_TIMEOUT = "sidecar timeout";
 /** A sidecar call not started because its stage unit reached its time budget (WO-B27-090). */

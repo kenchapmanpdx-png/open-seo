@@ -168,3 +168,63 @@ export const securityHeadersCheck: HandbookCheck = {
     return out.build();
   },
 };
+
+const DAY_MS = 86_400_000;
+const EXPIRY_DAYS = 14;
+const OLD_PROTOCOLS = new Set(["SSLv3", "TLSv1", "TLSv1.1"]);
+
+/**
+ * SUPP-28 (WO-B28-004, ADR-042): the canonical host's certificate, read once
+ * by the sidecar. ≤ 14 days to `validTo` (counted from when it was read) →
+ * S2; negotiated protocol below TLS 1.2 → S4. Certificate not read (no
+ * sidecar, plain HTTP, call failed) → N/A with the reason. Unscored.
+ */
+export const certificateCheck: HandbookCheck = {
+  id: "headers.certificate",
+  itemIds: ["SUPP-28"],
+  class: "HEADERS",
+  requires: [],
+  run(ctx) {
+    const out = createResult(["SUPP-28"]);
+    const cert = ctx.collected.certificate;
+    if (cert.status !== "ok") {
+      out.na("SUPP-28", `certificate not read: ${cert.reason}`);
+      return out.build();
+    }
+    const url = `https://${cert.host}/`;
+    const daysLeft = Math.floor(
+      (Date.parse(cert.validTo) - Date.parse(cert.readAt)) / DAY_MS,
+    );
+    const facts = `${cert.host}: valid to ${cert.validTo} (${daysLeft} days left on ${cert.readAt.slice(0, 10)}); subject ${cert.subject ?? "none"}; names ${cert.altNames.join(", ") || "none"}; protocol ${cert.protocol ?? "not reported"}`;
+    const ref = out.evidence("artifact", url, facts);
+    if (daysLeft <= EXPIRY_DAYS)
+      out.finding({
+        itemIds: ["SUPP-28"],
+        severity: "S2",
+        title:
+          daysLeft < 0
+            ? "HTTPS certificate has expired"
+            : `HTTPS certificate expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`,
+        detail: facts,
+        fix: "Renew the certificate (or turn on auto-renew in the host or CDN settings); browsers block the site with a warning once it expires.",
+        fixability: "FIXABLE",
+        effort: "S",
+        urls: [url],
+        evidenceRefs: [ref],
+      });
+    if (cert.protocol !== null && OLD_PROTOCOLS.has(cert.protocol))
+      out.finding({
+        itemIds: ["SUPP-28"],
+        severity: "S4",
+        title: `HTTPS uses an old protocol (${cert.protocol})`,
+        detail: facts,
+        fix: "Turn on TLS 1.2 and 1.3 and turn off older versions in the host or CDN TLS settings.",
+        fixability: "FIXABLE",
+        effort: "S",
+        urls: [url],
+        evidenceRefs: [ref],
+      });
+    out.pass("SUPP-28", facts, [ref]);
+    return out.build();
+  },
+};

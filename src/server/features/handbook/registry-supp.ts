@@ -246,6 +246,16 @@ export const SUPP_REGISTRY = z.array(suppEntrySchema).parse([
     effect: "SEO",
     evidence: ["rawHtml"],
   },
+  {
+    id: "SUPP-28",
+    title:
+      "HTTPS certificate expires within 14 days, or HTTPS uses a protocol below TLS 1.2",
+    refs: [14],
+    class: "deterministic",
+    severityDefault: "S2",
+    effect: "SEO",
+    evidence: ["artifact"],
+  },
 ]);
 
 export const SUPP_BY_ID: ReadonlyMap<string, (typeof SUPP_REGISTRY)[number]> =

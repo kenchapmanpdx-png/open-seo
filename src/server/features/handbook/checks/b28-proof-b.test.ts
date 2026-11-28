@@ -3,6 +3,7 @@ import type { PageSnapshot } from "@/server/features/handbook/contracts/collecto
 import { context, ORIGIN, snapshot, statusOf } from "./check-test-fixtures";
 import { headTagsCheck } from "./head-tags";
 import { pageStructureCheck } from "./page-structure";
+import { resourceStatusCheck } from "./resource-status";
 import { securityHeadersCheck } from "./security-headers";
 
 // WO-B28-001 proof rows for Semrush issue ids 101–223 that had no test at
@@ -31,6 +32,31 @@ describe("B28 Semrush proof (101–223)", () => {
 
   it("S104 multiple h1 tags open P4-01", async () => {
     expect((await h1Finding(["One", "Two"]))?.detail).toContain("2 H1s");
+  });
+
+  it("S211 a broken external script opens SUPP-20", async () => {
+    const result = await resourceStatusCheck.run(
+      context({
+        resources: {
+          status: "ok",
+          found: 1,
+          resources: [
+            {
+              url: "https://cdn.other.net/app.js",
+              kind: "js",
+              sourceUrls: [`${ORIGIN}/`],
+              probe: {
+                status: 404,
+                finalUrl: "https://cdn.other.net/app.js",
+                method: "HEAD",
+              },
+            },
+          ],
+        },
+      }),
+    );
+    expect(statusOf(result, "SUPP-20")).toBe("OPEN");
+    expect(result.findings[0]?.detail).toContain("cdn.other.net/app.js");
   });
 
   it("S205 no HSTS header opens P8-01", async () => {

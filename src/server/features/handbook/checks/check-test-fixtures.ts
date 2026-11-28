@@ -43,6 +43,7 @@ export function context(collected: Partial<CollectedData>): CheckContext {
       render: off,
       axe: off,
       lighthouse: off,
+      certificate: off,
       ...collected,
     },
   };

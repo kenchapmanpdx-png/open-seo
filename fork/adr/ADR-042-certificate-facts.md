@@ -1,6 +1,6 @@
 # ADR-042: certificate facts come from the sidecar; the start check names the fault
 
-- Status: accepted in part (B28 run 114, WO-B28-004). Sidecar endpoint and start-check messages done; collector `certificate` + SUPP-28 check next run.
+- Status: accepted (B28 runs 114–115, WO-B28-004). Run 114: sidecar endpoint and start-check messages. Run 115: collector `certificate` (rides the `axe` stage unit; `readAt` stored so days left replay the same) and SUPP-28 check `headers.certificate`.
 - Contracts: K3 `POST /tls` (`tlsRequestSchema`, `tlsResponseSchema`), collector `certificate` (optional). `CONTRACTS_VERSION` 1.11.0 → 1.12.0; sidecar 1.3.1 → 1.4.0 (the app refuses a sidecar on another contracts version, so both sidecars are rebuilt with the bump).
 
 ## Context

@@ -3,6 +3,7 @@ import type {
   AxeRequest,
   LighthouseRequest,
   RenderRequest,
+  TlsRequest,
 } from "@/server/features/handbook/contracts/sidecar";
 import type { HandbookDepth } from "@/server/features/handbook/contracts/exports";
 import type { LighthouseScope } from "@/server/features/handbook/engine/depth";
@@ -14,6 +15,8 @@ import {
   UNIT_TIME_LIMIT,
   type Outcome,
 } from "./sidecar-per-url";
+
+type SidecarBody = RenderRequest | AxeRequest | LighthouseRequest | TlsRequest;
 
 export type SidecarConfig = {
   url: string;
@@ -58,7 +61,7 @@ export function createSidecarCall(config: SidecarConfig) {
   };
   const sidecar = <T extends z.ZodTypeAny>(
     path: keyof typeof CLIENT_TIMEOUT_MS,
-    body: RenderRequest | AxeRequest | LighthouseRequest,
+    body: SidecarBody,
     schema: T,
   ) =>
     gate(() =>
@@ -75,7 +78,7 @@ export function createSidecarCall(config: SidecarConfig) {
 async function call<T extends z.ZodTypeAny>(
   config: SidecarConfig,
   path: keyof typeof CLIENT_TIMEOUT_MS,
-  body: RenderRequest | AxeRequest | LighthouseRequest,
+  body: SidecarBody,
   schema: T,
 ): Promise<Outcome<z.output<T>>> {
   try {

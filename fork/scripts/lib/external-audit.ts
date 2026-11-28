@@ -208,7 +208,10 @@ type Mapping = { ids: string[] } | { skip: string } | { siteAudit: string };
 const ids = (...x: string[]): Mapping => ({ ids: x });
 const skip = (reason: string): Mapping => ({ skip: reason });
 const sa = (code: string): Mapping => ({ siteAudit: code });
-const NO_TLS = "cap note: no TLS handshake API in the runtime (fetch fails)";
+const WRONG_NAME =
+  "start check: the run does not start and names the wrong-name certificate (ADR-042)";
+const NO_CIPHERS =
+  "cap note: needs a scan of every cipher suite; the negotiated protocol is SUPP-28 (ADR-042)";
 
 /**
  * Semrush Site Audit check names → Handbook ids. Source: the 101-check catalog
@@ -225,7 +228,9 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Duplicate content": ids("P3-12", "SUPP-17"),
   "Broken internal links": ids("P3-08"),
   "Pages not crawled": ids("P3-13"),
-  "DNS resolution issue": skip("covered by fetch failure (pages not read)"),
+  "DNS resolution issue": skip(
+    "start check: the run does not start and names the DNS failure (B27 WO-002)",
+  ),
   "We couldn't open the page's URL": ids("P3-13"),
   "Broken external links": ids("P5-13"),
   "Broken internal images": ids("SUPP-20"),
@@ -242,9 +247,10 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Hreflang conflicts within page source code": ids("P3-24"),
   "Issues with incorrect hreflang links": ids("P3-24"),
   "Non-secure pages": ids("P3-01"),
-  "Certificate Expiration": skip(NO_TLS),
-  "Old security protocol version": skip(NO_TLS),
-  "Certificate registered to incorrect name": skip(NO_TLS),
+  // WO-B28-004 (ADR-042): certificate facts from the sidecar `/tls`.
+  "Certificate Expiration": ids("SUPP-28"),
+  "Old security protocol version": ids("SUPP-28"),
+  "Certificate registered to incorrect name": skip(WRONG_NAME),
   "Issues with mixed content": ids("SUPP-21"),
   "Links lead to HTTP pages for HTTPS site": ids("SUPP-22"),
   "Neither canonical URL nor 301 redirect from HTTP homepage": ids("P3-01"),
@@ -256,7 +262,7 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Multiple canonical URLs": ids("P3-04"),
   "Meta refresh redirects": ids("SUPP-23"),
   "Broken internal JavaScript and CSS files": ids("SUPP-20"),
-  "Insecure encryption algorithms": skip(NO_TLS),
+  "Insecure encryption algorithms": skip(NO_CIPHERS),
   "Sitemap file too large": ids("P3-12"),
   "Malformed links": ids("SUPP-24"),
   // Semrush validates values too: empty / relative values are P6-02 (B18).
@@ -265,7 +271,7 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Title element is too short": ids("P4-01"),
   "Title element is too long": ids("P4-01"),
   "Missing h1": ids("P4-01", "P4-08"),
-  "Multiple h1 tags": sa("multiple-h1"),
+  "Multiple h1 tags": ids("P4-01"),
   "Duplicate content in h1 and title": skip("no ranking evidence"),
   "Missing meta description": ids("P4-03"),
   "Too many on-page links": skip("no ranking evidence"),
@@ -297,7 +303,9 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Uncached JavaScript and CSS files": ids("P7-07"),
   "Too large JavaScript and CSS total size": ids("P2-05", "P7-05"),
   "Too many JavaScript and CSS files": ids("P7-05"),
-  "Unminified JavaScript and CSS files": skip("Lighthouse covers it"),
+  "Unminified JavaScript and CSS files": skip(
+    "CWV effect only, measured by P7-09",
+  ),
   "Warning - Too long URLs": skip("low value"),
   "Llms.txt not found": skip("handbook: no proven effect"),
   "Too long URLs": skip("low value"),
@@ -319,7 +327,9 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Resources formatted as page links": ids("P3-12"),
   "Links with no anchor text": ids("SUPP-01"),
   "Links with non-descriptive anchor text": ids("SUPP-01"),
-  "External pages or resources with 403 HTTP status code": ids("P5-13"),
+  "External pages or resources with 403 HTTP status code": skip(
+    "403 off-site = a bot or platform block, info only by design (ADR-031); P5-13 lists it as info",
+  ),
   "Llms.txt has formatting issues": skip("handbook: no proven effect"),
   "Too much content": skip("no ranking evidence"),
   "Outdated content": ids("P3-17"),

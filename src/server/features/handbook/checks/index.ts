@@ -44,7 +44,7 @@ import { schemaEventCheck } from "./schema-event";
 import { schemaListsArticlesCheck } from "./schema-lists-articles";
 import { schemaLocalBusinessCheck } from "./schema-localbusiness";
 import { schemaVisibilityCheck } from "./schema-visibility";
-import { securityHeadersCheck } from "./security-headers";
+import { certificateCheck, securityHeadersCheck } from "./security-headers";
 import { sitemapLastmodCheck } from "./sitemap-lastmod";
 import { socialMetaCheck } from "./social-meta";
 import { suppAeoCheck } from "./supp-aeo";
@@ -68,6 +68,7 @@ export const HANDBOOK_CHECKS: readonly HandbookCheck[] = [
   urlInventoryCheck,
   duplicatesCheck,
   securityHeadersCheck,
+  certificateCheck,
   jsonLdIntegrityCheck,
   entityNodesCheck,
   linkHygieneCheck,
