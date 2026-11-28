@@ -69,3 +69,19 @@ Red outputs: `fork/runs/b28/wo002-<n>-red.txt`, `wo004-red.txt` (local). Decisio
 | #19 (A empty H1)                                      | P4-01 "empty H1"; logo-only H1 reads as its alt                                                                                                                   |
 | #22 (A double slash)                                  | P2-12 "double slash"                                                                                                                                              |
 | Open for run 116                                      | #2, #5, #7, #8, #10, #11, #16, #18, #20, #21; default skips #9, #12, #14; #15 skip (needs fetches); BadGEO seeds for P3-08 / P3-12 / P4-01 / P2-12 / SUPP-30      |
+
+## WO-B28-002 progress (run 116)
+
+| GAP / row                                | Result                                                                                                                                                         |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BadGEO seeds (run 115 rules)             | `/failing-links.html` (P3-08: loop + 500), `/sitemap-index.xml` → `/sitemap-broken.xml` (P3-12), `/empty-h1.html` (P4-01), `/notes//double-slash.html` (P2-12) |
+| #7 (S39; A multiple title / description) | P4-01 / P3-04 from `head.tagCounts`                                                                                                                            |
+| #8 (S43)                                 | P3-12 over 50 MB / 50,000 URLs; cut-off sitemaps now read up to the cap (bug fix)                                                                              |
+| #10 (S114; A HTML lang invalid)          | SUPP-31; map `ids("P3-24", "SUPP-31")` / `ids("SUPP-31")`                                                                                                      |
+| #11 (S115)                               | SUPP-32                                                                                                                                                        |
+| #20 (A canonical HTTPS → HTTP)           | P3-04                                                                                                                                                          |
+| #21 (A hreflang invalid / duplicates)    | P3-24                                                                                                                                                          |
+| #9, #12, #14                             | default skips                                                                                                                                                  |
+| #15, #16, #18                            | skip with reason (needs fetches / no ranking effect / page age)                                                                                                |
+| #2                                       | by design: plain intentional blocks unlisted; conflicts stay P3-14 / P3-12                                                                                     |
+| Open for run 117                         | #5 HTTP-only (fixture decision, ADR-043 addendum §5); S212 click depth (`sa` only)                                                                             |

@@ -1,6 +1,6 @@
 # ADR-043: B28 coverage gaps closed from data the run already holds
 
-- Status: accepted (B28 run 115, WO-B28-002 part 1). More GAPs follow in run 116.
+- Status: accepted (B28 run 115, WO-B28-002 part 1; addendum run 116, part 2).
 - Contracts: additive optional `LighthouseData.pages[].uncompressed` (Lighthouse `uses-text-compression` items). Additive, not K3 (the sidecar response is unchanged): `CONTRACTS_VERSION` 1.12.0 kept, as ADR-039.
 
 ## Context
@@ -29,3 +29,19 @@ WO-B28-001 listed 22 Semrush / Ahrefs issues the app missed (`fork/reports/cover
 - "403 links are broken" → count 403 in P3-08.
 - "compression in P7-07" → move SUPP-30 into P7-07 (scored).
 - "no empty-H1 rule" → drop the P4-01 empty-H1 reason.
+
+## Addendum (run 116, WO-B28-002 part 2)
+
+Contracts (additive, optional, not K3; `CONTRACTS_VERSION` 1.12.0 kept, as ADR-039): `PageSnapshot.head.tagCounts` (`<title>` tags outside SVG, meta description tags, distinct canonical URLs); `SitemapData.sources[].bytes` (Content-Length, else bytes read), `.urlCount` (`<url>` entries), `.truncated` (body cut at the fetch cap). `<meta charset>` is kept as `head.meta.charset` (no type change). `AiAddressedText` moved to `contracts/ai-addressed.ts` (re-exported; max-lines).
+
+1. Handbook items extended (scored):
+   - P4-01: more than one `<title>` (SVG titles not counted) or meta description tag, S3.
+   - P3-04: more than one distinct canonical URL, S3 (Google ignores them all, as if none, ADR-038); an HTTPS page whose canonical is the HTTP URL is never a "canonicalised duplicate" and is named in the not-self-canonical row.
+   - P3-24: hreflang value not a language code (`en_US`, region `UK`), one URL under two languages, two URLs for one language.
+   - P3-12: a sitemap file over 50 MB (Content-Length) or 50,000 `<url>` entries joins "Sitemap files that cannot be read".
+2. Fix found on the way: a sitemap past the 2 MB fetch cap failed XML parsing, so all its URLs were dropped and (since run 115) it was reported unreadable. Its `<loc>` values up to the cap are now read and it is not reported.
+3. New SUPP items (unscored): SUPP-31 `<html lang>` missing or not a language code; SUPP-32 no charset in the Content-Type header, `<meta charset>` or http-equiv.
+4. Skips (map rows, reasons in `SEMRUSH_MAP`): title length floor, word-count floor, JS / CSS file count (WO defaults); third-party robots.txt (needs fetches); links to images / files (no ranking effect); page age ("Outdated content"). Plain intentional Disallow / noindex pages stay unlisted; conflicts stay P3-14 / P3-12.
+5. Open: #5 HTTP-only site. The obvious rule ("canonical origin is http:") also fires on the HTTP-served BadGEO / GoodGEO fixtures; it needs either a fixture exemption or HTTPS fixtures (decide next run). Password field on HTTP: no form-field facts in the raw crawl.
+
+Revert phrases: "no duplicate head-tag rule" (drop the P4-01 / P3-04 count rows); "hreflang values not checked" (drop the P3-24 value reasons); "no sitemap size rule".

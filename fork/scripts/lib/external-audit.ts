@@ -268,7 +268,10 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   // Semrush validates values too: empty / relative values are P6-02 (B18).
   "Structured data that contains markup errors": ids("P6-08", "P6-02"),
   "Viewport width not set": ids("P4-04"),
-  "Title element is too short": ids("P4-01"),
+  // WO-B28-002 #9: default skip; say "add the Semrush length checks" to add it as S4 info.
+  "Title element is too short": skip(
+    "title length floor (default skip, WO-B28-002)",
+  ),
   "Title element is too long": ids("P4-01"),
   "Missing h1": ids("P4-01", "P4-08"),
   "Multiple h1 tags": ids("P4-01"),
@@ -285,7 +288,10 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   // WO-B28-002 #11: header charset, <meta charset> or http-equiv.
   "Encoding not declared": ids("SUPP-32"),
   "Doctype not declared": ids("SUPP-26"),
-  "Low word count": sa("thin-content"),
+  // WO-B28-002 #12: default skip; thin pages are judged by content, not a word floor.
+  "Low word count": skip(
+    "word-count floor beyond thin-content (default skip, WO-B28-002)",
+  ),
   "Incompatible plugins used": skip("Flash / Java era"),
   "Frames used": skip("rare"),
   "Underscores in URL": skip("no ranking effect"),
@@ -303,7 +309,10 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Uncompressed JavaScript and CSS files": ids("SUPP-30"),
   "Uncached JavaScript and CSS files": ids("P7-07"),
   "Too large JavaScript and CSS total size": ids("P2-05", "P7-05"),
-  "Too many JavaScript and CSS files": ids("P7-05"),
+  // WO-B28-002 #14: default skip; the byte weight is P2-05 / P7-05.
+  "Too many JavaScript and CSS files": skip(
+    "JS / CSS file count (default skip, WO-B28-002)",
+  ),
   "Unminified JavaScript and CSS files": skip(
     "CWV effect only, measured by P7-09",
   ),
@@ -320,12 +329,18 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Orphaned sitemap pages": ids("P3-12"),
   "Pages have high Document Interactive Time": ids("P7-09"),
   "Blocked by X-Robots-Tag: noindex HTTP header": ids("P3-14"),
-  "Disallowed external resources": ids("P3-20"),
+  // WO-B28-002 #15: own-host blocks are P3-20; third-party robots.txt would need new fetches.
+  "Disallowed external resources": skip(
+    "third-party robots.txt not fetched (B28 zero-new-fetch rule)",
+  ),
   "Broken external JavaScript and CSS files": ids("SUPP-20"),
   "Page crawl depth": sa("deep-page"),
   "Pages with only one internal link": ids("P3-12"),
   "Permanent redirects": ids("P3-08"),
-  "Resources formatted as page links": ids("P3-12"),
+  // WO-B28-002 #16: inclusion rule — a link to an image or file does no ranking harm.
+  "Resources formatted as page links": skip(
+    "link to an image / file: no SEO or GEO effect",
+  ),
   "Links with no anchor text": ids("SUPP-01"),
   "Links with non-descriptive anchor text": ids("SUPP-01"),
   "External pages or resources with 403 HTTP status code": skip(
@@ -333,7 +348,10 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   ),
   "Llms.txt has formatting issues": skip("handbook: no proven effect"),
   "Too much content": skip("no ranking evidence"),
-  "Outdated content": ids("P3-17"),
+  // WO-B28-002 #18: page age is not a defect; P3-17 checks that lastmod is truthful.
+  "Outdated content": skip(
+    "page age alone is not a defect (P3-17 checks lastmod truth)",
+  ),
   "Low Semantic HTML usage": ids("P4-08"),
   "Content not optimized": skip("LLM-judged content checks; not comparable"),
 };
