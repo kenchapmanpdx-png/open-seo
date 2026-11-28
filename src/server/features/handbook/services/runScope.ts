@@ -10,6 +10,10 @@ import {
   resolveCrawlMaxMinutes,
 } from "@/server/features/handbook/engine/stages";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import type {
+  CollectedData,
+  Coverage,
+} from "@/server/features/handbook/contracts/collectors";
 
 export async function runScope(
   input: { projectId: string; auditId: string | null },
@@ -27,4 +31,17 @@ export async function runScope(
       await getOptionalEnvValue(CRAWL_MAX_MINUTES_ENV),
     ),
   };
+}
+
+/** Page coverage plus the live pages the render did not read (WO-B27-090, ADR-041). */
+export function runCoverage(
+  collected: Partial<CollectedData>,
+): Coverage | null {
+  const pages = collected.pages;
+  if (pages?.status !== "ok" || !pages.coverage) return null;
+  const render = collected.render;
+  const unrendered = render?.status === "ok" ? render.unrendered : undefined;
+  return unrendered?.length
+    ? { ...pages.coverage, unrendered }
+    : pages.coverage;
 }

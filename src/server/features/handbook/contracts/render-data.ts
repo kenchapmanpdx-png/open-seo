@@ -91,6 +91,12 @@ export type RenderData = {
     bytes: number | null;
     method: "head" | "range" | "unknown";
   }>;
+  /**
+   * Live pages the render did not read, with the reason (WO-B27-090: the
+   * render time limit, or the sidecar's per-page failure). Absent = every
+   * live page rendered. Additive, not K3; 1.11.0 kept (ADR-041)
+   */
+  unrendered?: ReadonlyArray<{ url: string; reason: string }>;
 };
 
 /** One `<video>` or video `<iframe>` after render. 1.5.0 */

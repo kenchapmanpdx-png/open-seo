@@ -1,4 +1,3 @@
-import type { z } from "zod";
 import type {
   CollectedData,
   Collector,
@@ -13,12 +12,8 @@ import {
   axeResponseSchema,
   lighthouseResponseSchema,
   renderResponseSchema,
-  type AxeRequest,
-  type LighthouseRequest,
   type RenderRequest,
 } from "@/server/features/handbook/contracts/sidecar";
-import type { HandbookDepth } from "@/server/features/handbook/contracts/exports";
-import type { LighthouseScope } from "@/server/features/handbook/engine/depth";
 import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
 import { numericMismatches } from "@/server/features/handbook/engine/numeric-parity";
 import { renderRemovedAiTexts } from "@/server/features/handbook/engine/ai-addressed";
@@ -34,14 +29,11 @@ import {
   sampleUrls,
   screenshotTargets,
 } from "./sidecar-targets";
-import {
-  CLIENT_TIMEOUT_MS,
-  createRenderThrottle,
-  createSidecarGate,
-  perUrl,
-  SIDECAR_TIMEOUT,
-  type Outcome,
-} from "./sidecar-per-url";
+import { createRenderThrottle, perUrl, type Outcome } from "./sidecar-per-url";
+import { renderBatch } from "./sidecar-render-batch";
+import { createSidecarCall, type SidecarConfig } from "./sidecar-call";
+
+export type { SidecarConfig };
 import { renderOnlyLinks } from "./site-crawl";
 import {
   encode,
@@ -68,74 +60,15 @@ import {
  * the site-scoped SSRF fetch. Per-URL failures are logged and skipped; when
  * every URL fails the collector is unavailable with the first reason.
  */
-export type SidecarConfig = {
-  url: string;
-  token: string;
-  /** Default `quick` (pre-B9 sampling). */
-  depth?: HandbookDepth;
-  /** `HANDBOOK_RENDER_CONCURRENCY`; clamped to 1…8, default 3. */
-  concurrency?: number;
-  /** `HANDBOOK_LIGHTHOUSE` at `full`; default `templates`. */
-  lighthouse?: LighthouseScope;
-};
-
-const DEFAULT_CONCURRENCY = 3;
 /** A known non-2xx status (null = sidecar saw no main response). */
 const non2xx = (status: number | null) =>
   status !== null && (status < 200 || status >= 300);
 
 type LighthousePage = LighthouseData["pages"][number];
 
-async function call<T extends z.ZodTypeAny>(
-  config: SidecarConfig,
-  path: keyof typeof CLIENT_TIMEOUT_MS,
-  body: RenderRequest | AxeRequest | LighthouseRequest,
-  schema: T,
-): Promise<Outcome<z.output<T>>> {
-  try {
-    const res = await fetch(`${config.url.replace(/\/$/, "")}${path}`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${config.token}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS[path]),
-    });
-    if (res.status === 504) return { ok: false, reason: SIDECAR_TIMEOUT };
-    if (!res.ok)
-      return {
-        ok: false,
-        reason: `sidecar ${path} ${res.status}: ${(await res.text()).slice(0, 200)}`,
-      };
-    const parsed = schema.safeParse(await res.json());
-    if (!parsed.success)
-      return { ok: false, reason: `sidecar ${path} response failed K3 schema` };
-    return { ok: true, value: parsed.data as z.output<T> };
-  } catch (error) {
-    if (error instanceof Error && error.name === "TimeoutError")
-      return { ok: false, reason: SIDECAR_TIMEOUT };
-    return {
-      ok: false,
-      reason: `sidecar ${path} unreachable: ${error instanceof Error ? error.message : String(error)}`,
-    };
-  }
-}
-
 export function createSidecarCollectors(config: SidecarConfig) {
   const full = config.depth === "full";
-  const want = config.concurrency ?? DEFAULT_CONCURRENCY;
-  const limit = createLimiter(
-    Number.isInteger(want) && want >= 1
-      ? Math.min(want, 8)
-      : DEFAULT_CONCURRENCY,
-  );
-  const gate = createSidecarGate(config.url);
-  const sidecar = <T extends z.ZodTypeAny>(
-    path: keyof typeof CLIENT_TIMEOUT_MS,
-    body: RenderRequest | AxeRequest | LighthouseRequest,
-    schema: T,
-  ) => gate(() => limit(() => call(config, path, body, schema)));
+  const { sidecar, startUnit } = createSidecarCall(config);
   // Lighthouse cannot run two audits at once in one sidecar process.
   const oneAtATime = createLimiter(1);
   // `all`: URLs already tried by an earlier batch of this process, so a
@@ -145,12 +78,15 @@ export function createSidecarCollectors(config: SidecarConfig) {
   const render: Collector<"render"> = {
     key: "render",
     dependsOn: full ? ["templates", "pages"] : ["templates"],
-    collect: (ctx, collected) => {
+    collect: async (ctx, collected) => {
+      startUnit();
       const samples = sampleUrls(collected);
-      const urls = full && samples ? livePageUrls(collected) : samples;
-      const effects = effectPicker(collected, urls ?? []);
+      const all = full && samples ? livePageUrls(collected) : samples;
+      // WO-B27-090: earlier render batches' pages (effects already counted).
+      const prior = collected.render?.status === "ok" ? collected.render : null;
+      const effects = effectPicker(collected, all ?? [], prior?.pages);
       const shots = full
-        ? screenshotTargets(urls ?? [], samples ?? [])
+        ? screenshotTargets(all ?? [], samples ?? [])
         : new Set((samples ?? []).map(normalizeUrl));
       // Non-2xx renders are skipped: they hold no page to read.
       const retryThrottled = createRenderThrottle((retryInMs) =>
@@ -164,7 +100,11 @@ export function createSidecarCollectors(config: SidecarConfig) {
           config.url,
           () => ctx.log("handbook.sidecar.render_retry", { url: body.url }),
         );
-      return perUrl(ctx, "render", urls, async (url) => {
+      return renderBatch(ctx, collected, all, renderPage);
+
+      async function renderPage(
+        url: string,
+      ): Promise<Outcome<RenderData["pages"][number]>> {
         const base = {
           url,
           viewport: "mobile",
@@ -273,7 +213,7 @@ export function createSidecarCollectors(config: SidecarConfig) {
           consoleErrors: js.value.consoleErrors,
         };
         return { ok: true, value: page };
-      });
+      }
     },
   };
 
@@ -281,6 +221,7 @@ export function createSidecarCollectors(config: SidecarConfig) {
     key: "axe",
     dependsOn: full ? ["templates", "pages"] : ["templates"],
     collect: (ctx, collected) => {
+      startUnit();
       // `full`: every live page (same set the render collector reads).
       const samples = sampleUrls(collected);
       const urls = full && samples ? livePageUrls(collected) : samples;
@@ -351,6 +292,7 @@ export function createSidecarCollectors(config: SidecarConfig) {
     key: "lighthouse",
     dependsOn: full ? ["templates", "render"] : ["templates"],
     async collect(ctx, collected) {
+      startUnit();
       const home = new URL("/", ctx.origin).href;
       const mobile = lighthouseRun(ctx, "mobile");
       if (!full) {

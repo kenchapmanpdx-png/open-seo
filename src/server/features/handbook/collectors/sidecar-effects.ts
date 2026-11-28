@@ -42,10 +42,16 @@ const MAX_EXTRA_EFFECTS = 20;
 export function effectPicker(
   collected: Partial<CollectedData>,
   rendered: string[],
+  /** Pages an earlier render batch kept (WO-B27-090): their effects count. */
+  prior: RenderData["pages"] = [],
 ) {
   const effectSet = effectRenderUrls(collected, rendered);
-  const measured = new Set<string>();
-  let extra = 0;
+  const measured = new Set(
+    prior.flatMap((p) => p.js.robotsBlocked?.urls ?? []),
+  );
+  let extra = prior.filter(
+    (p) => p.js.robotsBlocked && !effectSet.has(normalizeUrl(p.url)),
+  ).length;
   return {
     pick(url: string, requests: RenderResponse["requests"]): boolean {
       const robots = collected.robots;

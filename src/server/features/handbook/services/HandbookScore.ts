@@ -3,6 +3,7 @@ import { getReportRows } from "@/server/features/handbook/repositories/HandbookR
 import { z } from "zod";
 import {
   crawlScopeSchema,
+  unrenderedSchema,
   REPORT_JSON_VERSION,
   reportJsonSchema,
   type ReportJson,
@@ -28,6 +29,7 @@ import { HandbookGradeRepository } from "@/server/features/handbook/repositories
 const coverageExtraSchema = z.object({
   shortName: z.literal(true).optional(),
   scope: crawlScopeSchema.optional(),
+  unrendered: unrenderedSchema.optional(),
 });
 function coverageExtra(json: string | null) {
   if (!json) return {};

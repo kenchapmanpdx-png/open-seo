@@ -13,6 +13,8 @@ const MAX_UNTEMPLATED_EFFECTS = 10;
 const CONTACT_PATH = /\/contact/i;
 /** Lighthouse pages per stage batch in `all` mode (ADR-018). */
 export const LIGHTHOUSE_BATCH_SIZE = 25;
+/** Live pages per render stage batch (WO-B27-090, ADR-041). */
+export const RENDER_BATCH_SIZE = 50;
 
 /** Template rank-1 samples (max 16 unless `max`); null when templates are unavailable. */
 export function sampleUrls(

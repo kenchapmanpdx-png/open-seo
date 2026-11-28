@@ -120,6 +120,7 @@ describe("HandbookService.getRunDetail coverage extras", () => {
           notFollowed: 0,
           variants: { sampled: 0, skipped: 0 },
         },
+        unrendered: [{ url: "https://a.test/x", reason: "render time limit" }],
       },
     });
     const detail = await HandbookService.getRunDetail("project", "run");
@@ -127,6 +128,7 @@ describe("HandbookService.getRunDetail coverage extras", () => {
       expect.arrayContaining([
         expect.stringContaining("short name"),
         expect.stringContaining("Scope: 481 of 612 sitemap pages"),
+        expect.stringContaining("Not rendered in a browser: 1 page "),
       ]),
     );
   });

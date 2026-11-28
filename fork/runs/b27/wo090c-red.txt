@@ -1,0 +1,30 @@
++ 120
+
+ ❯ src/server/features/handbook/collectors/sidecar-render-batches.test.ts:88:25
+     86|   it("each batch renders the next pages and lists the rest", async () …
+     87|     const first = await runBatches(1);
+     88|     expect(first.pages).toHaveLength(50);
+       |                         ^
+     89|     expect(first.unrendered).toHaveLength(70);
+     90|     const all = await runBatches(3);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/server/features/handbook/collectors/sidecar-render-batches.test.ts > render page batches > stops starting renders at the unit budget and states the pages left
+AssertionError: expected 120 to be less than 120
+ ❯ src/server/features/handbook/collectors/sidecar-render-batches.test.ts:116:33
+    114|     const result = await runBatches(3, 10 * 60_000);
+    115|     const left = result.unrendered ?? [];
+    116|     expect(result.pages.length).toBeLessThan(120);
+       |                                 ^
+    117|     expect(result.pages.length + left.length).toBe(120);
+    118|     expect(new Set(left.map((u) => u.reason))).toEqual(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  08:22:02
+   Duration  370ms (import 45%, transform 28%, tests 26%, worker 1%)
+

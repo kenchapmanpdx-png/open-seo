@@ -522,6 +522,8 @@ export type Coverage = {
   shortName?: true;
   /** Page limit, scope and unread sitemap URLs (WO-B27-003 / 004). Additive, not K3; 1.11.0 kept (ADR-040) */
   scope?: CrawlScope;
+  /** Live pages the render did not read, with the reason (WO-B27-090). Additive, not K3; 1.11.0 kept (ADR-041) */
+  unrendered?: ReadonlyArray<{ url: string; reason: string }>;
 };
 
 export type CollectedData = {

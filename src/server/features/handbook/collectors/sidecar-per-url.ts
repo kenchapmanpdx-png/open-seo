@@ -9,6 +9,7 @@ export async function perUrl<T>(
   key: string,
   urls: readonly string[] | null,
   each: (url: string) => Promise<Outcome<T>>,
+  onFail: (url: string, reason: string) => void = () => {},
 ): Promise<
   { status: "ok"; pages: T[] } | { status: "unavailable"; reason: string }
 > {
@@ -24,6 +25,7 @@ export async function perUrl<T>(
     if (outcome.ok) pages.push(outcome.value);
     else {
       firstError ??= outcome.reason;
+      onFail(url, outcome.reason);
       ctx.log("handbook.sidecar.skip", { key, url, reason: outcome.reason });
     }
   }
@@ -86,6 +88,8 @@ export const CLIENT_TIMEOUT_MS = {
   "/lighthouse": 270_000,
 } as const;
 export const SIDECAR_TIMEOUT = "sidecar timeout";
+/** A sidecar call not started because its stage unit reached its time budget (WO-B27-090). */
+export const UNIT_TIME_LIMIT = "render time limit";
 export const SIDECAR_UNAVAILABLE = "sidecar unavailable";
 /** Timeouts in a row before the sidecar is treated as down (WO-B12-003). */
 const TIMEOUTS_BEFORE_DOWN = 3;

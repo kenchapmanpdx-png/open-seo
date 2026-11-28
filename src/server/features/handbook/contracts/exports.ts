@@ -131,6 +131,11 @@ export const crawlScopeSchema = z.object({
   /** Parameter variants of known pages: one sample per pattern read, uncounted. */
   variants: z.object({ sampled: count, skipped: count }),
 });
+/** WO-B27-090 (ADR-041): live pages the render did not read. */
+export const unrenderedSchema = z
+  .array(z.object({ url: z.string(), reason: z.string() }))
+  .readonly();
+
 export type CrawlScope = z.infer<typeof crawlScopeSchema>;
 
 export const reportJsonSchema = z.object({
@@ -159,6 +164,8 @@ export const reportJsonSchema = z.object({
         shortName: z.literal(true).optional(),
         /** WO-B27-003 / 004: page limit, scope and unread sitemap URLs. */
         scope: crawlScopeSchema.optional(),
+        /** WO-B27-090: live pages not rendered, with the reason (ADR-041). */
+        unrendered: unrenderedSchema.optional(),
       })
       .optional(),
   }),

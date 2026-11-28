@@ -31,6 +31,19 @@ describe("capNotes", () => {
     ]);
   });
 
+  // WO-B27-090: pages the render did not read are counted by reason and listed.
+  it("states the pages not rendered and why", () => {
+    const [note] = capNotes({ coverageCapped: false, coverageRead: 3 }, null, {
+      unrendered: [
+        { url: "https://a.test/x", reason: "render time limit" },
+        { url: "https://a.test/y", reason: "sidecar timeout" },
+      ],
+    });
+    expect(note).toBe(
+      "Not rendered in a browser: 2 pages (render time limit 1, sidecar timeout 1); checks that need the rendered page skip them: https://a.test/x, https://a.test/y.",
+    );
+  });
+
   it("names the Handbook page limit when Handbook coverage was capped", () => {
     expect(
       capNotes({ coverageCapped: true, coverageRead: 80 }, audit(30, 500)),

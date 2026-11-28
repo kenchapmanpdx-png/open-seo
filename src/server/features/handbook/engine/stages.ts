@@ -8,6 +8,7 @@ import type { EvidenceStore } from "@/server/features/handbook/contracts/evidenc
 import {
   LIGHTHOUSE_BATCH_SIZE,
   livePageUrls,
+  RENDER_BATCH_SIZE,
 } from "@/server/features/handbook/collectors/sidecar-targets";
 import {
   lighthouseCapMinutes,
@@ -179,7 +180,12 @@ export function planBatches(
 ): Record<StageName, number> {
   return {
     crawl: 2,
-    render: 1,
+    // WO-B27-090: one step per 50 live pages, so no render step nears the
+    // 30-min step limit (a timed-out body keeps rendering beside its retry).
+    render: Math.max(
+      1,
+      Math.ceil((livePageUrls(crawl)?.length ?? 0) / RENDER_BATCH_SIZE),
+    ),
     axe: 1,
     lighthouse:
       lighthouse === "all"

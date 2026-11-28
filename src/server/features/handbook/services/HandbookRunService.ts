@@ -1,7 +1,10 @@
 import { eq } from "drizzle-orm";
 import { scoreRun } from "./HandbookScore";
 import { z } from "zod";
-import { crawlScopeSchema } from "@/server/features/handbook/contracts/exports";
+import {
+  crawlScopeSchema,
+  unrenderedSchema,
+} from "@/server/features/handbook/contracts/exports";
 import { db } from "@/db";
 import { projects } from "@/db/schema";
 import { getOpenRouterAccess } from "@/server/lib/openrouter";
@@ -82,7 +85,7 @@ import type { SerpDeps } from "@/server/features/handbook/llm/serp-originality-c
 import type { OpenRouterAccess } from "@/server/lib/openrouter";
 import { HandbookRepository } from "@/server/features/handbook/repositories/HandbookRepository";
 import { collectRunUnit } from "@/server/features/handbook/engine/map-stage";
-import { runScope } from "./runScope";
+import { runCoverage, runScope } from "./runScope";
 import {
   COPY_QUALITY_ENV,
   copyQualityEnvOn,
@@ -367,10 +370,9 @@ async function runStage(
           rows: rowsSaved,
         });
         await HandbookRepository.saveLlmCalls(input.runId, llmCalls);
-        const pages = result.collected.pages;
         const summary: z.infer<typeof runSummarySchema> = {
           tier: result.intake.tier,
-          coverage: pages.status === "ok" ? (pages.coverage ?? null) : null,
+          coverage: runCoverage(result.collected),
           rowsSaved,
         };
         await stageStore.save("report", batch, summary);
@@ -407,6 +409,7 @@ const runSummarySchema = z.object({
       // WO-B27-090: kept so the report rebuild can quote them (ADR-040).
       shortName: z.literal(true).optional(),
       scope: crawlScopeSchema.optional(),
+      unrendered: unrenderedSchema.optional(),
     })
     .nullable(),
   rowsSaved: z.number().optional(),
