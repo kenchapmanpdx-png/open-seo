@@ -1,0 +1,54 @@
+# Coverage vs Semrush / Ahrefs — WO-B28-001 (run 114, 2026-11-28)
+
+Sources: Semrush issue ids (97) from developer.semrush.com/api/v3/projects/site-audit/ "Issue IDs" → `fork/scripts/lib/semrush-issue-ids.tsv`; Ahrefs names (63 of 170+, help.ahrefs.com collections 87920 / 1539899) → `AHREFS_MAP` in `fork/scripts/lib/external-audit.ts`.
+
+Map tests (`pnpm exec vitest run --root fork/scripts lib/external-audit.test.ts`): every one of the 97 Semrush titles has an entry (all were present already; 4 retired hreflang titles, ids 23–25 / 204, kept for old exports); every `sa()` row names a real upstream code (red on `head-tags (charset)`: no such code → row 115 is now an explicit GAP skip). Proving tests written: `checks/b28-proof-a.test.ts` (Semrush 1–46, 14), `b28-proof-b.test.ts` (101–223, 4), `b28-proof-c.test.ts` (Ahrefs, 26); the other PROVEN rows cite existing tests at the check's entry point.
+
+## Totals
+
+| List                      | PROVEN | GAP (incl. partial) | sa: not in fix list    | SKIP kept | SKIP change                |
+| ------------------------- | ------ | ------------------- | ---------------------- | --------- | -------------------------- |
+| Semrush 1–46              | 22     | 9                   | 0                      | 6         | 3 (10, 27, 29)             |
+| Semrush 101–223 (56 rows) | 21     | 12                  | 4 (104, 115, 117, 212) | 17        | 1 (123 → SUPP-27)          |
+| Ahrefs 63                 | 27     | 10                  | 9                      | 10        | 3 pending WO-003 (SUPP-27) |
+
+Open: Semrush 211 (broken external JS / CSS → SUPP-20) has no proof row yet; 4 Ahrefs `ids` rows are unclassified in the pass (44 − 27 − 10 − 3). Both go first in WO-002.
+
+## Finding: `sa()` rows never reach the novice fix list
+
+`fixList.ts` builds the list from handbook report findings only; no handbook code reads upstream site-audit issues (the page only links to "Site Audit results"). Every `sa()` row is therefore a GAP by WO-001's rule. Semrush 104 (multiple H1) is already detected by P4-01 ("2 H1s", proof-b S104) → remap to `ids("P4-01")` in WO-002.
+
+## GAP list for WO-B28-002 (one red test each, then extend the family's check)
+
+| #   | Source rows                                                             | What is missing                                                                                 | Family                            |
+| --- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------- |
+| 1   | S1, S2, S8, S9, S11; A "links to broken page", 4XX / 5XX page           | P3-13 never opens; P3-08 counts only 404 / 410 targets (5xx, 401, 403 links open nothing)       | redirected-links / crawl-coverage |
+| 2   | S4, S209                                                                | Plainly Disallowed / X-Robots-Tag noindex pages are listed only on conflicts                    | hidden-pages                      |
+| 3   | S16                                                                     | `RobotsHost.parseWarnings` collected, read by no check                                          | robots-groups                     |
+| 4   | S17, A "Format of sitemaps invalid"                                     | invalid child sitemap next to a valid one; `sources[].errors` unread                            | url-inventory                     |
+| 5   | S26, S126                                                               | HTTP-only origin / password field on HTTP page not flagged                                      | url-variants                      |
+| 6   | S33, A "Redirect loop"                                                  | loop (self or even cycle) ends as 3xx with finalUrl = url → nothing opens                       | redirected-links                  |
+| 7   | S39, A multiple title / meta description                                | html-facts keeps only the first canonical / title / description (contract field needed: counts) | canonical-form / head-tags        |
+| 8   | S43                                                                     | no per-file sitemap size (50 MB) / URL count (50,000) check                                     | url-inventory                     |
+| 9   | S101                                                                    | title ≤ 10 characters (default skip per WO-002: "title length floor")                           | head-tags                         |
+| 10  | S114, A "HTML lang invalid", hreflang ↔ lang mismatch                   | `<html lang>` missing / invalid never checked                                                   | hreflang / head-tags              |
+| 11  | S115                                                                    | charset not declared (no check anywhere)                                                        | head-tags                         |
+| 12  | S117, S212                                                              | word count beyond thin-content / click depth: `sa` only (WO-002 default skip for word count)    | —                                 |
+| 13  | S129, S131                                                              | P7-07 never reads `content-encoding`                                                            | cache-policy                      |
+| 14  | S133, S134                                                              | JS+CSS total > 2 MB; file count (default skip per WO-002)                                       | lab-performance                   |
+| 15  | S210                                                                    | third-party robots.txt never fetched (would need fetches: conflicts with zero-new-fetch rule)   | render-resources                  |
+| 16  | S215                                                                    | `<a href>` to an image / file not flagged                                                       | url-inventory                     |
+| 17  | S218                                                                    | 403 external = info by design (ADR-031) → proposed skip                                         | outbound-links                    |
+| 18  | S221                                                                    | stale Last-Modified not read                                                                    | sitemap-lastmod                   |
+| 19  | A empty `<h1></h1>`                                                     | empty H1 passes the one-H1 rule                                                                 | head-tags                         |
+| 20  | A canonical HTTPS → HTTP                                                | `canonicalisedDuplicate` drops the scheme; P3-04 stays PASS                                     | canonical-form                    |
+| 21  | A hreflang invalid code / one URL two languages / two URLs one language | not detected                                                                                    | hreflang                          |
+| 22  | A double slash in URL                                                   | `slugProblems` lacks `//`                                                                       | crawl-coverage                    |
+
+Partial but PROVEN for the main case: S38 (generic "not self-canonical" text, target status not named), S45 (no generic required-field check), S110 (missing alt only through axe), S222 (no semantic-tag ratio).
+
+## Skip changes
+
+- S10 DNS, S27 expired, S29 wrong name: now start-check messages (`verifyWebsite`, B27 WO-002; B28 WO-004 names expired / wrong-name). Reason text to update in WO-002.
+- S135 unminified: keep; reason "CWV effect only, measured by P7-09".
+- S123 internal nofollow: overridden by SUPP-27 (WO-003); revert phrase "skip internal nofollow".

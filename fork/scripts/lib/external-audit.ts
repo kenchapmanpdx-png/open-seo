@@ -275,7 +275,8 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Low text to HTML ratio": skip("handbook rule: ignore"),
   "Too many URL parameters": skip("low value"),
   "Missing hreflang and lang attributes": ids("P3-24"),
-  "Encoding not declared": sa("head-tags (charset)"),
+  // WO-B28-001: no upstream or handbook charset check exists (GAP); WO-B28-002 adds it.
+  "Encoding not declared": skip("GAP: no charset check yet (WO-B28-002)"),
   "Doctype not declared": ids("SUPP-26"),
   "Low word count": sa("thin-content"),
   "Incompatible plugins used": skip("Flash / Java era"),
@@ -326,13 +327,96 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Content not optimized": skip("LLM-judged content checks; not comparable"),
 };
 
+const TRAFFIC =
+  "cap note: needs traffic data (EP-7: no traffic data in REVIEW)";
+const NOT_READ = "covered by fetch failure (pages not read)";
+
+/**
+ * Ahrefs Site Audit issue names → Handbook ids (WO-B28-001). Source: the
+ * partial list in fork/runs/b28/ahrefs-issues.txt (help.ahrefs.com, 63 of
+ * 170+). Same kinds as SEMRUSH_MAP.
+ */
+const AHREFS_MAP: Record<string, Mapping> = {
+  "403 Forbidden": sa("blocked-page"),
+  "Multiple title tags": ids("P4-01"),
+  "H1 tag missing or empty": ids("P4-01"),
+  "CSS file size too large": skip(
+    "no ranking evidence for one file's size; page weight is P2-05 / P7-05",
+  ),
+  "CSS broken": ids("SUPP-20"),
+  "Noindex page in sitemap": ids("P3-12"),
+  "Title tag missing or empty": ids("P4-01"),
+  "Canonical points to 4XX": ids("P3-04"),
+  "Redirect loop": sa("redirect-loop"),
+  "Redirected page has no incoming internal links": skip(
+    "no ranking effect: an unlinked redirect costs nothing",
+  ),
+  "Self-referencing hreflang annotation missing": ids("P3-24"),
+  "Timed out": skip(NOT_READ),
+  "Page referenced for more than one language in hreflang": ids("P3-24"),
+  "3xx redirect": skip(
+    "info only: a redirect itself is correct; links to it are 'Page has links to redirect' (P3-08)",
+  ),
+  "Canonical points to redirect": ids("P3-04"),
+  "Redirect chain": ids("P3-08", "P3-01"),
+  "Page has nofollow incoming internal links only": ids("SUPP-27"),
+  "JavaScript broken": ids("SUPP-20"),
+  "Page from sitemap timed out": skip(NOT_READ),
+  "3xx redirect in sitemap": ids("P3-12"),
+  "Page has nofollow and dofollow incoming internal links": ids("SUPP-27"),
+  "Page has no outgoing links": sa("no-outgoing-links"),
+  "Page has links to redirect": ids("P3-08"),
+  "Page has links to broken page": ids("P3-08"),
+  "Page has broken JavaScript": ids("SUPP-20"),
+  "Page has broken image": ids("SUPP-20"),
+  "Orphan page": ids("P3-12"),
+  "Non-canonical page in sitemap": ids("P3-12"),
+  "Multiple meta description tags": ids("P4-01"),
+  "Noindex page receives organic traffic": skip(TRAFFIC),
+  "More than one page for same language in hreflang": ids("P3-24"),
+  "Meta description tag missing or empty": ids("P4-03"),
+  "Missing reciprocal hreflang (no return-tag)": ids("P3-24"),
+  "Image broken": ids("SUPP-20"),
+  "HTTPS page has internal links to HTTP": ids("SUPP-22"),
+  "Hreflang to non-canonical": ids("P3-24"),
+  "HTML lang attribute invalid": ids("P3-24"),
+  "Hreflang to broken page": ids("P3-24"),
+  "Hreflang annotation invalid": ids("P3-24"),
+  "Hreflang and HTML lang mismatch": ids("P3-24"),
+  "Duplicate pages without canonical": ids("P3-12"),
+  "Double slash in URL": ids("P2-12"),
+  "Canonical URL has no incoming internal links": ids("P3-12"),
+  "5xx page in sitemap": ids("P3-12"),
+  "404 page": sa("broken-page"),
+  "Broken redirect": ids("P3-08"),
+  "500 page": sa("server-error"),
+  "Canonical points to 5XX": ids("P3-04"),
+  "4xx page receives organic traffic": skip(TRAFFIC),
+  "403 page receives organic traffic": skip(TRAFFIC),
+  "4xx page in sitemap": ids("P3-12"),
+  "403 page in sitemap": ids("P3-12"),
+  "3xx page receives organic traffic": skip(TRAFFIC),
+  "302 redirect": ids("SUPP-25"),
+  "Format of the following Sitemaps is invalid": ids("P3-12"),
+  "Nofollow page": ids("SUPP-27"),
+  "Canonical from HTTP to HTTPS": ids("P3-01"),
+  "Non-canonical page specified as canonical one": ids("P3-04"),
+  "5XX page": sa("server-error"),
+  "4XX page": sa("broken-page"),
+  "Noindex page": sa("noindex-page"),
+  "HTTPS to HTTP redirect": ids("P3-01"),
+  "Canonical from HTTPS to HTTP": ids("P3-04", "P3-12"),
+};
+
 const normalize = (s: string) =>
   s
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 const MAP_BY_KEY = new Map(
-  Object.entries(SEMRUSH_MAP).map(([k, v]) => [normalize(k), v] as const),
+  [...Object.entries(SEMRUSH_MAP), ...Object.entries(AHREFS_MAP)].map(
+    ([k, v]) => [normalize(k), v] as const,
+  ),
 );
 
 // ---------- comparison ----------

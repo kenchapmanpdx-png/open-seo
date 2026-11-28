@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
+import { AUDIT_ISSUE_TYPES } from "../../../src/shared/audit-issues";
 import { describe, expect, it } from "vitest";
 import {
   compareExport,
@@ -116,5 +118,37 @@ describe("external audit import", () => {
       { name: "Missing h1", failed: 1, urls: ["https://a.test/"] },
       { name: "Doctype not declared", failed: 1, urls: ["https://a.test/b/"] },
     ]);
+  });
+});
+
+describe("Semrush issue catalog (WO-B28-001)", () => {
+  // developer.semrush.com/api/v3/projects/site-audit/ "Issue IDs", 97 rows.
+  const catalog = readFileSync(
+    new URL("./semrush-issue-ids.tsv", import.meta.url),
+    "utf8",
+  )
+    .trim()
+    .split("\n")
+    .map((line) => line.split("\t")[1]);
+
+  it("maps every listed Semrush issue title", () => {
+    expect(catalog).toHaveLength(97);
+    const { noHandbookItem } = compareExport(
+      catalog.map((name) => ({ name, failed: 1, urls: [] })),
+    );
+    expect(
+      noHandbookItem.filter((i) => i.reason.startsWith("unknown")),
+    ).toEqual([]);
+  });
+
+  it("points every Site Audit row at an upstream issue code", () => {
+    const { noHandbookItem } = compareExport(
+      catalog.map((name) => ({ name, failed: 1, urls: [] })),
+    );
+    const codes = noHandbookItem
+      .filter((i) => i.reason.startsWith("Site Audit only: "))
+      .map((i) => i.reason.slice("Site Audit only: ".length));
+    expect(codes.length).toBeGreaterThan(0);
+    expect(codes.filter((c) => !(c in AUDIT_ISSUE_TYPES))).toEqual([]);
   });
 });
