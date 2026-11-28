@@ -283,6 +283,10 @@ export function scopeLines(
         `Site-wide findings are based on ${scope.sitemapInScope - unread} of ${scope.sitemapInScope} in-scope sitemap pages.`,
       );
   }
+  if (scope.subdomainsNotRead?.length)
+    lines.push(
+      `${scope.subdomainsNotRead.join(", ")} not read: main host only.`,
+    );
   return lines;
 }
 

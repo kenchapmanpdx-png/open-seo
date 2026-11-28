@@ -12,7 +12,7 @@ import {
   stratifiedFill,
   variantPattern,
 } from "@/server/features/handbook/engine/depth";
-import { bySection, Variants } from "./crawl-variants";
+import { bySection, subdomainsNotRead, Variants } from "./crawl-variants";
 import type {
   CollectedData,
   Coverage,
@@ -245,6 +245,14 @@ async function crawl(
         sitemapUnread: bySection(sitemapOrder.filter((u) => !attempted.has(u))),
         notFollowed: discovered.filter((u) => !attempted.has(u)).length,
         variants: variants.counts(),
+        subdomainsNotRead: subdomainsNotRead(
+          ctx.origin,
+          [
+            ...(sitemapOk?.urls ?? []).map((u) => u.loc),
+            ...snapshots.flatMap((s) => s.links.map((l) => l.href)),
+          ],
+          snapshots.map((s) => s.finalUrl),
+        ),
       },
     },
   };

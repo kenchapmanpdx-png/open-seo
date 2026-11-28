@@ -28,6 +28,8 @@ export type SitemapCensus = {
   sections: { section: string; count: number }[];
   /** Share of sitemap URLs with a query string, 0–1. */
   paramShare: number;
+  /** Sections holding an About / Contact page (WO-B28-005). */
+  identitySections: string[];
 };
 
 type ScopeDecision = {
@@ -65,12 +67,13 @@ export async function sitemapCensus(host: string): Promise<SitemapCensus> {
       }
     }
   const counts = new Map<string, number>();
+  const identitySections = new Set<string>();
   let withQuery = 0;
   for (const url of urls) {
     // About / Contact are never left out (WO-B27-090): they count with home.
-    const section = isIdentityPage(new URL(url).pathname)
-      ? "/"
-      : sectionOf(url);
+    const identity = isIdentityPage(new URL(url).pathname);
+    if (identity) identitySections.add(sectionOf(url));
+    const section = identity ? "/" : sectionOf(url);
     counts.set(section, (counts.get(section) ?? 0) + 1);
     if (new URL(url).search) withQuery += 1;
   }
@@ -80,6 +83,7 @@ export async function sitemapCensus(host: string): Promise<SitemapCensus> {
       [...counts].map(([section, count]) => ({ section, count })),
     ),
     paramShare: urls.size ? withQuery / urls.size : 0,
+    identitySections: sort([...identitySections], (a, b) => a.localeCompare(b)),
   };
 }
 
@@ -90,11 +94,14 @@ const bySize = <T extends { section: string; count: number }>(list: T[]) =>
   sort(list, (a, b) => b.count - a.count || a.section.localeCompare(b.section));
 
 /**
- * WO-B27-003 step 3: count ≤ limit → whole site. Over the limit → leave out
- * whole sections, archive-type first (`/blog/`, `/news/`, `/tag/`,
- * `/category/`, `/author/`, date and `/page/` archives), largest first,
- * then the largest remaining section, until the in-scope count is ≤ 90 % of
- * the limit. Home (`/`) is never left out. Deterministic: ties by name.
+ * WO-B27-003 step 3, WO-B28-005: count ≤ limit → whole site. Over the
+ * limit → leave out whole sections until the in-scope count is ≤ the limit:
+ * archive-type sections first (`/blog/`, `/news/`, `/tag/`, `/category/`,
+ * `/author/`, date and `/page/` archives), largest first; then the smallest
+ * section whose removal fits the limit, or, when none does, the largest,
+ * and repeat. A section holding an About / Contact page goes last, only
+ * when nothing else fits. Home (`/`) is never left out. Deterministic: ties
+ * by name.
  */
 export function decideScope(
   census: SitemapCensus,
@@ -102,17 +109,31 @@ export function decideScope(
 ): ScopeDecision {
   const leftOut: { section: string; count: number }[] = [];
   let inScope = census.total;
-  if (census.total > limit) {
-    const target = Math.floor(limit * 0.9);
-    const candidates = census.sections.filter((s) => s.section !== "/");
-    const order = [
-      ...bySize(candidates.filter((s) => ARCHIVE.test(s.section))),
-      ...bySize(candidates.filter((s) => !ARCHIVE.test(s.section))),
-    ];
-    for (const section of order) {
-      if (inScope <= target) break;
-      leftOut.push(section);
-      inScope -= section.count;
+  const identity = new Set(census.identitySections);
+  const candidates = census.sections.filter((s) => s.section !== "/");
+  const tiers = [
+    candidates.filter(
+      (s) => ARCHIVE.test(s.section) && !identity.has(s.section),
+    ),
+    candidates.filter(
+      (s) => !ARCHIVE.test(s.section) && !identity.has(s.section),
+    ),
+    candidates.filter((s) => identity.has(s.section)),
+  ];
+  for (const [tier, sections] of tiers.entries()) {
+    let left = bySize(sections);
+    while (inScope > limit && left.length > 0) {
+      // Archives go largest first; other sections: the smallest that fits.
+      const fits =
+        tier === 0 ? [] : left.filter((s) => inScope - s.count <= limit);
+      const smallest = sort(
+        fits,
+        (a, b) => a.count - b.count || a.section.localeCompare(b.section),
+      );
+      const next = smallest[0] ?? left[0];
+      leftOut.push(next);
+      inScope -= next.count;
+      left = left.filter((s) => s !== next);
     }
   }
   return {

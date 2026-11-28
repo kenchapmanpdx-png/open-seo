@@ -32,3 +32,14 @@ Scope was chosen by a CLI preflight (`field-test.ts --preflight`) and a rule in 
 - Raise the limit: hides the cause (the guard, not the limit, dropped the pages). Rejected by WO-004.
 - Keep the guard over sitemap URLs with a higher per-template cap: still silent on large shops; a sitemap is the site's own page list.
 - Skip every variant without a sample: loses the evidence of what a variant answers (canonical, status) on sites where variants are the only link form.
+
+## Addendum (B28 run 114, WO-B28-005)
+
+Round 3 (antiquecandleco.com `dc996c0b`, sitemap 609): leaving out `/blogs/` (131) brought the count to 478 ≤ 500, but the 90 % target also left out `/pages/` (216) → 261 in scope. §4 is replaced by:
+
+- **Target = the limit.** In scope ≤ limit stops the leave-outs. Variant samples are not counted (§2), so no margin is kept for them.
+- **Order.** Archive-type sections first, largest first (as before). Still over → the smallest section whose removal brings the count to ≤ the limit; when no single section does, the largest, then repeat. Ties by name.
+- **Identity sections last.** The census lists the sections holding an About / Contact page (`identitySections`); those are chosen only when no other section is left. §6 stays: the identity pages themselves are read even inside a left-out section.
+- **Subdomains.** `coverage.scope.subdomainsNotRead` (optional, additive; 1.11.0 kept): subdomains of the main host seen in the sitemap or in links on read pages (first pass) that the run did not read. The scope line names them: "help.example.com not read: main host only."
+
+Alternative rejected: keep 90 % and only add the identity preference — still drops a 216-page section that fits.

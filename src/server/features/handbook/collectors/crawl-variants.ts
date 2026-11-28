@@ -1,3 +1,4 @@
+import { sort } from "remeda";
 import {
   sectionOf,
   variantPattern,
@@ -45,4 +46,34 @@ export function bySection(urls: readonly string[]) {
     out.set(key, [...(out.get(key) ?? []), url]);
   }
   return [...out].map(([section, list]) => ({ section, urls: list }));
+}
+
+/**
+ * WO-B28-005: subdomains of the main host seen in the sitemap or in links on
+ * read pages, never read (the crawl reads the main host and its www twin
+ * only). Sorted, for the scope line "help.example.com not read".
+ */
+export function subdomainsNotRead(
+  origin: string,
+  seen: Iterable<string>,
+  read: Iterable<string>,
+): string[] {
+  const bare = new URL(origin).hostname.replace(/^www\./, "");
+  const readHosts = new Set<string>();
+  for (const url of read) readHosts.add(hostOf(url));
+  const out = new Set<string>();
+  for (const url of seen) {
+    const host = hostOf(url);
+    if (host === `www.${bare}` || readHosts.has(host)) continue;
+    if (host.endsWith(`.${bare}`)) out.add(host);
+  }
+  return sort([...out], (a, b) => a.localeCompare(b));
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
 }

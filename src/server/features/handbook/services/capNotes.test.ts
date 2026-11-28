@@ -114,4 +114,14 @@ describe("capNotes", () => {
       "Site-wide findings are based on 480 of 481 in-scope sitemap pages.",
     ]);
   });
+
+  it("names subdomains the run did not read (WO-B28-005)", () => {
+    expect(
+      capNotes({ coverageCapped: false, coverageRead: 34 }, audit(34, 500), {
+        scope: scope({
+          subdomainsNotRead: ["help.s.test", "shop.s.test"],
+        }),
+      }),
+    ).toEqual(["help.s.test, shop.s.test not read: main host only."]);
+  });
 });

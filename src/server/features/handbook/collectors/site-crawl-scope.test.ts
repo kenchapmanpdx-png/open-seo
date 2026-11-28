@@ -129,4 +129,23 @@ describe("crawl scope (WO-B27-004)", () => {
       `${ORIGIN}/js-only`,
     ]);
   });
+
+  it("lists subdomains seen in the sitemap or links that were not read (WO-B28-005)", async () => {
+    fetched.length = 0;
+    linksOf.set(`${ORIGIN}/`, [
+      "https://help.shop.test/faq",
+      "https://www.shop.test/x",
+      "https://other.test/y",
+    ]);
+    const { pages } = createCrawlCollectors({
+      followLinks: true,
+      maxPages: 10,
+    });
+    const out = await pages.collect(ctx, {
+      sitemap: sitemapOf(["/a"]),
+    });
+    linksOf.clear();
+    if (out.status !== "ok") throw new Error("expected pages");
+    expect(out.coverage?.scope?.subdomainsNotRead).toEqual(["help.shop.test"]);
+  });
 });

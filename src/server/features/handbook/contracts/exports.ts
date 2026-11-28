@@ -130,6 +130,8 @@ export const crawlScopeSchema = z.object({
   notFollowed: count,
   /** Parameter variants of known pages: one sample per pattern read, uncounted. */
   variants: z.object({ sampled: count, skipped: count }),
+  /** WO-B28-005: subdomains seen in the sitemap or links, not read. */
+  subdomainsNotRead: z.array(z.string()).optional(),
 });
 /** WO-B27-090 (ADR-041): live pages the render did not read. */
 export const unrenderedSchema = z
