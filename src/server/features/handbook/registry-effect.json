@@ -630,5 +630,13 @@
   "SUPP-30": {
     "effect": "search",
     "reason": "§14: uncompressed text files slow every page load (Core Web Vitals)"
+  },
+  "SUPP-31": {
+    "effect": "search",
+    "reason": "§2: without a valid <html lang> Bing, translation and screen readers guess the page language"
+  },
+  "SUPP-32": {
+    "effect": "search",
+    "reason": "§2: an undeclared encoding lets browsers and crawlers guess it and garble characters in titles and snippets"
   }
 }

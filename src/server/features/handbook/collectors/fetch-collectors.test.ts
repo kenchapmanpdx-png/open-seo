@@ -78,6 +78,41 @@ describe("sitemap collector", () => {
   });
 });
 
+describe("sitemap collector byte cap (WO-B28-002 #8)", () => {
+  it("reads the <loc> values of a sitemap cut at the byte cap instead of marking it unreadable", async () => {
+    const ctx: CollectorContext = {
+      runId: "r1",
+      origin: ORIGIN,
+      fetch: async (url) => ({
+        url,
+        finalUrl: url,
+        status: 200,
+        headers: [["content-length", "3000000"]],
+        body: `<urlset><url><loc>${ORIGIN}/a?x=1&amp;y=2</loc></url><url><loc>${ORIGIN}/b</loc></url><url><lo`,
+        truncated: true,
+        redirectChain: [],
+        timingMs: 1,
+      }),
+      fetchOffsite: () => Promise.reject(new Error("unused")),
+      storeBody: async (kind, url) => `${kind}:${url}`,
+      log: () => {},
+    };
+    const data = await sitemapCollector.collect(ctx, {});
+    if (data.status !== "ok") throw new Error(data.reason);
+    expect(data.urls.map((u) => u.loc)).toEqual([
+      `${ORIGIN}/a?x=1&y=2`,
+      `${ORIGIN}/b`,
+    ]);
+    expect(data.sources[0]).toMatchObject({
+      kind: "urlset",
+      errors: [],
+      bytes: 3_000_000,
+      urlCount: 2,
+      truncated: true,
+    });
+  });
+});
+
 describe("robots collector", () => {
   // bluetreefunding.com b21r100: the apex robots.txt timed out, the www
   // sibling answered 301, and "no Sitemap: line" was reported (WO-B21-006).

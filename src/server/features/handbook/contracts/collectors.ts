@@ -27,6 +27,9 @@ export type CollectorKey = (typeof COLLECTOR_KEYS)[number];
 
 import type * as Sidecar from "./render-data";
 import type { CrawlScope, UnreadCoverage } from "./exports";
+import type { AiAddressedText } from "./ai-addressed";
+
+export type { AiAddressedText };
 
 export type Unavailable = { status: "unavailable"; reason: string };
 export type Collected<T> = ({ status: "ok" } & T) | Unavailable;
@@ -117,6 +120,11 @@ export type PageSnapshot = {
     /** Every other named `<meta>` (generator, article:*, theme-color…), lower-case keys. */
     meta: Record<string, string>;
     hreflang: ReadonlyArray<{ lang: string; href: string }>;
+    /**
+     * WO-B28-002 #7 (ADR-043 addendum): `<title>` tags outside SVG, meta
+     * description tags, distinct canonical URLs. Absent on older snapshots.
+     */
+    tagCounts?: { title: number; description: number; canonical: number };
   };
   h1: readonly string[];
   links: ReadonlyArray<{
@@ -174,14 +182,6 @@ export type PageSnapshot = {
 };
 
 /** Where a SUPP-19 text sits in the raw HTML (ADR-022). 1.7.0 */
-export type AiAddressedText = {
-  location: "text" | "comment" | "attribute" | "meta" | "jsonld";
-  /** Comment / attribute / meta / JSON-LD, or an element hidden by attribute or inline style. */
-  hidden: boolean;
-  pattern: "A" | "B";
-  text: string;
-};
-
 export const DISCOVERED_BY = ["raw", "sitemap", "seed", "render"] as const;
 export type DiscoveredBy = (typeof DISCOVERED_BY)[number];
 
@@ -326,6 +326,10 @@ export type SitemapData = {
     kind: "index" | "urlset" | "invalid";
     storageKey: string | null;
     errors: readonly string[];
+    /** WO-B28-002 #8 (ADR-043 addendum): Content-Length, else bytes read; `<url>` entries; body cut at the fetch cap. */
+    bytes?: number;
+    urlCount?: number;
+    truncated?: true;
   }>;
   urls: ReadonlyArray<{ loc: string; lastmod: string | null; source: string }>;
 };

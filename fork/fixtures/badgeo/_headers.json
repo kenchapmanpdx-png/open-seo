@@ -28,5 +28,14 @@
     "permissions-policy": "camera=(), microphone=()",
     "cache-control": "no-cache"
   },
-  "/assets/plain.css": {}
+  "/assets/plain.css": {},
+  "/no-lang.html": {
+    "strict-transport-security": "max-age=31536000",
+    "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "permissions-policy": "camera=(), microphone=()",
+    "cache-control": "no-cache",
+    "content-type": "text/html"
+  }
 }

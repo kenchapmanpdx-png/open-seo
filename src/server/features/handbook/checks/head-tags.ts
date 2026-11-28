@@ -148,6 +148,24 @@ export const headTagsCheck: HandbookCheck = {
       }),
       S2,
     );
+    // WO-B28-002 #7: Google reads one title / description; extra tags are
+    // template leftovers that may be the one shown.
+    report(
+      "P4-01",
+      "Pages with more than one <title> or meta description tag",
+      "Keep one <title> and one meta description in each page's <head>; remove the duplicate the theme or a plugin adds.",
+      live.flatMap((page) => {
+        const c = page.head.tagCounts;
+        const why = [
+          ...(c && c.title > 1 ? [`${c.title} <title> tags`] : []),
+          ...(c && c.description > 1
+            ? [`${c.description} meta descriptions`]
+            : []),
+        ];
+        return why.length > 0 ? [{ page, why: why.join(", ") }] : [];
+      }),
+      { severity: "S3" },
+    );
     const suffixes = new Map<string, number>();
     for (const s of live) {
       const suffix = SUFFIX.exec(s.head.title ?? "")?.[1]?.trim();

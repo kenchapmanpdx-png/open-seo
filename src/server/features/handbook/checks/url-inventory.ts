@@ -204,6 +204,16 @@ function robotsSitemapLine(
  * 200 stays P3-19; no answer (0, often an off-host child) and 429 are not
  * counted.
  */
+/** WO-B28-002 #8: the sitemap protocol limits per file; search engines reject a file past them. */
+const SITEMAP_MAX_BYTES = 50 * 1024 * 1024;
+const SITEMAP_MAX_URLS = 50_000;
+const overLimit = (s: { bytes?: number; urlCount?: number }) =>
+  (s.bytes ?? 0) > SITEMAP_MAX_BYTES
+    ? `${Math.round((s.bytes ?? 0) / 1024 / 1024)} MB (limit 50 MB uncompressed)`
+    : (s.urlCount ?? 0) > SITEMAP_MAX_URLS
+      ? `${s.urlCount} URLs (limit 50,000 per file)`
+      : null;
+
 function unreadableSitemaps(
   out: ReturnType<typeof createResult>,
   ctx: CheckContext,
@@ -215,21 +225,23 @@ function unreadableSitemaps(
   );
   const bad = sitemap.sources.filter(
     (s) =>
-      s.kind === "invalid" &&
-      s.status !== 0 &&
-      s.status !== 429 &&
-      !(s.status !== 200 && declared.has(s.url)),
+      (s.kind === "invalid" &&
+        s.status !== 0 &&
+        s.status !== 429 &&
+        !(s.status !== 200 && declared.has(s.url))) ||
+      overLimit(s) !== null,
   );
   if (bad.length === 0) return;
   const lines = bad.map(
-    (s) => `${s.url} — HTTP ${s.status}: ${s.errors.join("; ")}`,
+    (s) =>
+      `${s.url} — HTTP ${s.status}: ${overLimit(s) ?? s.errors.join("; ")}`,
   );
   out.finding({
     itemIds: ["P3-12"],
     severity: "S3",
     title: "Sitemap files that cannot be read",
     detail: lines.join("\n"),
-    fix: "Fix or remove each listed sitemap file (valid XML with a <urlset> or <sitemapindex> root, HTTP 200); search engines skip every URL in a file they cannot read.",
+    fix: "Fix or remove each listed sitemap file (valid XML with a <urlset> or <sitemapindex> root, HTTP 200, at most 50,000 URLs and 50 MB; split a larger one under a sitemap index); search engines skip every URL in a file they cannot read.",
     fixability: "FIXABLE",
     effort: "S",
     urls: bad.map((s) => s.url),

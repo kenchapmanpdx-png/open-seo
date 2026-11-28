@@ -165,3 +165,37 @@ describe("crawl.head-tags", () => {
     expect(statusOf(await run([home]), "P4-06")).toBe("OPEN");
   });
 });
+
+const twoTagsHtml = (extra: string) =>
+  `<html><head><title>A · Site</title><meta name="description" content="d">${extra}</head><body><h1>A</h1><svg><title>icon</title></svg></body></html>`;
+const parsedPage = (path: string, extra: string) => {
+  const base = snapshot(path);
+  return {
+    ...base,
+    head: extractHtmlFacts(twoTagsHtml(extra), base.url).head,
+    h1: [path],
+  };
+};
+
+describe("crawl.head-tags duplicate head tags (WO-B28-002 #7)", () => {
+  it("opens P4-01 on two <title> tags or two meta descriptions, not on an SVG title", async () => {
+    const result = await headTagsCheck.run(
+      context({
+        pages: {
+          status: "ok",
+          snapshots: [
+            parsedPage("/a", "<title>B</title>"),
+            parsedPage("/b", '<meta name="description" content="e">'),
+            parsedPage("/c", ""),
+          ],
+        },
+      }),
+    );
+    const f = result.findings.find((x) =>
+      x.title.startsWith("Pages with more than one <title>"),
+    );
+    expect(f?.detail).toContain("/a — 2 <title> tags");
+    expect(f?.detail).toContain("/b — 2 meta descriptions");
+    expect(f?.urls).toHaveLength(2);
+  });
+});

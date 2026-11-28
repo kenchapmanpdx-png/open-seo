@@ -19,6 +19,8 @@ export function readMeta(
   else if (key.startsWith("og:")) head.og[key.slice(3)] = content;
   else if (key.startsWith("twitter:")) head.twitter[key.slice(8)] = content;
   else if (key) head.meta[key] = content;
+  // WO-B28-002 #11: `<meta charset>` has no name; kept under `charset`.
+  else if (attrs.charset) head.meta.charset = attrs.charset;
 }
 
 export function readLink(
@@ -34,3 +36,36 @@ export function readLink(
   if (rel.includes("alternate") && attrs.hreflang)
     hreflang.push({ lang: attrs.hreflang, href: resolve(href) });
 }
+
+/** WO-B28-002 #7: `<title>` tags outside SVG, meta descriptions, distinct canonicals. */
+type TagCounter = {
+  title: number;
+  description: number;
+  canonicals: Set<string>;
+};
+
+export const newTagCounter = (): TagCounter => ({
+  title: 0,
+  description: 0,
+  canonicals: new Set(),
+});
+
+export function countHeadTag(
+  counter: TagCounter,
+  name: string,
+  attrs: Record<string, string>,
+  stack: readonly string[],
+  resolve: (href: string) => string,
+) {
+  if (name === "title" && !stack.includes("svg")) counter.title += 1;
+  if (name === "meta" && attrs.name?.toLowerCase() === "description")
+    counter.description += 1;
+  if (name === "link" && attrs.href && /\bcanonical\b/i.test(attrs.rel ?? ""))
+    counter.canonicals.add(resolve(attrs.href));
+}
+
+export const tagCounts = (counter: TagCounter) => ({
+  title: counter.title,
+  description: counter.description,
+  canonical: counter.canonicals.size,
+});

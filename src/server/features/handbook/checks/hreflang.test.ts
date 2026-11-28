@@ -71,3 +71,36 @@ describe("crawl.hreflang", () => {
     expect(verdict?.note).toContain("alternates outside the crawl");
   });
 });
+
+describe("crawl.hreflang values (WO-B28-002 #21)", () => {
+  it("opens P3-24 on an invalid code, one URL for two languages and two URLs for one language", async () => {
+    const bad: [string, string][] = [
+      ["en", "/en/"],
+      ["en_US", "/us/"],
+      ["en-uk", "/gb/"],
+      ["de", "/en/"],
+      ["fr", "/fr/"],
+      ["fr", "/fr-2/"],
+      ["x-default", "/en/"],
+    ];
+    const result = await run([page("/en/", bad)]);
+    const detail = result.findings.find((f) =>
+      f.itemIds.includes("P3-24"),
+    )?.detail;
+    expect(detail).toContain('invalid hreflang code "en_US"');
+    expect(detail).toContain('invalid hreflang code "en-uk"');
+    expect(detail).toContain("listed for 2 languages (en, de)");
+    expect(detail).toContain('"fr" points at 2 URLs');
+  });
+
+  it("accepts script, region and area codes", async () => {
+    const good: [string, string][] = [
+      ["zh-Hant-TW", "/tw/"],
+      ["es-419", "/latam/"],
+      ["uk-UA", "/ua/"],
+      ["x-default", "/tw/"],
+    ];
+    const pages = ["/tw/", "/latam/", "/ua/"].map((p) => page(p, good));
+    expect(statusOf(await run(pages), "P3-24")).toBe("PASS");
+  });
+});

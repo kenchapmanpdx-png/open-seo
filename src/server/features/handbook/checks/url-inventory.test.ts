@@ -241,3 +241,42 @@ describe("sitemap <loc> comparisons", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("crawl.url-inventory sitemap limits (WO-B28-002 #8)", () => {
+  it("opens P3-12 for a file over 50 MB or 50,000 URLs; a file cut at the app's byte cap alone does not", async () => {
+    const source = (path: string, bytes: number, urlCount: number) => ({
+      url: `${ORIGIN}${path}`,
+      status: 200,
+      kind: "urlset" as const,
+      storageKey: null,
+      errors: [],
+      bytes,
+      urlCount,
+    });
+    const result = await urlInventoryCheck.run(
+      context({
+        sitemap: {
+          status: "ok",
+          sources: [
+            source("/big.xml", 60 * 1024 * 1024, 10),
+            source("/many.xml", 1000, 50_001),
+            {
+              ...source("/cut.xml", 3_000_000, 20_000),
+              truncated: true as const,
+            },
+          ],
+          urls: [
+            { loc: `${ORIGIN}/`, lastmod: null, source: `${ORIGIN}/cut.xml` },
+          ],
+        },
+        pages: { status: "ok", snapshots: [snapshot("/")] },
+      }),
+    );
+    const finding = result.findings.find(
+      (f) => f.title === "Sitemap files that cannot be read",
+    );
+    expect(finding?.urls).toEqual([`${ORIGIN}/big.xml`, `${ORIGIN}/many.xml`]);
+    expect(finding?.detail).toContain("60 MB (limit 50 MB uncompressed)");
+    expect(finding?.detail).toContain("50001 URLs (limit 50,000 per file)");
+  });
+});

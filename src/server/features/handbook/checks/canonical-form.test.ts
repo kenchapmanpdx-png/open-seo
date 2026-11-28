@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { PageSnapshot } from "@/server/features/handbook/contracts/collectors";
 import { canonicalFormCheck } from "./canonical-form";
-import { context, snapshot, statusOf, textPage } from "./check-test-fixtures";
+import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
+import {
+  context,
+  ORIGIN,
+  snapshot,
+  statusOf,
+  textPage,
+} from "./check-test-fixtures";
 
 const run = (snapshots: PageSnapshot[]) =>
   canonicalFormCheck.run(context({ pages: { status: "ok", snapshots } }));
@@ -184,5 +191,41 @@ describe("crawl.canonical-form", () => {
       "Indexable pages are not self-canonical",
       "Canonical URLs carry tracking parameters",
     ]);
+  });
+
+  it("opens when an HTTPS page's canonical is the same URL on HTTP (WO-B28-002 #20)", async () => {
+    const http = new URL("/a", ORIGIN).href.replace(/^https:/, "http:");
+    const result = await run([snapshot("/a", { canonical: http })]);
+    expect(result.findings[0]?.detail).toContain(
+      "(HTTPS page, HTTP canonical)",
+    );
+  });
+});
+
+const withTags = (path: string, tags: string) => {
+  const base = snapshot(path);
+  return {
+    ...base,
+    head: extractHtmlFacts(`<html><head>${tags}</head></html>`, base.url).head,
+  };
+};
+
+describe("crawl.canonical-form multiple canonicals (WO-B28-002 #7)", () => {
+  it("opens S3 when a page declares two different canonicals; the same one twice is fine", async () => {
+    const result = await run([
+      withTags(
+        "/a",
+        '<link rel="canonical" href="/a"><link rel="canonical" href="/b">',
+      ),
+      withTags(
+        "/c",
+        '<link rel="canonical" href="/c"><link rel="canonical" href="/c">',
+      ),
+    ]);
+    const f = result.findings.find(
+      (x) => x.title === "Pages with more than one canonical URL",
+    );
+    expect(f?.severity).toBe("S3");
+    expect(f?.urls).toEqual([new URL("/a", ORIGIN).href]);
   });
 });

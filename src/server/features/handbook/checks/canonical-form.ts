@@ -73,12 +73,17 @@ const decodedKey = (url: string) => {
  * differ in encoding. Decided by content, never by parameter name: page 2
  * canonical to page 1 (§10) has different text and stays a finding.
  */
+/** WO-B28-002 #20 (Ahrefs "canonical from HTTPS to HTTP"): the canonical drops HTTPS. */
+const downgrades = (page: PageSnapshot) =>
+  page.url.startsWith("https:") &&
+  (page.head.canonical ?? "").startsWith("http:");
+
 function canonicalisedDuplicate(
   page: PageSnapshot,
   byUrl: ReadonlyMap<string, PageSnapshot>,
 ): boolean {
   const target = page.head.canonical;
-  if (!target) return false;
+  if (!target || downgrades(page)) return false;
   if (decodedKey(target) === decodedKey(page.url)) return true;
   const t = byUrl.get(normalizeUrl(target));
   if (!t || !indexable(t)) return false;
@@ -170,6 +175,22 @@ export const canonicalFormCheck: HandbookCheck = {
           "no canonical declared: Google chooses one itself; a self-referencing canonical is recommended, not required",
       },
     );
+    report(
+      "Pages with more than one canonical URL",
+      "Keep one `<link rel=canonical>` per page; remove the extra one the theme or an SEO plugin adds.",
+      live
+        .filter((s) => (s.head.tagCounts?.canonical ?? 0) > 1)
+        .map((page) => ({
+          page,
+          why: `${page.head.tagCounts?.canonical} different canonical URLs`,
+        })),
+      // WO-B28-002 #7: conflicting canonicals are all ignored (= none declared, ADR-038).
+      {
+        severity: "S3",
+        severityReason:
+          "Google ignores every canonical when a page declares several, as if it had none",
+      },
+    );
     const notSelf = live.filter(
       (s) =>
         s.head.canonical &&
@@ -196,7 +217,7 @@ export const canonicalFormCheck: HandbookCheck = {
         .filter((s) => !toPageOne(s))
         .map((page) => ({
           page,
-          why: `canonical → ${page.head.canonical}`,
+          why: `canonical → ${page.head.canonical}${downgrades(page) ? " (HTTPS page, HTTP canonical)" : ""}`,
         })),
     );
     const series = notSelf.filter(toPageOne);

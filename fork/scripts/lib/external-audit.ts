@@ -280,9 +280,10 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Slow page load speed": ids("P7-09"),
   "Low text to HTML ratio": skip("handbook rule: ignore"),
   "Too many URL parameters": skip("low value"),
-  "Missing hreflang and lang attributes": ids("P3-24"),
-  // WO-B28-001: no upstream or handbook charset check exists (GAP); WO-B28-002 adds it.
-  "Encoding not declared": skip("GAP: no charset check yet (WO-B28-002)"),
+  // WO-B28-002 #10: hreflang sets stay P3-24; the <html lang> half is SUPP-31.
+  "Missing hreflang and lang attributes": ids("P3-24", "SUPP-31"),
+  // WO-B28-002 #11: header charset, <meta charset> or http-equiv.
+  "Encoding not declared": ids("SUPP-32"),
   "Doctype not declared": ids("SUPP-26"),
   "Low word count": sa("thin-content"),
   "Incompatible plugins used": skip("Flash / Java era"),
@@ -389,7 +390,7 @@ const AHREFS_MAP: Record<string, Mapping> = {
   "Image broken": ids("SUPP-20"),
   "HTTPS page has internal links to HTTP": ids("SUPP-22"),
   "Hreflang to non-canonical": ids("P3-24"),
-  "HTML lang attribute invalid": ids("P3-24"),
+  "HTML lang attribute invalid": ids("SUPP-31"),
   "Hreflang to broken page": ids("P3-24"),
   "Hreflang annotation invalid": ids("P3-24"),
   "Hreflang and HTML lang mismatch": ids("P3-24"),

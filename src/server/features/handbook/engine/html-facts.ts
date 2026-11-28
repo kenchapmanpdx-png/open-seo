@@ -9,7 +9,13 @@ import type {
 } from "@/server/features/handbook/contracts/collectors";
 import { aspectRatio, embedOf } from "./video-embeds";
 import { createProseReader } from "./prose-reader";
-import { readLink, readMeta } from "./html-head";
+import {
+  countHeadTag,
+  newTagCounter,
+  readLink,
+  readMeta,
+  tagCounts,
+} from "./html-head";
 import { hiddenTextTracker } from "./hidden-text";
 import { readImage } from "./page-images";
 
@@ -91,6 +97,7 @@ export function extractHtmlFacts(html: string, baseUrl: string): HtmlFacts {
     hreflang: [],
   };
   const h1: string[] = [];
+  const counter = newTagCounter();
   const links: HtmlFacts["links"][number][] = [];
   let doctype = null as string | null;
   const headings: PageMarkup["headings"][number][] = [];
@@ -294,6 +301,7 @@ export function extractHtmlFacts(html: string, baseUrl: string): HtmlFacts {
         if (name === "html" && attrs.lang) head.lang = attrs.lang;
         readMarkupOpen(name, attrs);
         if (name === "title" && head.title === null) titleBuf = [];
+        countHeadTag(counter, name, attrs, stack, resolve);
         if (name === "h1") h1Buf = { text: [], alt: [] };
         if (name === "script") {
           const type = (attrs.type ?? "").toLowerCase();
@@ -377,9 +385,8 @@ export function extractHtmlFacts(html: string, baseUrl: string): HtmlFacts {
   runs.end();
   endLine();
   endRun();
-  head.hreflang = hreflang;
   return {
-    head,
+    head: { ...head, hreflang, tagCounts: tagCounts(counter) },
     h1,
     links,
     images,

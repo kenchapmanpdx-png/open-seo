@@ -275,6 +275,24 @@ export const SUPP_REGISTRY = z.array(suppEntrySchema).parse([
     effect: "SEO",
     evidence: ["lighthouse"],
   },
+  {
+    id: "SUPP-31",
+    title: "Pages without a valid <html lang> language code",
+    refs: [2],
+    class: "deterministic",
+    severityDefault: "S4",
+    effect: "SEO",
+    evidence: ["rawHtml"],
+  },
+  {
+    id: "SUPP-32",
+    title: "Pages that declare no character encoding",
+    refs: [2],
+    class: "deterministic",
+    severityDefault: "S4",
+    effect: "SEO",
+    evidence: ["rawHtml"],
+  },
 ]);
 
 export const SUPP_BY_ID: ReadonlyMap<string, (typeof SUPP_REGISTRY)[number]> =

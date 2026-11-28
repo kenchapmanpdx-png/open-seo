@@ -8,6 +8,7 @@ import { cachePolicyCheck } from "./cache-policy";
 import { canonicalFormCheck } from "./canonical-form";
 import { crawlCoverageCheck } from "./crawl-coverage";
 import { duplicatesCheck } from "./duplicates";
+import { headDeclarationsCheck } from "./head-declarations";
 import { headTagsCheck } from "./head-tags";
 import { interstitialCheck } from "./interstitial";
 import { aiBotPolicyCheck } from "./ai-bot-policy";
@@ -89,6 +90,7 @@ export const HANDBOOK_CHECKS: readonly HandbookCheck[] = [
   hreflangCheck,
   sitemapLastmodCheck,
   headTagsCheck,
+  headDeclarationsCheck,
   socialMetaCheck,
   pageStructureCheck,
   outboundLinksCheck,

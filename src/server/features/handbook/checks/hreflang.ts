@@ -13,6 +13,40 @@ import { createResult, normalizeUrl, parseUrl } from "./support";
 const ITEMS = ["P3-24", "P3-25"];
 
 const VARIANT = /^(variant|color|colour|size|sku)$/i;
+/**
+ * WO-B28-002 #21: an hreflang value Google reads — ISO 639 language, optional
+ * script, optional ISO 3166 region / UN M.49 area (`en`, `en-GB`, `zh-Hant-TW`,
+ * `es-419`), or `x-default`. `en_US` and `english` are not; nor is region
+ * `UK` (ISO 3166 uses `GB`, so Google ignores `en-uk`).
+ */
+const HREFLANG_CODE = /^([a-z]{2,3})(-[a-z]{4})?(-([a-z]{2}|\d{3}))?$/i;
+const NOT_A_REGION = /-uk$/i;
+
+/** Invalid codes, one URL under two languages, two URLs for one language. */
+function hreflangValueProblems(s: PageSnapshot): string[] {
+  const why: string[] = [];
+  const langsByHref = new Map<string, Set<string>>();
+  const hrefsByLang = new Map<string, Set<string>>();
+  for (const h of s.head.hreflang) {
+    const lang = h.lang.trim().toLowerCase();
+    if (lang === "x-default") continue;
+    if (!HREFLANG_CODE.test(lang) || NOT_A_REGION.test(lang)) {
+      why.push(`invalid hreflang code "${h.lang}"`);
+      continue;
+    }
+    const href = normalizeUrl(h.href);
+    langsByHref.set(href, (langsByHref.get(href) ?? new Set()).add(lang));
+    hrefsByLang.set(lang, (hrefsByLang.get(lang) ?? new Set()).add(href));
+  }
+  for (const [href, langs] of langsByHref)
+    if (langs.size > 1)
+      why.push(
+        `${href} listed for ${langs.size} languages (${[...langs].join(", ")})`,
+      );
+  for (const [lang, hrefs] of hrefsByLang)
+    if (hrefs.size > 1) why.push(`"${lang}" points at ${hrefs.size} URLs`);
+  return why;
+}
 
 const selfCanonical = (s: PageSnapshot) =>
   !s.head.canonical || normalizeUrl(s.head.canonical) === normalizeUrl(s.url);
@@ -52,7 +86,7 @@ export const hreflangCheck: HandbookCheck = {
       const issues = withHreflang.flatMap((s) => {
         const self = normalizeUrl(s.url);
         const hrefs = s.head.hreflang.map((h) => normalizeUrl(h.href));
-        const why: string[] = [];
+        const why = hreflangValueProblems(s);
         if (!hrefs.includes(self)) why.push("no self-reference");
         if (!s.head.hreflang.some((h) => h.lang.toLowerCase() === "x-default"))
           noFallback.push(s);

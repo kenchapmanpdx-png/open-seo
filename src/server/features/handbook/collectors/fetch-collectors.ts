@@ -170,13 +170,16 @@ export const sitemapCollector: Collector<"sitemap"> = {
         });
         continue;
       }
+      const body = bytesOf(res.body);
       const storageKey = await ctx.storeBody(
         "sitemap",
         url,
-        bytesOf(res.body),
+        body,
         "application/xml",
       );
-      const parsed = parseSitemapXml(res.body);
+      const parsed = res.truncated
+        ? salvageSitemapXml(res.body)
+        : parseSitemapXml(res.body);
       queue.push(...parsed.children);
       for (const entry of parsed.entries) {
         if (urls.length < MAX_SITEMAP_URLS)
@@ -188,6 +191,11 @@ export const sitemapCollector: Collector<"sitemap"> = {
         kind: parsed.kind,
         storageKey,
         errors: parsed.errors,
+        // WO-B28-002 #8: per-file size (Content-Length, else the bytes read)
+        // and <url> count for the 50 MB / 50,000 sitemap limits.
+        bytes: declaredBytes(res.headers) ?? body.byteLength,
+        urlCount: parsed.entries.length,
+        ...(res.truncated ? { truncated: true as const } : {}),
       });
     }
     return { status: "ok", sources, urls };
@@ -199,6 +207,40 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const textOf = (value: unknown) =>
   typeof value === "string" ? value.trim() : null;
+
+const declaredBytes = (headers: ReadonlyArray<readonly [string, string]>) => {
+  const value = headers.find(
+    ([k]) => k.toLowerCase() === "content-length",
+  )?.[1];
+  const n = Number(value);
+  return value && Number.isFinite(n) ? n : null;
+};
+
+const XML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
+
+/**
+ * WO-B28-002 #8: a sitemap past the fetch byte cap cannot be parsed as XML;
+ * its `<loc>` values up to the cap are still read (the file is not broken,
+ * the app stopped reading). Root by the first `<sitemapindex` / `<urlset`.
+ */
+function salvageSitemapXml(body: string) {
+  const locs = [...body.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map((m) =>
+    m[1].replace(/&(amp|lt|gt|quot|apos);/g, (_, e: string) => XML_ENTITIES[e]),
+  );
+  const index = /<sitemapindex[\s>]/.test(body);
+  return {
+    kind: index ? ("index" as const) : ("urlset" as const),
+    entries: index ? [] : locs.map((loc) => ({ loc, lastmod: null })),
+    children: index ? locs : [],
+    errors: [] as string[],
+  };
+}
 
 /** `<urlset>` → entries; `<sitemapindex>` → child sitemap URLs. */
 function parseSitemapXml(body: string) {
