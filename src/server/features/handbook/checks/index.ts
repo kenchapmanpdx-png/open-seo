@@ -50,7 +50,7 @@ import { sitemapLastmodCheck } from "./sitemap-lastmod";
 import { socialMetaCheck } from "./social-meta";
 import { suppAeoCheck } from "./supp-aeo";
 import { suppAiAddressedCheck } from "./supp-ai-addressed";
-import { suppLinksCheck } from "./supp-links";
+import { suppLinksCheck, suppNofollowCheck } from "./supp-links";
 import { suppPagesCheck } from "./supp-pages";
 import { suppScaledCheck } from "./supp-scaled";
 import { suppSerpOriginalityCheck } from "./supp-serp-originality";
@@ -95,6 +95,7 @@ export const HANDBOOK_CHECKS: readonly HandbookCheck[] = [
   pageStructureCheck,
   outboundLinksCheck,
   suppLinksCheck,
+  suppNofollowCheck,
   suppPagesCheck,
   suppScaledCheck,
   suppAiAddressedCheck,

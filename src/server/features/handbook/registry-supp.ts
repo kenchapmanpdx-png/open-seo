@@ -247,6 +247,16 @@ export const SUPP_REGISTRY = z.array(suppEntrySchema).parse([
     evidence: ["rawHtml"],
   },
   {
+    id: "SUPP-27",
+    title:
+      "Internal links to indexable pages marked nofollow, or indexable pages with a nofollow robots rule",
+    refs: [12],
+    class: "deterministic",
+    severityDefault: "S3",
+    effect: "SEO",
+    evidence: ["rawHtml"],
+  },
+  {
     id: "SUPP-28",
     title:
       "HTTPS certificate expires within 14 days, or HTTPS uses a protocol below TLS 1.2",

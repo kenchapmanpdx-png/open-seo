@@ -4,5 +4,6 @@
   <url><loc>{{ORIGIN}}/empty-h1.html</loc></url>
   <url><loc>{{ORIGIN}}/intl-bad.html</loc></url>
   <url><loc>{{ORIGIN}}/no-lang.html</loc></url>
+  <url><loc>{{ORIGIN}}/nofollow-links.html</loc></url>
   <url><loc>{{ORIGIN}}/notes//double-slash.html</loc></url>
 </urlset>

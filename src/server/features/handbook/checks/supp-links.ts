@@ -1,6 +1,7 @@
 import type { HandbookCheck } from "@/server/features/handbook/contracts/check";
 import type { PageSnapshot } from "@/server/features/handbook/contracts/collectors";
-import { createResult, originUrl, parseUrl } from "./support";
+import { decide } from "@/server/features/handbook/engine/robots";
+import { createResult, normalizeUrl, originUrl, parseUrl } from "./support";
 
 /**
  * SUPP-01 / SUPP-02 (ADR-020, FULL-READ §6, handbook §12): links whose
@@ -133,6 +134,171 @@ export const suppLinksCheck: HandbookCheck = {
             out.evidence("rawHtml", s.url, bad.map(tag).join("\n"), s.rawKey),
           ),
       });
+    }
+    return out.build();
+  },
+};
+
+/**
+ * SUPP-27 (ADR-043, WO-B28-003; overrides the B18 skip on Ken's order): an
+ * internal `<a rel~=nofollow>` to an indexable (200, not noindex), allowed
+ * page — S2 when every internal link to it is nofollow, S3 when only some
+ * are; an indexable page whose robots meta / X-Robots-Tag says nofollow, S3.
+ * Account, cart and search routes are exempt (nofollow is fine there;
+ * internal search is P3-23's). One finding per cause, targets listed.
+ */
+const EXEMPT_ROUTE =
+  /\/(login|log-in|signin|sign-in|signup|sign-up|register|account|my-account|cart|checkout|basket|search|wp-login\.php|wp-admin)(\/|\.|\?|$)|[?&](q|s|query)=/i;
+
+const pageRobots = (s: PageSnapshot) =>
+  `${s.head.robotsMeta ?? ""} ${s.xRobotsTag ?? ""}`;
+const hasNofollow = (rel: string | null) =>
+  (rel ?? "").toLowerCase().split(/\s+/).includes("nofollow");
+
+export const suppNofollowCheck: HandbookCheck = {
+  id: "crawl.supp-nofollow",
+  itemIds: ["SUPP-27"],
+  class: "CRAWL",
+  requires: ["pages", "robots"],
+  run(ctx) {
+    const out = createResult(["SUPP-27"]);
+    const { pages, robots } = ctx.collected;
+    if (pages.status !== "ok" || robots.status !== "ok") return out.build();
+    const host = originUrl(ctx.origin).host;
+    const allowed = (url: URL) => {
+      const rules = robots.hosts.find((h) => h.host === url.host);
+      return (
+        !rules ||
+        decide(url.host, rules.groups, "*", `${url.pathname}${url.search}`)
+          .allowed
+      );
+    };
+    const byUrl = new Map(pages.snapshots.map((s) => [normalizeUrl(s.url), s]));
+    const verdicts = new Map<string, boolean>();
+    const judged = (url: string) => {
+      const known = verdicts.get(url);
+      if (known !== undefined) return known;
+      const verdict = judgeTarget(url);
+      verdicts.set(url, verdict);
+      return verdict;
+    };
+    const judgeTarget = (url: string) => {
+      const u = parseUrl(url);
+      const snap = byUrl.get(normalizeUrl(url));
+      return (
+        !!u &&
+        !!snap &&
+        snap.status === 200 &&
+        !/noindex|none/i.test(pageRobots(snap)) &&
+        !EXEMPT_ROUTE.test(`${u.pathname}${u.search}`) &&
+        allowed(u)
+      );
+    };
+
+    type Target = { total: number; sources: { s: PageSnapshot; l: Link }[] };
+    const targets = new Map<string, Target>();
+    for (const s of pages.snapshots) {
+      for (const l of s.links) {
+        if (!isInternal(l.href, host)) continue;
+        const key = normalizeUrl(l.href.split("#")[0] ?? l.href);
+        if (key === normalizeUrl(s.url) || !judged(key)) continue;
+        const t = targets.get(key) ?? { total: 0, sources: [] };
+        t.total += 1;
+        if (hasNofollow(l.rel)) t.sources.push({ s, l });
+        targets.set(key, t);
+      }
+    }
+    const flagged = [...targets].filter(([, t]) => t.sources.length > 0);
+    const groups = [
+      {
+        severity: "S2" as const,
+        rows: flagged.filter(([, t]) => t.sources.length === t.total),
+        title: "Pages reached only through nofollow internal links",
+      },
+      {
+        severity: "S3" as const,
+        rows: flagged.filter(([, t]) => t.sources.length < t.total),
+        title: "Some internal links to a page are nofollow",
+      },
+    ];
+    for (const g of groups) {
+      if (g.rows.length === 0) continue;
+      out.finding({
+        itemIds: ["SUPP-27"],
+        severity: g.severity,
+        title: g.title,
+        detail: g.rows
+          .map(([url, t]) => {
+            const from = [...new Set(t.sources.map(({ s }) => s.url))];
+            return `${url} — ${t.sources.length} of ${t.total} internal links nofollow; from ${from.slice(0, 3).join(", ")}${from.length > 3 ? ` (+${from.length - 3})` : ""}`;
+          })
+          .join("\n"),
+        fix: 'Remove rel="nofollow" from links to your own pages (keep it only on login, cart and account links): nofollow tells Google not to pass the link on, so the page looks less important or is not found at all.',
+        fixability: "FIXABLE",
+        effort: "S",
+        // Linking pages (where the fix is made); targets stay in the detail.
+        urls: [
+          ...new Set(
+            g.rows.flatMap(([, t]) => t.sources.map(({ s }) => s.url)),
+          ),
+        ],
+        evidenceRefs: g.rows
+          .slice(0, MAX_EVIDENCE)
+          .flatMap(([, t]) =>
+            t.sources
+              .slice(0, 1)
+              .map(({ s, l }) =>
+                out.evidence(
+                  "rawHtml",
+                  s.url,
+                  `<a href="${l.href}" rel="${l.rel}">${l.text}</a>`,
+                  s.rawKey,
+                ),
+              ),
+          ),
+      });
+    }
+
+    const metaNofollow = pages.snapshots.filter((s) => {
+      const u = parseUrl(s.url);
+      return (
+        !!u &&
+        u.host === host &&
+        judged(s.url) &&
+        /nofollow/i.test(pageRobots(s))
+      );
+    });
+    if (metaNofollow.length > 0) {
+      out.finding({
+        itemIds: ["SUPP-27"],
+        severity: "S3",
+        title:
+          "Indexable pages tell search engines not to follow any of their links",
+        detail: metaNofollow
+          .map((s) => `${s.url} — robots "${pageRobots(s).trim()}"`)
+          .join("\n"),
+        fix: 'Drop "nofollow" from the page\'s robots meta tag (or X-Robots-Tag header): "index, follow" is the default, so the tag can usually go.',
+        fixability: "FIXABLE",
+        effort: "S",
+        urls: metaNofollow.map((s) => s.url),
+        evidenceRefs: metaNofollow
+          .slice(0, MAX_EVIDENCE)
+          .map((s) =>
+            out.evidence(
+              "rawHtml",
+              s.url,
+              `robots meta "${s.head.robotsMeta ?? ""}"; X-Robots-Tag "${s.xRobotsTag ?? ""}"`,
+              s.rawKey,
+            ),
+          ),
+      });
+    }
+    if (flagged.length === 0 && metaNofollow.length === 0) {
+      out.pass(
+        "SUPP-27",
+        `${targets.size} indexable internal link target(s), none linked with nofollow; no indexable page with a nofollow robots rule`,
+        [],
+      );
     }
     return out.build();
   },

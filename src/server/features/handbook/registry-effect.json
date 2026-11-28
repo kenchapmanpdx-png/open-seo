@@ -619,6 +619,10 @@
     "effect": "hygiene",
     "reason": "no search or AI effect stated in handbook §14 (no doctype rule in handbook)"
   },
+  "SUPP-27": {
+    "effect": "search",
+    "reason": "§12: a nofollow internal link passes no signal to the page; a page reached only through nofollow links may not be crawled or found"
+  },
   "SUPP-28": {
     "effect": "both",
     "reason": "§14: an expired certificate stops browsers and search / AI crawlers fetching the site over HTTPS"

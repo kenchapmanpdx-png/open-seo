@@ -1,6 +1,7 @@
 import type { HandbookCheck } from "@/server/features/handbook/contracts/check";
 import type {
   CollectedData,
+  PageSnapshot,
   UrlVariantKind,
   VariantsData,
 } from "@/server/features/handbook/contracts/collectors";
@@ -114,6 +115,53 @@ function publicHost(origin: string) {
   );
 }
 
+/**
+ * HTTP-only site (WO-B28-002 #5): run origin and home canonical both plain
+ * HTTP on a public host → one P3-01 finding naming what HTTPS answered.
+ */
+function httpOnlyFinding(
+  out: ReturnType<typeof createResult>,
+  home: PageSnapshot | undefined,
+  origin: string,
+  canonicalOrigin: string,
+  probes: VariantsData["probes"],
+): boolean {
+  if (
+    !home ||
+    originUrl(origin).protocol !== "http:" ||
+    !canonicalOrigin.startsWith("http:") ||
+    !publicHost(origin)
+  )
+    return false;
+  const https = HOST_KINDS.filter((k) => k.startsWith("https-")).map((kind) => {
+    const p = probes.find((v) => v.kind === kind);
+    return p
+      ? `${p.url} → ${describe(p)}`
+      : `${kind}: no answer over HTTPS (connection or certificate failed)`;
+  });
+  out.finding({
+    itemIds: ["P3-01"],
+    severity: "S1",
+    title: "Site is served over plain HTTP, not HTTPS",
+    detail: [
+      `${home.url} → ${home.status}; canonical ${home.head.canonical ?? "(none)"}`,
+      ...https,
+    ].join("\n"),
+    fix: "Install a TLS certificate (most hosts give one free, e.g. Let's Encrypt), then 301 every http:// URL to its https:// form in one hop and point canonicals, sitemaps and internal links at https://.",
+    fixability: "FIXABLE",
+    effort: "S",
+    urls: [home.url],
+    evidenceRefs: [
+      out.evidence(
+        "redirectChain",
+        home.url,
+        [`${home.status} ${home.finalUrl}`, ...https].join("\n"),
+      ),
+    ],
+  });
+  return true;
+}
+
 /** A same-origin link to `…/index.html` (P3-03). */
 function indexHtmlLink(href: string, pageUrl: string) {
   const u = parseUrl(href);
@@ -146,42 +194,13 @@ export const urlVariantsCheck: HandbookCheck = {
         HOST_KINDS.includes(p.kind) &&
         parseUrl(p.url)?.origin !== canonicalOrigin,
     );
-    // HTTP-only site: run origin and home canonical both plain HTTP.
-    const httpOnly =
-      !!home &&
-      originUrl(ctx.origin).protocol === "http:" &&
-      canonicalOrigin.startsWith("http:") &&
-      publicHost(ctx.origin);
-    if (httpOnly) {
-      const https = HOST_KINDS.filter((k) => k.startsWith("https-")).map(
-        (kind) => {
-          const p = variants.probes.find((v) => v.kind === kind);
-          return p
-            ? `${p.url} → ${describe(p)}`
-            : `${kind}: no answer over HTTPS (connection or certificate failed)`;
-        },
-      );
-      out.finding({
-        itemIds: ["P3-01"],
-        severity: "S1",
-        title: "Site is served over plain HTTP, not HTTPS",
-        detail: [
-          `${home.url} → ${home.status}; canonical ${home.head.canonical ?? "(none)"}`,
-          ...https,
-        ].join("\n"),
-        fix: "Install a TLS certificate (most hosts give one free, e.g. Let's Encrypt), then 301 every http:// URL to its https:// form in one hop and point canonicals, sitemaps and internal links at https://.",
-        fixability: "FIXABLE",
-        effort: "S",
-        urls: [home.url],
-        evidenceRefs: [
-          out.evidence(
-            "redirectChain",
-            home.url,
-            [`${home.status} ${home.finalUrl}`, ...https].join("\n"),
-          ),
-        ],
-      });
-    }
+    const httpOnly = httpOnlyFinding(
+      out,
+      home,
+      ctx.origin,
+      canonicalOrigin,
+      variants.probes,
+    );
     const hostIssues = hostProbes.flatMap((p) => {
       if (p.redirectChain.length === 0) {
         const why =
