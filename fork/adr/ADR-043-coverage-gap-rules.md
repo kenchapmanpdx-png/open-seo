@@ -44,4 +44,11 @@ Contracts (additive, optional, not K3; `CONTRACTS_VERSION` 1.12.0 kept, as ADR-0
 4. Skips (map rows, reasons in `SEMRUSH_MAP`): title length floor, word-count floor, JS / CSS file count (WO defaults); third-party robots.txt (needs fetches); links to images / files (no ranking effect); page age ("Outdated content"). Plain intentional Disallow / noindex pages stay unlisted; conflicts stay P3-14 / P3-12.
 5. Open: #5 HTTP-only site. The obvious rule ("canonical origin is http:") also fires on the HTTP-served BadGEO / GoodGEO fixtures; it needs either a fixture exemption or HTTPS fixtures (decide next run). Password field on HTTP: no form-field facts in the raw crawl.
 
+## Addendum (run 117, WO-B28-002 last items)
+
+6. #5 HTTP-only site, decided: P3-01 (scored, S1) opens when the run origin and the home canonical are both `http:` on a public host. Fixture exemption over HTTPS fixtures (the conservative, reversible choice: no fixture server or certificate change; it can only suppress, never add, a reading): a loopback / private host is never judged, also behind a wildcard-DNS name that embeds a private IPv4 (`127.0.0.1.nip.io`, the BadGEO / GoodGEO host). A loopback host can never get a public certificate, so it carries no HTTP-only meaning. No BadGEO seed is possible (exempt by design); the true and false case are tested at the check entry point. S126 "Non-secure pages" stays `ids("P3-01")`: on an HTTP-only site this finding covers it; form-field facts are still not collected.
+7. #12 S212 "Page crawl depth": `sa("deep-page")` → `skip`. Handbook v4.6 §0 names "click depth ≤ 3" a heuristic that is "not enforcement-grade", and §41 has no item for it.
+
+Revert phrases (run 117): "HTTPS fixtures" (serve the fixtures over TLS and drop the private-host exemption); "add click depth" (SUPP item, S4 info, from the crawl link graph).
+
 Revert phrases: "no duplicate head-tag rule" (drop the P4-01 / P3-04 count rows); "hreflang values not checked" (drop the P3-24 value reasons); "no sitemap size rule".

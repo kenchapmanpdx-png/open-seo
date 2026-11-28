@@ -82,6 +82,25 @@ describe("crawl.url-variants", () => {
     expect(result.findings[0]?.urls).toEqual([url]);
   });
 
+  it("opens P3-01 on a public site served over plain HTTP only, not on a private-address host", async () => {
+    const httpOnly = (origin: string) =>
+      urlVariantsCheck.run({
+        ...context({
+          variants: { status: "ok", probes: [] },
+          pages: {
+            status: "ok",
+            snapshots: [snapshot("/", { canonical: `${origin}/` })],
+          },
+        }),
+        origin,
+      });
+    const site = await httpOnly("http://example.com");
+    expect(statusOf(site, "P3-01")).toBe("OPEN");
+    expect(site.findings[0]?.severity).toBe("S1");
+    const fixture = await httpOnly("http://127.0.0.1.nip.io:4000");
+    expect(statusOf(fixture, "P3-01")).toBe("NA");
+  });
+
   it("passes P3-01 on one 301 hop to the canonical origin", async () => {
     const result = await run([
       probe("http-apex", "http://example.com/", [["http://example.com/", 301]]),

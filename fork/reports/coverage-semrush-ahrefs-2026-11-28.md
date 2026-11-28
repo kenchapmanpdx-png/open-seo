@@ -85,3 +85,11 @@ Red outputs: `fork/runs/b28/wo002-<n>-red.txt`, `wo004-red.txt` (local). Decisio
 | #15, #16, #18                            | skip with reason (needs fetches / no ranking effect / page age)                                                                                                |
 | #2                                       | by design: plain intentional blocks unlisted; conflicts stay P3-14 / P3-12                                                                                     |
 | Open for run 117                         | #5 HTTP-only (fixture decision, ADR-043 addendum §5); S212 click depth (`sa` only)                                                                             |
+
+## WO-B28-002 progress (run 117)
+
+| GAP / row      | Result                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| #5 (S26, S126) | P3-01 "Site is served over plain HTTP, not HTTPS" (S1); private / loopback hosts (incl. `*.nip.io` private IPs) not judged |
+| #12 S212       | skip: click depth is a handbook heuristic, not enforcement-grade (§0)                                                      |
+| WO-B28-002     | done                                                                                                                       |

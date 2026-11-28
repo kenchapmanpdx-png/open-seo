@@ -4,6 +4,7 @@ import type {
   UrlVariantKind,
   VariantsData,
 } from "@/server/features/handbook/contracts/collectors";
+import { isCrawlableUrl } from "@/server/lib/audit/url-policy";
 import { createResult, originUrl, parseUrl, pathOf } from "./support";
 
 /**
@@ -14,7 +15,9 @@ import { createResult, originUrl, parseUrl, pathOf } from "./support";
  * (P3-12). An upper-case path that answers 200 is noted under P3-03: the
  * probe carries no canonical (contracts 1.5.1), so it is not judged a
  * duplicate. A plain-HTTP URL that answers a bot UA with an interstitial
- * instead of redirecting also opens P3-01 (bot-fetch escalation probes).
+ * instead of redirecting also opens P3-01 (bot-fetch escalation probes), and
+ * so does a public site whose run origin and canonical are both plain HTTP
+ * (no HTTPS at all; WO-B28-002 #5).
  * Input: the variants collector's probes + bot fetches.
  */
 const ITEMS = ["P3-01", "P3-02", "P3-03", "P3-12"];
@@ -95,6 +98,22 @@ function canonicalOriginOf(
   return parseUrl(canonical ?? "")?.origin ?? originUrl(origin).origin;
 }
 
+/**
+ * A host on the public web. Loopback / private addresses never get a public
+ * certificate, also behind a wildcard-DNS name that embeds one
+ * (`127.0.0.1.nip.io`, the fixture sites): not judged for HTTP-only.
+ */
+function publicHost(origin: string) {
+  const host = originUrl(origin).hostname;
+  const embedded = /^(\d{1,3}(?:[.-]\d{1,3}){3})\.(?:nip|sslip)\.io$/i
+    .exec(host)?.[1]
+    ?.replaceAll("-", ".");
+  return (
+    isCrawlableUrl(origin) &&
+    (!embedded || isCrawlableUrl(`http://${embedded}/`))
+  );
+}
+
 /** A same-origin link to `…/index.html` (P3-03). */
 function indexHtmlLink(href: string, pageUrl: string) {
   const u = parseUrl(href);
@@ -127,6 +146,42 @@ export const urlVariantsCheck: HandbookCheck = {
         HOST_KINDS.includes(p.kind) &&
         parseUrl(p.url)?.origin !== canonicalOrigin,
     );
+    // HTTP-only site: run origin and home canonical both plain HTTP.
+    const httpOnly =
+      !!home &&
+      originUrl(ctx.origin).protocol === "http:" &&
+      canonicalOrigin.startsWith("http:") &&
+      publicHost(ctx.origin);
+    if (httpOnly) {
+      const https = HOST_KINDS.filter((k) => k.startsWith("https-")).map(
+        (kind) => {
+          const p = variants.probes.find((v) => v.kind === kind);
+          return p
+            ? `${p.url} → ${describe(p)}`
+            : `${kind}: no answer over HTTPS (connection or certificate failed)`;
+        },
+      );
+      out.finding({
+        itemIds: ["P3-01"],
+        severity: "S1",
+        title: "Site is served over plain HTTP, not HTTPS",
+        detail: [
+          `${home.url} → ${home.status}; canonical ${home.head.canonical ?? "(none)"}`,
+          ...https,
+        ].join("\n"),
+        fix: "Install a TLS certificate (most hosts give one free, e.g. Let's Encrypt), then 301 every http:// URL to its https:// form in one hop and point canonicals, sitemaps and internal links at https://.",
+        fixability: "FIXABLE",
+        effort: "S",
+        urls: [home.url],
+        evidenceRefs: [
+          out.evidence(
+            "redirectChain",
+            home.url,
+            [`${home.status} ${home.finalUrl}`, ...https].join("\n"),
+          ),
+        ],
+      });
+    }
     const hostIssues = hostProbes.flatMap((p) => {
       if (p.redirectChain.length === 0) {
         const why =
@@ -183,6 +238,8 @@ export const urlVariantsCheck: HandbookCheck = {
           ),
         ],
       });
+    } else if (httpOnly) {
+      // The HTTP-only finding above already opens P3-01.
     } else if (hostProbes.length > 0) {
       out.pass(
         "P3-01",

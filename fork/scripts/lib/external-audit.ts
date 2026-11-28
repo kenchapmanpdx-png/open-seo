@@ -334,7 +334,10 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
     "third-party robots.txt not fetched (B28 zero-new-fetch rule)",
   ),
   "Broken external JavaScript and CSS files": ids("SUPP-20"),
-  "Page crawl depth": sa("deep-page"),
+  // WO-B28-002 #12 (S212): handbook §0 names "click depth ≤ 3" a heuristic, not enforcement-grade; no §41 item.
+  "Page crawl depth": skip(
+    "click depth ≤ 3 is a handbook heuristic, not enforcement-grade (§0); no handbook item",
+  ),
   "Pages with only one internal link": ids("P3-12"),
   "Permanent redirects": ids("P3-08"),
   // WO-B28-002 #16: inclusion rule — a link to an image or file does no ranking harm.
