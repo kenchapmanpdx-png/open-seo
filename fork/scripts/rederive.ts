@@ -82,6 +82,9 @@ for (const dir of dirs) {
       ...context({
         pages: { status: "ok", snapshots },
         jsonld: { status: "ok", pages: [...jsonldPages] },
+        // robots.txt is not stored with the raw HTML: no Disallow rule is
+        // known, so robots-dependent exemptions (SUPP-27) are checked live.
+        robots: { status: "ok", hosts: [], decisions: [] },
       }),
       siteProfile:
         process.env.SP7 === "Y"

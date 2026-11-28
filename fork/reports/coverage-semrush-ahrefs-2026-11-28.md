@@ -88,8 +88,21 @@ Red outputs: `fork/runs/b28/wo002-<n>-red.txt`, `wo004-red.txt` (local). Decisio
 
 ## WO-B28-002 progress (run 117)
 
-| GAP / row      | Result                                                                                                                     |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| #5 (S26, S126) | P3-01 "Site is served over plain HTTP, not HTTPS" (S1); private / loopback hosts (incl. `*.nip.io` private IPs) not judged |
-| #12 S212       | skip: click depth is a handbook heuristic, not enforcement-grade (§0)                                                      |
-| WO-B28-002     | done                                                                                                                       |
+| GAP / row      | Result                                                                                                                                                                                                                                                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #5 (S26, S126) | P3-01 "Site is served over plain HTTP, not HTTPS" (S1); private / loopback hosts (incl. `*.nip.io` private IPs) not judged                                                                                                                                                          |
+| #12 S212       | skip: click depth is a handbook heuristic, not enforcement-grade (§0)                                                                                                                                                                                                               |
+| WO-B28-002     | done                                                                                                                                                                                                                                                                                |
+| WO-B28-003     | SUPP-27: S2 page reached only through nofollow internal links, S3 mixed, S3 indexable page with a nofollow robots rule; noindex / Disallowed / account / cart / search targets exempt; findings list the linking pages. S123 → `ids("SUPP-27")`. BadGEO seed `/nofollow-links.html` |
+
+## WO-B28-090 precision gate, stored part (run 117)
+
+`fork/scripts/rederive.ts` (now passes an empty robots set: no Disallow rule is stored with raw HTML, so robots exemptions are checked live) on the 21 stored runs in `fork/runs/b26/raw/` (goldens + field sites). Outputs `fork/runs/b28/wo090-rederive-*.txt` (local).
+
+| Rule (WO)                                                                                                                                 | Flagged | Live sample                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| SUPP-27 (WO-003)                                                                                                                          | 0       | Only internal nofollow in the data: nwpersonaltraining.com `/757060c92d2a498b` (56 pages), never crawled; live robots.txt `Disallow: /757060c92d2a498b` (bot trap) → exempt, true negative |
+| SUPP-31 / SUPP-32, P4-01 multiple title / description / empty H1, P3-04 multiple / HTTP canonical, P3-24 hreflang values (WO-002 run 116) | 0       | none to open; every stored page has `<html lang>` with a valid code                                                                                                                        |
+| P3-01 HTTP-only (WO-002 #5)                                                                                                               | n/a     | needs the variants probes (not stored as raw HTML); every golden is HTTPS                                                                                                                  |
+
+Open for the exit: latest in-app field runs (antiquecandleco.com), fetch count / time on the goldens vs `b27r113`, live certificate smoke, sidecar BadGEO run (P8-02 on `/no-lang.html`), grade-spread, `fork/reports/B28.md`, tag.
