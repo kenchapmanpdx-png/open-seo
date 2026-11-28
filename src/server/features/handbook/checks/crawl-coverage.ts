@@ -33,6 +33,8 @@ function slugProblems(url: string): string[] {
   if (parts.some((p) => /[A-Z]/.test(p))) out.push("uppercase");
   if (parts.some((p) => p.includes("_"))) out.push("underscore");
   if (/%20|\s|\+/.test(u.pathname)) out.push("space");
+  // WO-B28-002 #22: `/a//b` is a different URL from `/a/b` (duplicate path).
+  if (u.pathname.includes("//")) out.push("double slash");
   const last = parts.at(-1) ?? "";
   const ext = /\.([a-z0-9]+)$/i.exec(last)?.[1]?.toLowerCase();
   if (ext && ext !== "html" && ext !== "htm") out.push(`.${ext} extension`);
@@ -211,7 +213,7 @@ export const crawlCoverageCheck: HandbookCheck = {
         detail: badSlugs
           .map(({ s, why }) => `${s.url} — ${why.join(", ")}`)
           .join("\n"),
-        fix: "Use lowercase, hyphen-separated slugs without underscores, spaces, session ids or non-HTML extensions; 301 the old URLs.",
+        fix: "Use lowercase, hyphen-separated slugs without underscores, spaces, double slashes, session ids or non-HTML extensions; 301 the old URLs.",
         fixability: "FIXABLE",
         effort: "M",
         urls: badSlugs.map(({ s }) => s.url),

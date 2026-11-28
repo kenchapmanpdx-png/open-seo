@@ -184,3 +184,32 @@ export function renderBlocking(report: unknown) {
       )
     : undefined;
 }
+
+// Lighthouse `uses-text-compression` audit details (SUPP-30, WO-B28-002 #13).
+const compressionSchema = z.object({
+  audits: z.object({
+    "uses-text-compression": z.object({
+      details: z.object({
+        items: z.array(
+          z.object({
+            url: z.string(),
+            totalBytes: z.number().nonnegative(),
+            wastedBytes: z.number().nonnegative(),
+          }),
+        ),
+      }),
+    }),
+  }),
+});
+
+/** Text files served without compression; undefined when the report lacks the audit. */
+export function uncompressed(report: unknown) {
+  const parsed = compressionSchema.safeParse(report);
+  return parsed.success
+    ? parsed.data.audits["uses-text-compression"].details.items.map((i) => ({
+        url: i.url,
+        totalBytes: Math.round(i.totalBytes),
+        wastedBytes: Math.round(i.wastedBytes),
+      }))
+    : undefined;
+}

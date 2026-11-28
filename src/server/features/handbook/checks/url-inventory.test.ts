@@ -6,6 +6,41 @@ import { context, ORIGIN, snapshot } from "./check-test-fixtures";
 import { urlInventoryCheck } from "./url-inventory";
 
 describe("crawl.url-inventory", () => {
+  it("an unreadable child sitemap beside a valid one opens P3-12; an off-host child (status 0) does not (WO-B28-002 #4)", async () => {
+    const source = (
+      path: string,
+      status: number,
+      kind: "index" | "urlset" | "invalid",
+      errors: string[] = [],
+    ) => ({ url: `${ORIGIN}${path}`, status, kind, storageKey: null, errors });
+    const result = await urlInventoryCheck.run(
+      context({
+        sitemap: {
+          status: "ok",
+          sources: [
+            source("/sitemap_index.xml", 200, "index"),
+            source("/pages.xml", 200, "urlset"),
+            source("/posts.xml", 200, "invalid", ["XML parse error: bad"]),
+            source("/gone.xml", 404, "invalid", ["HTTP 404"]),
+            source("/cdn.xml", 0, "invalid", ["fetch failed or out of scope"]),
+          ],
+          urls: [
+            { loc: `${ORIGIN}/`, lastmod: null, source: `${ORIGIN}/pages.xml` },
+          ],
+        },
+        pages: { status: "ok", snapshots: [snapshot("/")] },
+      }),
+    );
+    const finding = result.findings.find(
+      (f) => f.title === "Sitemap files that cannot be read",
+    );
+    expect(finding?.urls).toEqual([
+      `${ORIGIN}/posts.xml`,
+      `${ORIGIN}/gone.xml`,
+    ]);
+    expect(finding?.detail).toContain("XML parse error");
+  });
+
   it("reconciles sitemap, canonicals and internal links", async () => {
     const locs = ["/", "/a", "/orphan", "/dup"];
     const result = await urlInventoryCheck.run(

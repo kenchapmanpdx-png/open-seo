@@ -4,7 +4,7 @@ import { context, statusOf } from "./check-test-fixtures";
 import { robotsGroupsCheck } from "./robots-groups";
 
 function run(text: string) {
-  const { groups, sitemaps } = parseRobots(text);
+  const { groups, sitemaps, warnings } = parseRobots(text);
   return robotsGroupsCheck.run(
     context({
       robots: {
@@ -16,7 +16,7 @@ function run(text: string) {
             storageKey: null,
             groups,
             sitemaps,
-            parseWarnings: [],
+            parseWarnings: warnings,
           },
         ],
         decisions: [],
@@ -35,6 +35,21 @@ const host = (name: string, status: number) => ({
 });
 
 describe("robots.group-evaluation", () => {
+  it("lines crawlers cannot read open SUPP-29; Crawl-delay and comments do not (WO-B28-002 #3)", async () => {
+    const bad = await run(
+      "Disallow: /early\nUser-agent: *\nDissallow: /cart\nDisallow /admin\n",
+    );
+    const finding = bad.findings.find((f) => f.itemIds.includes("SUPP-29"));
+    expect(finding?.severity).toBe("S4");
+    expect(finding?.detail).toContain("line 1: disallow before any user-agent");
+    expect(finding?.detail).toContain('line 3: unknown directive "dissallow"');
+    expect(finding?.detail).toContain("line 4: no colon");
+    const clean = await run(
+      "# rules\nUser-agent: *\nCrawl-delay: 5\nDisallow: /cart\n",
+    );
+    expect(statusOf(clean, "SUPP-29")).toBe("PASS");
+  });
+
   it("opens P3-15/P9-05 when a named Allow-only group skips the * Disallows, proving it per bot", async () => {
     const result = await run(
       "User-agent: *\nDisallow: /cart/\n\nUser-agent: GPTBot\nAllow: /\n",

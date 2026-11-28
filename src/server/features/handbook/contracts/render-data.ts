@@ -137,6 +137,12 @@ export type LighthouseData = {
     storageKey: string | null;
     /** Lighthouse `render-blocking-resources` items (P7-05). 1.3.0 */
     renderBlocking?: ReadonlyArray<{ url: string; wastedMs: number }>;
+    /** Lighthouse `uses-text-compression` items (SUPP-30, WO-B28-002 #13). Additive, 1.12.0 */
+    uncompressed?: ReadonlyArray<{
+      url: string;
+      totalBytes: number;
+      wastedBytes: number;
+    }>;
   }>;
   /**
    * CrUX field data (p75), url = null for the origin record. Absent when no

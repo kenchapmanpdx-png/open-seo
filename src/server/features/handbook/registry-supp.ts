@@ -256,6 +256,25 @@ export const SUPP_REGISTRY = z.array(suppEntrySchema).parse([
     effect: "SEO",
     evidence: ["artifact"],
   },
+  {
+    id: "SUPP-29",
+    title:
+      "robots.txt lines crawlers cannot read (no colon, rule before User-agent, unknown directive)",
+    refs: [18],
+    class: "deterministic",
+    severityDefault: "S4",
+    effect: "SEO",
+    evidence: ["robotsTxt"],
+  },
+  {
+    id: "SUPP-30",
+    title: "Own HTML, CSS and JavaScript files served without compression",
+    refs: [14],
+    class: "deterministic",
+    severityDefault: "S3",
+    effect: "SEO",
+    evidence: ["lighthouse"],
+  },
 ]);
 
 export const SUPP_BY_ID: ReadonlyMap<string, (typeof SUPP_REGISTRY)[number]> =

@@ -220,8 +220,8 @@ const NO_CIPHERS =
  * `skip` = no ranking / GEO value per the handbook, or a recorded cap.
  */
 const SEMRUSH_MAP: Record<string, Mapping> = {
-  "5xx errors": ids("P3-13"),
-  "4xx errors": ids("P3-08", "P3-13"),
+  "5xx errors": ids("P3-08", "P3-12"),
+  "4xx errors": ids("P3-08", "P3-12"),
   "Title tag is missing or empty": ids("P4-01"),
   "Blocked from crawling": ids("P3-14", "P3-15"),
   "Duplicate title tag": ids("P4-01"),
@@ -236,7 +236,7 @@ const SEMRUSH_MAP: Record<string, Mapping> = {
   "Broken internal images": ids("SUPP-20"),
   "Broken external images": ids("SUPP-20"),
   "Duplicate meta descriptions": ids("P4-01"),
-  "Invalid robots.txt format": ids("P3-15"),
+  "Invalid robots.txt format": ids("SUPP-29"),
   "Invalid sitemap.xml format": ids("P3-12"),
   "Incorrect pages found in sitemap.xml": ids("P3-12"),
   "www resolve issues": ids("P3-01"),
@@ -357,7 +357,7 @@ const AHREFS_MAP: Record<string, Mapping> = {
   "Noindex page in sitemap": ids("P3-12"),
   "Title tag missing or empty": ids("P4-01"),
   "Canonical points to 4XX": ids("P3-04"),
-  "Redirect loop": sa("redirect-loop"),
+  "Redirect loop": ids("P3-08"),
   "Redirected page has no incoming internal links": skip(
     "no ranking effect: an unlinked redirect costs nothing",
   ),
@@ -411,8 +411,8 @@ const AHREFS_MAP: Record<string, Mapping> = {
   "Nofollow page": ids("SUPP-27"),
   "Canonical from HTTP to HTTPS": ids("P3-01"),
   "Non-canonical page specified as canonical one": ids("P3-04"),
-  "5XX page": sa("server-error"),
-  "4XX page": sa("broken-page"),
+  "5XX page": ids("P3-08", "P3-12"),
+  "4XX page": ids("P3-08", "P3-12"),
   "Noindex page": sa("noindex-page"),
   "HTTPS to HTTP redirect": ids("P3-01"),
   "Canonical from HTTPS to HTTP": ids("P3-04", "P3-12"),

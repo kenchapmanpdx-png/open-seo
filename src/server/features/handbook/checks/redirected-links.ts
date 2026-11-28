@@ -24,6 +24,17 @@ const redirected = (s: Pick<PageSnapshot, "url" | "finalUrl">) =>
   normalizeUrl(s.finalUrl) !== normalizeUrl(s.url);
 const retired = (s: Pick<PageSnapshot, "status">) =>
   s.status === 404 || s.status === 410;
+/**
+ * WO-B28-002 #1 / #6: a target that answers with an error (5xx, other 4xx)
+ * or stops on a 3xx at its own URL (redirect loop). 403 / 429 are blocks or
+ * rate limits, not broken pages.
+ */
+const failing = (s: Pick<PageSnapshot, "url" | "finalUrl" | "status">) =>
+  !redirected(s) &&
+  !retired(s) &&
+  s.status >= 300 &&
+  s.status !== 403 &&
+  s.status !== 429;
 
 /**
  * The query a target drops when it redirects to itself without it
@@ -100,7 +111,7 @@ export const redirectedLinksCheck: HandbookCheck = {
     const describe = (t: Target) =>
       redirected(t)
         ? `${t.url} → ${t.finalUrl}${t.status === 200 ? "" : ` (final answer ${t.status})`}`
-        : `${t.url} → ${t.status}`;
+        : `${t.url} → ${t.status}${t.status < 400 ? " (redirect loop)" : ""}`;
     const evidenceFor = (t: Target) =>
       out.evidence(
         "status",
@@ -133,15 +144,17 @@ export const redirectedLinksCheck: HandbookCheck = {
         : "";
 
     const badTargets = [...crawledTargets, ...probedTargets].filter(
-      (t) => redirected(t) || retired(t),
+      (t) => redirected(t) || retired(t) || failing(t),
     );
     if (badTargets.length > 0) {
       out.finding({
         itemIds: ["P3-08"],
         severity: "S3",
-        title: "Internal links point at redirected or retired URLs",
+        title: badTargets.some(failing)
+          ? "Internal links point at redirected, retired or failing URLs"
+          : "Internal links point at redirected or retired URLs",
         detail: `${groupRows(badTargets, describe).join("\n")}${probeNote}`,
-        fix: "Update each internal link to the final 200 URL (or remove links to retired pages). A row covering many URLs is usually one link in a shared template (header, footer, menu).",
+        fix: "Update each internal link to the final 200 URL (or remove links to retired pages; fix the page or the redirect when a target fails or loops). A row covering many URLs is usually one link in a shared template (header, footer, menu).",
         fixability: "FIXABLE",
         effort: "S",
         // WO-B20-014 (b): the pages to edit are the linking pages; the
@@ -152,7 +165,7 @@ export const redirectedLinksCheck: HandbookCheck = {
     } else {
       out.pass(
         "P3-08",
-        `${linkedFrom.size} internal link targets among crawled pages; none redirect or 404${probeNote}`,
+        `${linkedFrom.size} internal link targets among crawled pages; none redirect, 404 or fail${probeNote}`,
         [
           out.evidence(
             "url",

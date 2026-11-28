@@ -31,6 +31,33 @@ const redirect = (path: string, to: string): PageSnapshot => ({
 });
 
 describe("crawl.redirected-links", () => {
+  it("links to 5xx / 401 pages and redirect loops open P3-08; a 403 or 429 does not (WO-B28-002 #1, #6)", async () => {
+    const loop: PageSnapshot = {
+      ...snapshot("/loop", { status: 301 }),
+      redirectChain: [{ url: `${ORIGIN}/loop`, status: 301 }],
+    };
+    const result = await run([
+      snapshot("/", {
+        links: ["/err", "/members", "/loop", "/blocked", "/busy"],
+      }),
+      snapshot("/err", { status: 500 }),
+      snapshot("/members", { status: 401 }),
+      loop,
+      snapshot("/blocked", { status: 403 }),
+      snapshot("/busy", { status: 429 }),
+    ]);
+    const finding = result.findings.find((f) => f.itemIds.includes("P3-08"));
+    expect(finding?.title).toBe(
+      "Internal links point at redirected, retired or failing URLs",
+    );
+    expect(finding?.detail).toContain(`${ORIGIN}/err → 500`);
+    expect(finding?.detail).toContain(`${ORIGIN}/members → 401`);
+    expect(finding?.detail).toContain(`${ORIGIN}/loop → 301 (redirect loop)`);
+    expect(finding?.detail).not.toContain("/blocked");
+    expect(finding?.detail).not.toContain("/busy");
+    expect(statusOf(result, "P3-07")).not.toBe("OPEN");
+  });
+
   it("opens P3-08 on a link to a 301 target", async () => {
     const result = await run([
       snapshot("/", { links: ["/old"] }),

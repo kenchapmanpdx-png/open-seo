@@ -75,6 +75,17 @@ describe("crawl.coverage", () => {
     expect(statusOf(result, "P2-12")).toBe("OPEN");
   });
 
+  it("opens P2-12 on a double slash in the path; a clean path stays clean (WO-B28-002 #22)", async () => {
+    const result = await run([snapshot("/"), snapshot("/shop//candles")]);
+    expect(
+      result.findings.find((f) => f.title === "URL slugs break the slug rules")
+        ?.detail,
+    ).toContain("double slash");
+    expect(
+      statusOf(await run([snapshot("/"), snapshot("/shop/candles")]), "P2-12"),
+    ).not.toBe("OPEN");
+  });
+
   it("opens P2-12 when .html and extensionless page URLs mix", async () => {
     const result = await run([
       snapshot("/"),

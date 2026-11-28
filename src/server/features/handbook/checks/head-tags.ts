@@ -136,11 +136,13 @@ export const headTagsCheck: HandbookCheck = {
     report(
       "P4-01",
       "Pages with a missing title or not exactly one H1",
-      "Give every indexable page a <title> and exactly one <h1>.",
+      "Give every indexable page a <title> and exactly one <h1> with text.",
       live.flatMap((page) => {
         const why = [
           ...(page.head.title?.trim() ? [] : ["no title"]),
           ...(page.h1.length === 1 ? [] : [`${page.h1.length} H1s`]),
+          // WO-B28-002 #19: an <h1> with no text and no image alt.
+          ...(page.h1.some((h) => !h.trim()) ? ["empty H1"] : []),
         ];
         return why.length > 0 ? [{ page, why: why.join(", ") }] : [];
       }),

@@ -15,7 +15,10 @@ import { createResult, missingRobotsHosts, originUrl } from "./support";
  * for the named bot and for an unlisted bot. Parameter rules need both the
  * `?p=` and `&p=` shapes.
  */
-const ITEMS = ["P3-15", "P9-05"];
+const ITEMS = ["P3-15", "P9-05", "SUPP-29"];
+/** Directives other engines read (Yandex, older crawlers); not errors. */
+const OTHER_ENGINE =
+  /unknown directive "(clean-param|request-rate|visit-time)"/;
 const UNLISTED_BOT = "HandbookUnlistedBot";
 
 const disallows = (groups: readonly RobotsGroup[]) =>
@@ -165,9 +168,11 @@ export const robotsGroupsCheck: HandbookCheck = {
         ],
       });
       out.na("P9-05", "no robots.txt (HTTP 200) on any host");
+      out.na("SUPP-29", "no robots.txt (HTTP 200) on any host");
       return out.build();
     }
     if (hosts.length === 0) {
+      out.na("SUPP-29", "no robots.txt (HTTP 200) on any host");
       out.na("P3-15", "no robots.txt (HTTP 200) on any host");
       out.na("P9-05", "no robots.txt (HTTP 200) on any host");
       return out.build();
@@ -223,7 +228,25 @@ export const robotsGroupsCheck: HandbookCheck = {
           evidenceRefs: [ref],
         });
       }
+      // WO-B28-002 #3: lines a crawler skips (no colon, a rule before any
+      // User-agent, a misspelled or unsupported directive).
+      const unread = host.parseWarnings.filter((w) => !OTHER_ENGINE.test(w));
+      if (unread.length > 0)
+        out.finding({
+          itemIds: ["SUPP-29"],
+          severity: "S4",
+          title: `robots.txt has lines crawlers cannot read (${unread.length})`,
+          detail: `${url}\n${unread.slice(0, 30).join("\n")}`,
+          fix: "Fix each line: `Directive: value` with a colon, every Allow / Disallow under a User-agent line, and only supported directives (User-agent, Allow, Disallow, Sitemap). Crawlers skip the rest, so the rule you meant does not apply.",
+          fixability: "FIXABLE",
+          effort: "S",
+          urls: [url],
+          evidenceRefs: [
+            out.evidence("robotsTxt", url, unread.join("\n"), host.storageKey),
+          ],
+        });
       const ref = out.evidence("robotsTxt", url, groupsText, host.storageKey);
+      out.pass("SUPP-29", "every robots.txt line is readable", [ref]);
       out.pass("P3-15", "no named group lets a crawler into paths * blocks", [
         ref,
       ]);

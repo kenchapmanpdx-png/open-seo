@@ -622,5 +622,13 @@
   "SUPP-28": {
     "effect": "both",
     "reason": "§14: an expired certificate stops browsers and search / AI crawlers fetching the site over HTTPS"
+  },
+  "SUPP-29": {
+    "effect": "both",
+    "reason": "§18: a robots.txt line a crawler cannot read is skipped, so the rule meant for search and AI bots does not apply"
+  },
+  "SUPP-30": {
+    "effect": "search",
+    "reason": "§14: uncompressed text files slow every page load (Core Web Vitals)"
   }
 }

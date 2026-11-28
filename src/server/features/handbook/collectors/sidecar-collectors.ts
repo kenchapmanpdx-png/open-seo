@@ -41,6 +41,7 @@ import {
   nodeText,
   pageWeight,
   renderBlocking,
+  uncompressed,
   effectPicker,
   robotsBlockedEffect,
   withRestartRetry,
@@ -285,6 +286,7 @@ export function createSidecarCollectors(config: SidecarConfig) {
           lcpElement: res.value.lcpElement,
           storageKey,
           renderBlocking: renderBlocking(res.value.report),
+          uncompressed: uncompressed(res.value.report),
         },
       };
     };

@@ -95,30 +95,6 @@ describe("AHREFS_MAP proofs: crawl.url-inventory", () => {
     expect(titles(result)[STATUS_IN_SITEMAP]).toEqual([url("/gone")]);
   });
 
-  it("A: Orphan page", async () => {
-    const result = await inventory(
-      ["/lonely"],
-      [snapshot("/"), snapshot("/lonely")],
-    );
-    expect(
-      titles(result)["Sitemap URLs without an internal link (orphans)"],
-    ).toEqual([url("/lonely")]);
-  });
-
-  it("A: Non-canonical page in sitemap", async () => {
-    const result = await inventory(
-      ["/a"],
-      [
-        snapshot("/", { links: ["/a", "/b"] }),
-        snapshot("/a", { canonical: "/b" }),
-        snapshot("/b"),
-      ],
-    );
-    expect(
-      titles(result)["Sitemap <loc> canonicalises to another URL"],
-    ).toEqual([url("/a")]);
-  });
-
   it("A: 403 page in sitemap", async () => {
     const result = await inventory(
       ["/private"],
@@ -300,15 +276,6 @@ describe("AHREFS_MAP proofs: crawl.redirected-links", () => {
     expect(result.findings[0]?.urls).toEqual([url("/")]);
   });
 
-  it("A: Page has links to redirect", async () => {
-    const result = await linkRun([
-      snapshot("/", { links: ["/old"] }),
-      moved("/old", "/new"),
-    ]);
-    expect(statusOf(result, "P3-08")).toBe("OPEN");
-    expect(result.findings[0]?.urls).toEqual([url("/")]);
-  });
-
   it("A: Broken redirect", async () => {
     const result = await linkRun([
       snapshot("/", { links: ["/old"] }),
@@ -352,21 +319,6 @@ describe("AHREFS_MAP proofs: crawl.head-tags", () => {
         result.findings.find((f) => f.title === MISSING)?.detail,
       ).toContain("no title");
     }
-  });
-
-  it("A: Meta description tag missing or empty", async () => {
-    const page = headPage("A · Brand", ["A"]);
-    const result = await headTagsCheck.run(
-      context({
-        pages: {
-          status: "ok",
-          snapshots: [
-            { ...page, head: { ...page.head, metaDescription: " " } },
-          ],
-        },
-      }),
-    );
-    expect(statusOf(result, "P4-03")).toBe("OPEN");
   });
 
   it("A: H1 tag missing or empty", async () => {
@@ -413,19 +365,6 @@ describe("AHREFS_MAP proofs: crawl.hreflang", () => {
     ]);
     const finding = result.findings.find((f) => f.title === INCOMPLETE);
     expect(finding?.detail).toContain("no self-reference");
-  });
-
-  it("A: Missing reciprocal hreflang (no return-tag)", async () => {
-    const result = await langRun([
-      langPage("/en/", [
-        ["en", "/en/"],
-        ["de", "/de/"],
-        ["x-default", "/en/"],
-      ]),
-      langPage("/de/", []),
-    ]);
-    expect(statusOf(result, "P3-24")).toBe("OPEN");
-    expect(result.findings.find((f) => f.title === INCOMPLETE)).toBeDefined();
   });
 
   it("A: Hreflang to non-canonical", async () => {

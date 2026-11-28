@@ -199,6 +199,47 @@ function robotsSitemapLine(
 }
 
 /**
+ * WO-B28-002 #4: a sitemap file beside a readable one that is not XML, has
+ * neither root, or answers an error. A declared `Sitemap:` URL that is not
+ * 200 stays P3-19; no answer (0, often an off-host child) and 429 are not
+ * counted.
+ */
+function unreadableSitemaps(
+  out: ReturnType<typeof createResult>,
+  ctx: CheckContext,
+) {
+  const { robots, sitemap } = ctx.collected;
+  if (sitemap.status !== "ok") return;
+  const declared = new Set(
+    robots.status === "ok" ? robots.hosts.flatMap((h) => h.sitemaps) : [],
+  );
+  const bad = sitemap.sources.filter(
+    (s) =>
+      s.kind === "invalid" &&
+      s.status !== 0 &&
+      s.status !== 429 &&
+      !(s.status !== 200 && declared.has(s.url)),
+  );
+  if (bad.length === 0) return;
+  const lines = bad.map(
+    (s) => `${s.url} — HTTP ${s.status}: ${s.errors.join("; ")}`,
+  );
+  out.finding({
+    itemIds: ["P3-12"],
+    severity: "S3",
+    title: "Sitemap files that cannot be read",
+    detail: lines.join("\n"),
+    fix: "Fix or remove each listed sitemap file (valid XML with a <urlset> or <sitemapindex> root, HTTP 200); search engines skip every URL in a file they cannot read.",
+    fixability: "FIXABLE",
+    effort: "S",
+    urls: bad.map((s) => s.url),
+    evidenceRefs: [
+      out.evidence("sitemap", bad[0]?.url ?? ctx.origin, lines.join("\n")),
+    ],
+  });
+}
+
+/**
  * No sitemap (WO-B19-013): one P3-12 finding with the fetched sitemap
  * statuses, and the one-inlink rule on the crawl link graph instead of the
  * `<loc>` list (orphans cannot be found without a sitemap).
@@ -318,6 +359,8 @@ export const urlInventoryCheck: HandbookCheck = {
         evidenceRefs: [listing(hits.map((h) => `${h.url} — ${h.why}`))],
       });
     }
+
+    unreadableSitemaps(out, ctx);
 
     oneInlinkPages(
       out,

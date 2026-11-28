@@ -50,6 +50,12 @@ const LINE_BREAKS = new Set(
 );
 const REAL_LIST = new Set(["ul", "ol", "dl", "table"]);
 const MIN_FAKE_LIST_LINES = 3;
+type H1Buffer = { text: string[]; alt: string[] };
+
+/** A text-less <h1> reads as its images' alt text (Google does too). */
+const h1Text = (b: H1Buffer) =>
+  collapse(b.text.join("")) || collapse(b.alt.join(" "));
+
 /** A `<p>` this long is the page's first answer block (SUPP-13). */
 const FIRST_ANSWER_MIN_WORDS = 15;
 type Landmark = PageMarkup["headings"][number]["landmark"];
@@ -142,7 +148,8 @@ export function extractHtmlFacts(html: string, baseUrl: string): HtmlFacts {
     else endRun();
   };
   let titleBuf: string[] | null = null;
-  let h1Buf: string[] | null = null;
+  // WO-B28-002 #19: `alt` = alt text of images inside the open <h1>.
+  let h1Buf: H1Buffer | null = null;
   let anchor: {
     href: string;
     rel: string | null;
@@ -253,7 +260,7 @@ export function extractHtmlFacts(html: string, baseUrl: string): HtmlFacts {
     if (jsonLdBuf) jsonLdBuf.push(text);
     if (titleBuf) titleBuf.push(text);
     if (skipDepth > 0) return;
-    if (h1Buf) h1Buf.push(text);
+    if (h1Buf) h1Buf.text.push(text);
     if (anchor) anchor.text.push(text);
     if (headingBuf) headingBuf.text.push(text);
     if (button) button.text.push(text);
@@ -287,7 +294,7 @@ export function extractHtmlFacts(html: string, baseUrl: string): HtmlFacts {
         if (name === "html" && attrs.lang) head.lang = attrs.lang;
         readMarkupOpen(name, attrs);
         if (name === "title" && head.title === null) titleBuf = [];
-        if (name === "h1") h1Buf = [];
+        if (name === "h1") h1Buf = { text: [], alt: [] };
         if (name === "script") {
           const type = (attrs.type ?? "").toLowerCase();
           if (type === "application/ld+json") jsonLdBuf = [];
@@ -309,6 +316,7 @@ export function extractHtmlFacts(html: string, baseUrl: string): HtmlFacts {
           const image = readImage(attrs, stack, resolve);
           if (image) images.push(image);
           if (anchor && attrs.alt) anchor.text.push(` ${attrs.alt} `);
+          if (h1Buf && attrs.alt) h1Buf.alt.push(attrs.alt);
         }
       },
       onprocessinginstruction(name, data) {
@@ -334,13 +342,11 @@ export function extractHtmlFacts(html: string, baseUrl: string): HtmlFacts {
           para = null;
         }
         prose.close(stack);
-        if (name === "title" && titleBuf) {
-          head.title = collapse(titleBuf.join(""));
-          titleBuf = null;
-        }
+        if (name === "title" && titleBuf)
+          [head.title, titleBuf] = [collapse(titleBuf.join("")), null];
         readMarkupClose(name);
         if (name === "h1" && h1Buf) {
-          h1.push(collapse(h1Buf.join("")));
+          h1.push(h1Text(h1Buf));
           h1Buf = null;
         }
         if (name === "script" && jsonLdBuf) {

@@ -4,6 +4,7 @@ import type {
   PageSnapshot,
 } from "@/server/features/handbook/contracts/collectors";
 import { context, snapshot, statusOf } from "./check-test-fixtures";
+import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
 import { headTagsCheck } from "./head-tags";
 
 function page(
@@ -29,6 +30,23 @@ const run = (snapshots: PageSnapshot[], extra: Partial<CollectedData> = {}) =>
   headTagsCheck.run(context({ pages: { status: "ok", snapshots }, ...extra }));
 
 describe("crawl.head-tags", () => {
+  it("an empty <h1> opens P4-01; a logo-only <h1> with alt text is not empty (WO-B28-002 #19)", async () => {
+    const h1Of = (html: string) =>
+      extractHtmlFacts(
+        `<html><body>${html}</body></html>`,
+        "https://example.com/a",
+      ).h1.slice();
+    const empty = await run([page("/a", {}, h1Of("<h1> </h1>"))]);
+    expect(
+      empty.findings.find((f) => f.title.includes("not exactly one H1"))
+        ?.detail,
+    ).toContain("empty H1");
+    const logo = await run([
+      page("/a", {}, h1Of('<h1><img src="/l.png" alt="Brand"></h1>')),
+    ]);
+    expect(statusOf(logo, "P4-01")).not.toBe("OPEN");
+  });
+
   it("groups duplicate titles and cites every page", async () => {
     const result = await run([
       page("/a", { title: "Same · Brand" }),
