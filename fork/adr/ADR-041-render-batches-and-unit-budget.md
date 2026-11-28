@@ -32,3 +32,9 @@ All 287 live pages (two renders each, plus effect renders) ran in one workflow s
 
 - Axe and Lighthouse pages the time limit stopped are logged and missing from their output; the run page states only unrendered pages. Axe reads every live page in one unit (8.7–11.1 min on 287 pages); batch it the same way if it nears the budget.
 - A step body that still times out (budget passed by a call that ignores its client timeout) can mark its shared stage row done; the row has no attempt check.
+
+## Addendum (run 113): post-load size wait
+
+The 101 unrendered pages of run 33c859dc (86 "sidecar /render unreachable: Network connection lost", 15 "sidecar timeout") had one cause. Pages loaded in about 2 s, but the render then waited on `Request.sizes()` for every request without a byte count from Resource Timing. On this site Pinterest and Google Ads conversion fetches never finish their response, so `sizes()` never resolved and the render ran into its 90 s sidecar deadline. Two deadline misses within 10 min trip the sidecar's stall exit (WO-B12-003), and the exit drops every render in flight: that is the "connection lost" group. The sidecar log for the run shows the stall exit every few minutes from 15:46 to 16:09.
+
+Decision: the size lookup waits at most 3 s in total after load and scroll (`SIZES_WAIT_MS`, one shared cut-off); a request still unfinished then has an unknown size (`transferBytes: null`, as for an aborted or failed request). Guard: `fork/sidecar/render.test.ts` (a page whose fetch after load never finishes must render in under 15 s with that request's size null). Not changed: the stall exit itself (it still protects against a hung browser) and the beacon block list (the class is any request that never finishes, not a host).

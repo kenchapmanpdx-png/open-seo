@@ -138,6 +138,9 @@ function inspectPage(embedPattern: string) {
   return { opacityZeroWords, mainWords, firstScreenActions, mediaElements };
 }
 
+/** Longest wait for request sizes after load + scroll (WO-B27-090). */
+const SIZES_WAIT_MS = 3_000;
+
 export async function render(
   browser: Browser,
   req: RenderRequest,
@@ -215,17 +218,19 @@ export async function render(
           ),
       ),
     );
+    // `Request.sizes()` waits for the body to finish; a tag fetch that never
+    // finishes (WO-B27-090: Pinterest / Google Ads conversions) would hold the
+    // render past its deadline. One shared wait, then the size is unknown.
+    const sizesCut = new Promise<null>((r) =>
+      setTimeout(() => r(null), SIZES_WAIT_MS).unref(),
+    );
     const sizes = await Promise.all(
       log.map(async (r) => {
         if (abortedOf.has(r)) return null;
         const t = timing.get(r.url());
         if (t && t.bytes > 0) return t.bytes;
-        try {
-          const s = await r.sizes();
-          return s.responseBodySize + s.responseHeadersSize;
-        } catch {
-          return null;
-        }
+        const s = await Promise.race([r.sizes().catch(() => null), sizesCut]);
+        return s ? s.responseBodySize + s.responseHeadersSize : null;
       }),
     );
     const screenshot =
