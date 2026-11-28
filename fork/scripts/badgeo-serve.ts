@@ -11,7 +11,7 @@
  *   pnpm exec tsx fork/scripts/badgeo-serve.ts [--port 4455]
  */
 import { createServer } from "node:http";
-import { crc32, deflateSync } from "node:zlib";
+import { crc32, deflateSync, gzipSync } from "node:zlib";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import type { AddressInfo } from "node:net";
@@ -286,11 +286,17 @@ export async function startBadgeo(
             )
             .replaceAll("{{OFFSITE}}", offsiteOrigin)
         : raw;
+    // WO-B28-002 #13 (SUPP-30): text files are gzipped when the client asks,
+    // as on any configured host.
+    const gzip =
+      /\.(html|css|js)$/.test(ext) &&
+      /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""));
     res.writeHead(200, {
       "content-type": TYPES[ext] ?? "application/octet-stream",
+      ...(gzip ? { "content-encoding": "gzip", vary: "Accept-Encoding" } : {}),
       ...extra,
     });
-    res.end(req.method === "HEAD" ? undefined : body);
+    res.end(req.method === "HEAD" ? undefined : gzip ? gzipSync(body) : body);
   });
   await new Promise<void>((done) =>
     server.listen(options.port ?? 0, options.host ?? "127.0.0.1", done),
