@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Handbook render sidecar (K3)
-  version: 1.3.0
+  version: 1.4.0
   description: >
     Playwright + Chromium + axe-core + Lighthouse CLI, bound to 127.0.0.1
     (ADR-004, ADR-009). Mirrors src/server/features/handbook/contracts/sidecar.ts.
@@ -189,6 +189,36 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "422": { $ref: "#/components/responses/Refused" }
         "504": { $ref: "#/components/responses/Timeout" }
+  /tls:
+    post:
+      description: >
+        Certificate facts for one public host on port 443 (WO-B28-004,
+        ADR-042). The chain is not verified, so an expired or wrong-name
+        certificate is still read. No browser slot.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [host]
+              properties:
+                host: { type: string, pattern: "^[a-zA-Z0-9.-]+$" }
+      responses:
+        "200":
+          description: Certificate facts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [validTo, subject, altNames, protocol]
+                properties:
+                  validTo: { type: string, format: date-time }
+                  subject: { type: string, nullable: true }
+                  altNames: { type: array, items: { type: string } }
+                  protocol: { type: string, nullable: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/Refused" }
   /lighthouse:
     post:
       requestBody:

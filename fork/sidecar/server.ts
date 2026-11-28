@@ -13,9 +13,13 @@ import {
   renderRequestSchema,
   renderResponseSchema,
   SIDECAR_TOKEN_ENV,
+  tlsRequestSchema,
+  tlsResponseSchema,
   type AxeResponse,
   type LighthouseResponse,
   type RenderResponse,
+  type TlsRequest,
+  type TlsResponse,
 } from "../../src/server/features/handbook/contracts/sidecar";
 import { CONTRACTS_VERSION } from "../../src/server/features/handbook/contracts/version";
 import { maxRendersFromEnv } from "./classify";
@@ -26,7 +30,7 @@ import { maxRendersFromEnv } from "./classify";
  * so the HTTP layer is testable without a browser; `main()` wires the real
  * ones. Requests and responses are validated with the K3 Zod schemas.
  */
-export const SIDECAR_VERSION = "1.3.1";
+export const SIDECAR_VERSION = "1.4.0";
 const MAX_BODY = 64 * 1024;
 
 export type Engines = {
@@ -38,6 +42,8 @@ export type Engines = {
   lighthouse: (
     req: z.output<typeof lighthouseRequestSchema>,
   ) => Promise<LighthouseResponse>;
+  /** Certificate facts for one host (WO-B28-004); no browser slot. */
+  tls: (req: TlsRequest) => Promise<TlsResponse>;
   /** Close and relaunch the browser (WO-B12-003); called with no task in flight. */
   recycle?: () => Promise<void>;
 };
@@ -320,6 +326,11 @@ export function createSidecar(options: SidecarOptions): Server {
           ),
         );
       }
+      case "/tls": {
+        const request = parse(tlsRequestSchema, body);
+        await guardTarget(`https://${request.host}/`, options);
+        return tlsResponseSchema.parse(await options.engines.tls(request));
+      }
       default:
         throw new HttpError(404, "not found");
     }
@@ -356,19 +367,26 @@ export function createSidecar(options: SidecarOptions): Server {
 async function main() {
   const token = process.env[SIDECAR_TOKEN_ENV];
   if (!token) throw new Error(`${SIDECAR_TOKEN_ENV} is required`);
-  const [{ chromium }, { render }, { runAxe }, { runLighthouse }] =
-    await Promise.all([
-      import("@playwright/test"),
-      import("./render"),
-      import("./axe"),
-      import("./lighthouse"),
-    ]);
+  const [
+    { chromium },
+    { render },
+    { runAxe },
+    { runLighthouse },
+    { readCertificate },
+  ] = await Promise.all([
+    import("@playwright/test"),
+    import("./render"),
+    import("./axe"),
+    import("./lighthouse"),
+    import("./tls"),
+  ]);
   let browser = await chromium.launch();
   const engines: Engines = {
     chromium: async () => browser.version(),
     render: (req) => render(browser, req),
     axe: (req) => runAxe(browser, req),
     lighthouse: (req) => runLighthouse(req),
+    tls: (req) => readCertificate(req),
     recycle: async () => {
       await browser.close().catch(() => {});
       browser = await chromium.launch();

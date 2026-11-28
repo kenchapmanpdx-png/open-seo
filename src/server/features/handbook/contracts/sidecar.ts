@@ -133,6 +133,32 @@ export const lighthouseResponseSchema = z.object({
 });
 export type LighthouseResponse = z.infer<typeof lighthouseResponseSchema>;
 
+/**
+ * WO-B28-004 (ADR-042): certificate facts for one host, read by the sidecar
+ * with `node:tls` (the app runtime has no TLS handshake API). One call per
+ * run for the canonical host; the certificate is read even when invalid.
+ */
+export const tlsRequestSchema = z.object({
+  host: z
+    .string()
+    .min(1)
+    .max(253)
+    .regex(/^[a-z0-9.-]+$/i),
+});
+export type TlsRequest = z.infer<typeof tlsRequestSchema>;
+
+export const tlsResponseSchema = z.object({
+  /** Certificate `notAfter`, ISO 8601. */
+  validTo: z.string(),
+  /** Subject common name, when present. */
+  subject: z.string().nullable(),
+  /** DNS names from subjectAltName. */
+  altNames: z.array(z.string()),
+  /** Negotiated protocol, e.g. `TLSv1.3`; null when not reported. */
+  protocol: z.string().nullable(),
+});
+export type TlsResponse = z.infer<typeof tlsResponseSchema>;
+
 export const healthResponseSchema = z.object({
   ok: z.literal(true),
   version: z.string(),

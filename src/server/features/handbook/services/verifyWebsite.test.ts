@@ -35,6 +35,12 @@ beforeEach(() => {
 });
 
 /** WO-B20-010 / WO-B20-015 (f): hostile Website values never reach a run. */
+// WO-B28-004: the start check names the certificate fault.
+const tlsError = (message: string, code: string) =>
+  new TypeError("fetch failed", {
+    cause: Object.assign(new Error(message), { code }),
+  });
+
 describe("Check a site website value", () => {
   it.each([
     "exa mple.com",
@@ -131,15 +137,30 @@ describe("start check reasons", () => {
     );
   });
 
-  it("names a certificate problem", async () => {
-    const tls = new TypeError("fetch failed", {
-      cause: Object.assign(new Error("certificate has expired"), {
-        code: "CERT_HAS_EXPIRED",
-      }),
-    });
+  it("names an expired, a wrong-name and another certificate problem", async () => {
     expect(
       await reasonFor(async () => {
-        throw tls;
+        throw tlsError("certificate has expired", "CERT_HAS_EXPIRED");
+      }),
+    ).toBe(
+      "acme.com's HTTPS certificate has expired, so the connection was not made (browsers warn too). Trying again will not help until the site changes this.",
+    );
+    expect(
+      await reasonFor(async () => {
+        throw tlsError(
+          "Hostname/IP does not match certificate's altnames",
+          "ERR_TLS_CERT_ALTNAME_INVALID",
+        );
+      }),
+    ).toBe(
+      "acme.com's HTTPS certificate is for another name, so the connection was not made (browsers warn too). Trying again will not help until the site changes this.",
+    );
+    expect(
+      await reasonFor(async () => {
+        throw tlsError(
+          "self signed certificate",
+          "DEPTH_ZERO_SELF_SIGNED_CERT",
+        );
       }),
     ).toBe(
       "acme.com has an HTTPS certificate problem, so the connection was not made (browsers warn too). Trying again will not help until the site changes this.",

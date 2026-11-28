@@ -7,6 +7,7 @@ const engines: Engines = {
   render: unused,
   axe: unused,
   lighthouse: unused,
+  tls: unused,
 };
 
 let close: (() => void) | undefined;
@@ -98,5 +99,26 @@ describe("sidecar server", () => {
     await vi.advanceTimersByTimeAsync(6_000);
     expect(exit).toHaveBeenCalledOnce();
     vi.useRealTimers();
+  });
+
+  // WO-B28-004: certificate facts for one public host, no browser slot.
+  it("answers /tls with the certificate facts and guards the host", async () => {
+    const tls = vi.fn(async () => ({
+      validTo: "2026-12-05T00:00:00.000Z",
+      subject: "shop.example",
+      altNames: ["shop.example"],
+      protocol: "TLSv1.3",
+    }));
+    const call = await start({
+      engines: { ...engines, tls },
+      resolve: async (host) =>
+        host === "intranet.example" ? ["10.0.0.5"] : ["93.184.216.34"],
+    });
+    const res = await call("/tls", { host: "shop.example" });
+    expect(await res.json()).toMatchObject({
+      validTo: "2026-12-05T00:00:00.000Z",
+    });
+    expect(tls).toHaveBeenCalledWith({ host: "shop.example" });
+    expect((await call("/tls", { host: "intranet.example" })).status).toBe(422);
   });
 });

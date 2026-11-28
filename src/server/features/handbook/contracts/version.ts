@@ -39,6 +39,9 @@
  * (SUPP-25 temporary redirects) and `doctype` (SUPP-26). No K3 change;
  * 1.11.0, B19: field tests 3–5 (ADR-033) — K3 render request `abortUrls`,
  * response `mainWords`, aborted reason `robots`; RenderData `js.mainWords`
- * and `js.robotsBlocked` (P3-20 by effect, P2-07 denominator).
+ * and `js.robotsBlocked` (P3-20 by effect, P2-07 denominator);
+ * 1.12.0, B28: certificate facts (ADR-042) — K3 `POST /tls` request /
+ * response (`tlsRequestSchema`, `tlsResponseSchema`); collector
+ * `certificate` (SUPP-28).
  */
-export const CONTRACTS_VERSION = "1.11.0";
+export const CONTRACTS_VERSION = "1.12.0";

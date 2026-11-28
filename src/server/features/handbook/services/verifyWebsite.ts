@@ -65,6 +65,10 @@ function failureReason(host: string, error: unknown): string {
     return `${host} refused the connection: nothing answers on HTTPS. ${AGAIN}`;
   if (code === "closed")
     return `${host} closed the connection before answering, for the app's full and short crawler names. Its firewall likely blocks automated checks. ${NOT_AGAIN}`;
+  if (code === "tls-expired")
+    return `${host}'s HTTPS certificate has expired, so the connection was not made (browsers warn too). ${NOT_AGAIN}`;
+  if (code === "tls-name")
+    return `${host}'s HTTPS certificate is for another name, so the connection was not made (browsers warn too). ${NOT_AGAIN}`;
   if (code === "tls")
     return `${host} has an HTTPS certificate problem, so the connection was not made (browsers warn too). ${NOT_AGAIN}`;
   // workerd reports a missing DNS record as a bare fetch failure.
@@ -125,7 +129,15 @@ function safeHost(location: string, base: string): string | null {
 /** Undici / Node error codes, read from the error and its cause. */
 function errorCode(
   error: unknown,
-): "timeout" | "dns" | "refused" | "closed" | "tls" | null {
+):
+  | "timeout"
+  | "dns"
+  | "refused"
+  | "closed"
+  | "tls-expired"
+  | "tls-name"
+  | "tls"
+  | null {
   const parts: string[] = [];
   for (let e: unknown = error, depth = 0; e && depth < 4; depth += 1) {
     if (!(e instanceof Error)) break;
@@ -138,6 +150,11 @@ function errorCode(
     return "timeout";
   if (/ENOTFOUND|EAI_AGAIN/.test(text)) return "dns";
   if (/ECONNREFUSED/.test(text)) return "refused";
+  // WO-B28-004: Node / undici codes for the two faults a novice can name.
+  if (/CERT_HAS_EXPIRED|certificate has expired/i.test(text))
+    return "tls-expired";
+  if (/ERR_TLS_CERT_ALTNAME_INVALID|does not match certificate/i.test(text))
+    return "tls-name";
   if (/CERT|SSL|TLS|self[- ]signed|certificate/i.test(text)) return "tls";
   if (
     /ECONNRESET|UND_ERR_SOCKET|other side closed|socket hang up|connection lost/i.test(
