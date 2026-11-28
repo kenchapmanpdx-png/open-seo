@@ -52,3 +52,20 @@ Partial but PROVEN for the main case: S38 (generic "not self-canonical" text, ta
 - S10 DNS, S27 expired, S29 wrong name: now start-check messages (`verifyWebsite`, B27 WO-002; B28 WO-004 names expired / wrong-name). Reason text to update in WO-002.
 - S135 unminified: keep; reason "CWV effect only, measured by P7-09".
 - S123 internal nofollow: overridden by SUPP-27 (WO-003); revert phrase "skip internal nofollow".
+
+## WO-B28-002 / WO-004 progress (run 115)
+
+Red outputs: `fork/runs/b28/wo002-<n>-red.txt`, `wo004-red.txt` (local). Decisions: ADR-043, ADR-042.
+
+| GAP / row                                             | Result                                                                                                                                                            |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First items                                           | S211 proof (proof-b); 5 unclassified Ahrefs rows proven (`b28-proof-d.test.ts`); S104 → `ids("P4-01")`                                                            |
+| Skip reasons                                          | S10 DNS and S29 wrong name: start check; S42 ciphers: cap note; S135 unminified: "CWV effect only, measured by P7-09"; S218 → skip (403 off-site = info, ADR-031) |
+| S27, S28 certificate                                  | `ids("SUPP-28")` (WO-004: sidecar `/tls`, ≤ 14 days S2, below TLS 1.2 S4)                                                                                         |
+| #1, #6 (S1, S2, S33; A 4XX / 5XX page, redirect loop) | P3-08 counts 5xx / other 4xx targets and redirect loops (403 / 429 excluded); map → `ids("P3-08", "P3-12")` / `ids("P3-08")`                                      |
+| #3 (S16)                                              | SUPP-29 robots.txt unreadable lines; map → `ids("SUPP-29")`                                                                                                       |
+| #4 (S17; A sitemap format)                            | P3-12 "Sitemap files that cannot be read"                                                                                                                         |
+| #13 (S129, S131)                                      | SUPP-30 text compression from the Lighthouse audit (own host only)                                                                                                |
+| #19 (A empty H1)                                      | P4-01 "empty H1"; logo-only H1 reads as its alt                                                                                                                   |
+| #22 (A double slash)                                  | P2-12 "double slash"                                                                                                                                              |
+| Open for run 116                                      | #2, #5, #7, #8, #10, #11, #16, #18, #20, #21; default skips #9, #12, #14; #15 skip (needs fetches); BadGEO seeds for P3-08 / P3-12 / P4-01 / P2-12 / SUPP-30      |

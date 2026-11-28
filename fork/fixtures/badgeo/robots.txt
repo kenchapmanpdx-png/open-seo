@@ -1,8 +1,10 @@
 # BadGEO: named AI groups miss the * Disallow set (P3-15, P9-05); /assets/private/ is disallowed in every group (P3-20).
+# `Crawl delay` (no hyphen) is an unknown directive crawlers skip (SUPP-29).
 User-agent: *
 Disallow: /private/
 Disallow: /admin/
 Disallow: /*?sort=
+Crawl delay: 5
 Disallow: /assets/private/
 
 User-agent: GPTBot
