@@ -1,29 +1,27 @@
-# Field run — antiquecandleco.com, B27 exit in-app run (WO-B27-090, 2026-11-28, run 110)
+# Field run — antiquecandleco.com, B27 exit in-app run (WO-B27-090, 2026-11-28, run 113)
 
-- Audit `cd196d74-e6be-4ff3-9744-4a976b60ca69` (handbook run `hb-cd196d74…`), project `antiquecandleco.com`. Check a site, Whole site (up to 500 pages), full check on, no manual leave-outs. Build stamp `6f3f6247463d` (B27 run 110 code). Harness `--audit` poll PASS (findings db / list / page 70 / 70 / 70), LLM cost $0.94. The 2026-11-28 B26 file (audit `5cdbb86c`) is kept.
-- Scope decision, shown on the page before the run started (WO-003): "The sitemap lists 612 pages; the page limit is 500. Automatic core scope: leave out /blogs/ (131), /pages/ (218), so 263 pages are in scope." Started with those two leave-outs (the driver pressed Start check without edits).
-- Pages: site crawl 310; the full check read 288 (263 in-scope sitemap URLs plus non-sitemap pages), not capped. Variant samples: the `pr_prod_strat` pattern appears in finding URL lists (link evidence on the linking pages).
-- Open gap (B27 not done): the run page shows only "Sections left out: /blogs/, /pages/." The scope lines and the exact unread list are in the engine report but are lost in the app: the in-app report is rebuilt from the `handbook_run` coverage columns (discovered / read / capped), so `coverage.scope` and `coverage.shortName` are not stored. Fix in the next run: persist them on the run row, then rerun this site.
-- Grade F 38.4 (uncapped 38.4; capped by open S1 F01). B26 run: F 30.7 with 452 pages and a different scope; not comparable.
+- Audit `dc996c0b-4eb1-41df-a2d8-513662c68af6` (handbook run `hb-dc996c0b…`, handbook 4.6), project `antiquecandleco.com`. Check a site, Whole site (up to 500 pages), full check on, no manual leave-outs. App build stamp `916b6790b327`; sidecar rebuilt from commit `f9926e3c` (bounded post-load size wait, ADR-041 addendum). Harness `--audit` poll PASS (findings db / list / page 72 / 72 / 72), not provisional, LLM cost $1.00. Replaces the run 110 (`cd196d74`) and run 112 (`33c859dc`) readings in this file; the 2026-11-28 B26 file (audit `5cdbb86c`) is kept.
+- Scope decision, shown on the page before the run started (WO-003): "The sitemap lists 609 pages; the page limit is 500. Automatic core scope: leave out /blogs/ (131), /pages/ (216), so 262 pages are in scope." Started with those two leave-outs (the driver pressed Start check without edits). Stored with the run (`coverage.scope`): limit 500, sitemap 609, in scope 261, left out /pages/ (216) and /blogs/ (131), sitemap URLs unread 0, variants sampled 4 / skipped 645. About / Contact pages inside /pages/ are read (ADR-040 §6).
+- Pages: site crawl 307; the full check read 289, not capped. Not rendered in a browser: 1 page, `/products/antique107ppb111026` (sidecar timeout). Rendered afterwards with the same request three times in 0.6–3.7 s: a one-off slow load, stated on the run page, not a hidden cap. Run 112 had 101 unrendered pages (cause and fix in `fork/reports/B27.md` § run 113).
+- Stage times: crawl 6 min, render 19 min (no sidecar deadline miss, stall exit or restart; run 112: a stall exit every 2–3 min), axe 10 min, Lighthouse 14.6 min of its 20-min budget, map + checks + report 12 min.
+- Grade F 37.1 (uncapped 37.1; capped by open S1 F01). Run 112: F 37.4 with 101 pages unrendered; not a like-for-like change.
 - Platform: Shopify. Unaffiliated site: read only, robots.txt obeyed, normal crawl pacing, no contact, no form submits.
 
-URLs are paths on https://antiquecandleco.com. A finding on more than half of the 288 read pages lists the read pages it does not cover ("all read pages except").
+URLs are paths on https://antiquecandleco.com. A finding on more than half of the 289 read pages lists the read pages it does not cover ("all read pages except").
 
-## Findings (70)
+## Findings (72)
 
-- S1 · P2-01 · Core content is added by JavaScript (not in server HTML) · 3 URL(s)
-  - /products/boho-match-holder
-  - /products/candle-gift-set-1
-  - /products/fall-bundle-of-six-2
+- S1 · P2-01 · Core content is added by JavaScript (not in server HTML) · 1 URL(s)
+  - /products/banana-bread-16-oz-candle
 - S2 · P6-08 · JSON-LD block does not parse · 1 URL(s)
   - /products/discover-cozy-scent-sample-booklet
-- S2 · P8-02 · axe: Elements must meet minimum color contrast ratio thresholds · 186 URL(s)
-  - all read pages except (102): /agents.md, /cart, /collections/16-oz-candles, /collections/16oz, /collections/50-off, /collections/accessories, /collections/active-16-oz, /collections/all, /collections/all-candles, /collections/allie-boss, /collections/allie-boss-x-acc, /collections/almond-vanilla, /collections/apple-butter, /collections/apple-orchard, /collections/apple-pie, /collections/autumn-woods, /collections/best-sellers, /collections/blueberry-cobbler, /collections/butter-mints, /collections/candle-bundles, /collections/candle-club-add-ons, /collections/candle-club-collection, /collections/candle-club-eligible-scents, /collections/candle-club-scent-card-collection-individual, /collections/candle-sample-packs, /collections/candle-tester-faq, /collections/candle-vault, /collections/candles, /collections/christmas-candles, /collections/cinnamon-apple-crisp, /collections/classic-candles, /collections/clove-pine, /collections/coastal-linen, /collections/country-home-by-allie-boss, /collections/country-pear, /collections/country-pine, /collections/cozy-cabin, /collections/deep-winter-collection, /collections/deluxe-candle-subscription-curated-collection-recharge-copy, /collections/earl-grey-by-to-mimis-house-we-go, /collections/ellery-designs-x-acc, /collections/fall-candles, /collections/fall-day-ellery-designs, /collections/farmhouse-fig-by-modern-farmhouse-family, /collections/fluffy-coffee, /collections/fragrance-collection, /collections/fragrance-library, /collections/fresh, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/fruity, /collections/georgia-peach, /collections/gifts-under-100, /collections/gifts-under-50, /collections/good-tidings, /collections/holiday-spice, /collections/home-for-the-holidays-by-madison-vining, /collections/june-flash-sale, /collections/karlee-gail-bowman-x-acc, /collections/lavender-vanilla, /collections/live-updates, /collections/main-street-bakery, /collections/maple-butter, /collections/matches, /collections/mixed-berry-crumble-by-karlee-gail-bowman, /collections/modern-farmhouse-family-x-acc, /collections/mommas-kitchen, /collections/monthly-and-candle-of-the-month-test, /collections/north-shore-by-ellery-designs, /collections/pineapple-coconut, /collections/pumpkin-bread, /collections/pumpkin-candles, /collections/pumpkin-pine, /collections/pumpkin-spice, /collections/raspberry-vanilla, /collections/sale, /collections/sale-candles-for-aftersell, /collections/sandalwood-vanilla, /collections/sarah-joy-x-acc, /collections/scent-card-collection, /collections/shop-all, /collections/shop-new, /collections/spice-cake-by-karlee-gail-bowman, /collections/spiced, /collections/spring-and-summer-candles, /collections/spring-collection, /collections/strawberry-mango, /collections/sun-kissed-citrus, /collections/sweet-lemon, /collections/to-mimis-house-we-go-x-acc, /collections/vanilla-cake, /collections/vanilla-candles, /collections/vanilla-spice-latte, /collections/vanilla-sugar-cookie, /collections/vintage-porch-x-acc, /collections/warm-caramel-crumble, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /policies/privacy-policy, /policies/refund-policy, /policies/shipping-policy, /products/antiquecandleco.com/collections/accessories
+- S2 · P8-02 · axe: Elements must meet minimum color contrast ratio thresholds · 182 URL(s)
+  - all read pages except (107): /agents.md, /cart, /collections/16-oz-candles, /collections/16oz, /collections/50-off, /collections/accessories, /collections/active-16-oz, /collections/all, /collections/all-candles, /collections/allie-boss, /collections/allie-boss-x-acc, /collections/almond-vanilla, /collections/apple-butter, /collections/apple-orchard, /collections/apple-pie, /collections/autumn-woods, /collections/best-sellers, /collections/blueberry-cobbler, /collections/butter-mints, /collections/candle-bundles, /collections/candle-club-add-ons, /collections/candle-club-collection, /collections/candle-club-eligible-scents, /collections/candle-club-scent-card-collection-individual, /collections/candle-sample-packs, /collections/candle-tester-faq, /collections/candle-vault, /collections/candles, /collections/christmas-candles, /collections/cinnamon-apple-crisp, /collections/citrus-pomegranate-by-modern-farmhouse-family, /collections/classic-candles, /collections/clove-pine, /collections/coastal-linen, /collections/country-home-by-allie-boss, /collections/country-pear, /collections/country-pine, /collections/cozy-cabin, /collections/deep-winter-collection, /collections/deluxe-candle-subscription-curated-collection-recharge-copy, /collections/earl-grey-by-to-mimis-house-we-go, /collections/ellery-designs-x-acc, /collections/fall-candles, /collections/fall-day-ellery-designs, /collections/fall-harvest, /collections/farmhouse-fig-by-modern-farmhouse-family, /collections/fluffy-coffee, /collections/fragrance-collection, /collections/fragrance-library, /collections/fresh, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/fruity, /collections/georgia-peach, /collections/gifts-under-100, /collections/gifts-under-50, /collections/good-tidings, /collections/holiday-spice, /collections/june-flash-sale, /collections/karlee-gail-bowman-x-acc, /collections/last-chance, /collections/lavender-vanilla, /collections/live-updates, /collections/main-street-bakery, /collections/maple-butter, /collections/matches, /collections/mixed-berry-crumble-by-karlee-gail-bowman, /collections/modern-farmhouse-family-x-acc, /collections/mommas-kitchen, /collections/monthly-and-candle-of-the-month-test, /collections/north-shore-by-ellery-designs, /collections/pineapple-coconut, /collections/pumpkin-bread, /collections/pumpkin-candles, /collections/pumpkin-pine, /collections/pumpkin-spice, /collections/raspberry-vanilla, /collections/sale-candles-for-aftersell, /collections/sandalwood-vanilla, /collections/sarah-joy-x-acc, /collections/scent-card-collection, /collections/shop-all, /collections/shop-all-candles, /collections/shop-new, /collections/spice-cake-by-karlee-gail-bowman, /collections/spiced, /collections/spring-and-summer-candles, /collections/spring-collection, /collections/strawberry-mango, /collections/sun-kissed-citrus, /collections/sweet-lemon, /collections/to-mimis-house-we-go-x-acc, /collections/vanilla-cake, /collections/vanilla-candles, /collections/vanilla-spice-latte, /collections/vanilla-sugar-cookie, /collections/vintage-porch-x-acc, /collections/warm-caramel-crumble, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /pages/about-us, /pages/meet-the-team, /policies/privacy-policy, /policies/refund-policy, /policies/shipping-policy, /products/antiquecandleco.com/collections/accessories, /products/gift-card
 - S2 · P7-08 · Lab CLS above 0.1 · 1 URL(s)
   - /policies/refund-policy
-- S2 · P8-06 · axe: Landmarks should have a unique role or role/label/title (i.e. accessible name) combination · 182 URL(s)
-  - all read pages except (106): /agents.md, /cart, /collections/16-oz-candles, /collections/16oz, /collections/50-off, /collections/accessories, /collections/active-16-oz, /collections/all, /collections/all-candles, /collections/almond-vanilla, /collections/antique-restock, /collections/apple-butter, /collections/apple-orchard, /collections/apple-pie, /collections/autumn-woods, /collections/best-sellers, /collections/blueberry-cobbler, /collections/butter-mints, /collections/candle-bundles, /collections/candle-club-add-ons, /collections/candle-club-collection, /collections/candle-club-eligible-scents, /collections/candle-club-scent-card-collection-individual, /collections/candle-sample-packs, /collections/candle-tester-faq, /collections/candle-vault, /collections/candles, /collections/christmas-candles, /collections/christmas-day, /collections/cinnamon-apple-crisp, /collections/citrus-pomegranate-by-modern-farmhouse-family, /collections/classic-candles, /collections/clove-pine, /collections/coastal-linen, /collections/corporate-gifting, /collections/country-home-by-allie-boss, /collections/country-pear, /collections/country-pine, /collections/cozy-cabin, /collections/deep-winter-collection, /collections/deluxe-candle-subscription-curated-collection-recharge-copy, /collections/earl-grey-by-to-mimis-house-we-go, /collections/fall-candles, /collections/fall-christmas-candles, /collections/fall-day-ellery-designs, /collections/fall-harvest, /collections/farmhouse-fig-by-modern-farmhouse-family, /collections/fluffy-coffee, /collections/fragrance-collection, /collections/fragrance-library, /collections/fresh, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/fruity, /collections/georgia-peach, /collections/gifts-under-100, /collections/gifts-under-50, /collections/good-tidings, /collections/holiday-spice, /collections/home-for-the-holidays-by-madison-vining, /collections/june-flash-sale, /collections/last-chance, /collections/lavender-vanilla, /collections/live-updates, /collections/main-street-bakery, /collections/maple-butter, /collections/matches, /collections/mixed-berry-crumble-by-karlee-gail-bowman, /collections/mommas-kitchen, /collections/monthly-and-candle-of-the-month-test, /collections/north-shore-by-ellery-designs, /collections/peppermint-bark, /collections/pineapple-coconut, /collections/pumpkin-bread, /collections/pumpkin-candles, /collections/pumpkin-pine, /collections/pumpkin-spice, /collections/raspberry-vanilla, /collections/sale, /collections/sale-candles-for-aftersell, /collections/sandalwood-vanilla, /collections/scent-card-collection, /collections/shop-all, /collections/shop-new, /collections/spice-cake-by-karlee-gail-bowman, /collections/spiced, /collections/spiced-cranberry, /collections/spring-and-summer-candles, /collections/spring-collection, /collections/strawberry-mango, /collections/sun-kissed-citrus, /collections/sweet-lemon, /collections/sweet-orange-clove, /collections/tree-farm, /collections/vanilla-cake, /collections/vanilla-candles, /collections/vanilla-spice-latte, /collections/vanilla-sugar-cookie, /collections/warm-caramel-crumble, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /policies/privacy-policy, /policies/refund-policy, /policies/shipping-policy, /policies/terms-of-service, /products/antiquecandleco.com/collections/accessories
-- S2 · SUPP-08 · Non-hero video loads with the page and is over the size cap · 14 URL(s)
+- S2 · P8-06 · axe: Landmarks should have a unique role or role/label/title (i.e. accessible name) combination · 180 URL(s)
+  - all read pages except (109): /agents.md, /cart, /collections/16-oz-candles, /collections/16oz, /collections/50-off, /collections/accessories, /collections/active-16-oz, /collections/all, /collections/all-candles, /collections/almond-vanilla, /collections/antique-restock, /collections/apple-butter, /collections/apple-orchard, /collections/apple-pie, /collections/autumn-woods, /collections/best-sellers, /collections/blueberry-cobbler, /collections/butter-mints, /collections/candle-bundles, /collections/candle-club-add-ons, /collections/candle-club-collection, /collections/candle-club-eligible-scents, /collections/candle-club-scent-card-collection-individual, /collections/candle-sample-packs, /collections/candle-tester-faq, /collections/candle-vault, /collections/candles, /collections/christmas-candles, /collections/christmas-day, /collections/cinnamon-apple-crisp, /collections/citrus-pomegranate-by-modern-farmhouse-family, /collections/classic-candles, /collections/clove-pine, /collections/coastal-linen, /collections/corporate-gifting, /collections/country-home-by-allie-boss, /collections/country-pear, /collections/country-pine, /collections/cozy-cabin, /collections/deep-winter-collection, /collections/deluxe-candle-subscription-curated-collection-recharge-copy, /collections/earl-grey-by-to-mimis-house-we-go, /collections/fall-candles, /collections/fall-christmas-candles, /collections/fall-day-ellery-designs, /collections/fall-harvest, /collections/farmhouse-fig-by-modern-farmhouse-family, /collections/fluffy-coffee, /collections/fragrance-collection, /collections/fragrance-library, /collections/fresh, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/fruity, /collections/georgia-peach, /collections/gifts-under-100, /collections/gifts-under-50, /collections/good-tidings, /collections/holiday-spice, /collections/home-for-the-holidays-by-madison-vining, /collections/june-flash-sale, /collections/last-chance, /collections/lavender-vanilla, /collections/live-updates, /collections/main-street-bakery, /collections/maple-butter, /collections/matches, /collections/mixed-berry-crumble-by-karlee-gail-bowman, /collections/mommas-kitchen, /collections/monthly-and-candle-of-the-month-test, /collections/north-shore-by-ellery-designs, /collections/peppermint-bark, /collections/pineapple-coconut, /collections/pumpkin-bread, /collections/pumpkin-candles, /collections/pumpkin-pine, /collections/pumpkin-spice, /collections/raspberry-vanilla, /collections/sale, /collections/sale-candles-for-aftersell, /collections/sandalwood-vanilla, /collections/scent-card-collection, /collections/shop-all, /collections/shop-all-candles, /collections/shop-new, /collections/spice-cake-by-karlee-gail-bowman, /collections/spiced, /collections/spiced-cranberry, /collections/spring-and-summer-candles, /collections/spring-collection, /collections/strawberry-mango, /collections/sun-kissed-citrus, /collections/sweet-lemon, /collections/sweet-orange-clove, /collections/tree-farm, /collections/vanilla-cake, /collections/vanilla-candles, /collections/vanilla-spice-latte, /collections/vanilla-sugar-cookie, /collections/warm-caramel-crumble, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /pages/about-us, /pages/meet-the-team, /policies/privacy-policy, /policies/refund-policy, /policies/shipping-policy, /policies/terms-of-service, /products/antiquecandleco.com/collections/accessories
+- S2 · SUPP-08 · Non-hero video loads with the page and is over the size cap · 13 URL(s)
   - /collections/all
   - /collections/allie-boss-x-acc
   - /collections/christmas-candles
@@ -37,10 +35,9 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/sweet-orange-clove
   - /collections/tree-farm
   - /products/antiquecandleco.com/collections/accessories
-  - /products/country-home-by-allie-boss
-- S2 · P8-04 · Skip link / accessible names / image alts need work · 248 URL(s)
-  - all read pages except (40): /agents.md, /cart, /collections/16-oz-candles, /collections/16oz, /collections/50-off, /collections/antique-restock, /collections/apple-orchard, /collections/butter-mints, /collections/candle-club-add-ons, /collections/candle-club-collection, /collections/candle-club-eligible-scents, /collections/candle-club-scent-card-collection-individual, /collections/candle-sample-packs, /collections/candle-tester-faq, /collections/candle-vault, /collections/classic-candles, /collections/coastal-linen, /collections/corporate-gifting, /collections/deluxe-candle-subscription-curated-collection-recharge-copy, /collections/fall-candles, /collections/fragrance-collection, /collections/fragrance-library, /collections/home-for-the-holidays-by-madison-vining, /collections/live-updates, /collections/maple-butter, /collections/matches, /collections/pumpkin-candles, /collections/sale-candles-for-aftersell, /collections/scent-card-collection, /collections/shop-all, /collections/shop-new, /collections/spring-and-summer-candles, /collections/spring-collection, /collections/vanilla-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /policies/privacy-policy, /policies/shipping-policy, /policies/terms-of-service, /products/antiquecandleco.com/collections/accessories
-- S2 · P7-09 · Lab LCP above 2.5 s or CLS above 0.1 on 10 of 10 measured templates · 20 URL(s)
+- S2 · P8-04 · Skip link / accessible names / image alts need work · 245 URL(s)
+  - all read pages except (44): /agents.md, /cart, /collections/16-oz-candles, /collections/16oz, /collections/50-off, /collections/antique-restock, /collections/apple-orchard, /collections/butter-mints, /collections/candle-club-add-ons, /collections/candle-club-collection, /collections/candle-club-eligible-scents, /collections/candle-club-scent-card-collection-individual, /collections/candle-sample-packs, /collections/candle-tester-faq, /collections/candle-vault, /collections/classic-candles, /collections/coastal-linen, /collections/corporate-gifting, /collections/country-pine, /collections/deluxe-candle-subscription-curated-collection-recharge-copy, /collections/fall-candles, /collections/fragrance-collection, /collections/fragrance-library, /collections/home-for-the-holidays-by-madison-vining, /collections/live-updates, /collections/maple-butter, /collections/matches, /collections/pumpkin-candles, /collections/raspberry-vanilla, /collections/sale-candles-for-aftersell, /collections/scent-card-collection, /collections/shop-all, /collections/shop-all-candles, /collections/shop-new, /collections/spring-and-summer-candles, /collections/spring-collection, /collections/vanilla-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /pages/meet-the-team, /policies/privacy-policy, /policies/shipping-policy, /policies/terms-of-service, /products/antiquecandleco.com/collections/accessories
+- S2 · P7-09 · Lab LCP above 2.5 s or CLS above 0.1 on 12 of 12 measured templates · 22 URL(s)
   - /
   - /cart
   - /collections/accessories/products/candle-snuffer
@@ -50,18 +47,20 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/christmas-candles
   - /collections/christmas-day
   - /collections/corporate-gifting
-  - /collections/mommas-kitchen
-  - /collections/spiced-cranberry
+  - /collections/country-pear
+  - /collections/karlee-gail-bowman-x-acc
+  - /collections/modern-farmhouse-family-x-acc
+  - /collections/sale
   - /collections/sweet-lemon
   - /collections/tree-farm
+  - /pages/about-us
+  - /pages/meet-the-team
   - /policies/refund-policy
   - /products/apple-orchard-1?variant=46202196623457
   - /products/fall-bundle-of-four
   - /products/gift-card
   - /products/safety-matchbox
-  - /products/safety-matchbox?\_pos=1&\_psq=matchbox&\_psid=e87134d02&\_ss=e
-  - /products/safety-matchbox?\_psid=e87134d02&\_psq=matchbox
-- S2 · P7-01 · Hero video that loads with the page is over the size cap · 28 URL(s)
+- S2 · P7-01 · Hero video that loads with the page is over the size cap · 32 URL(s)
   - /collections/active-16-oz
   - /collections/all
   - /collections/all-candles
@@ -72,32 +71,41 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/christmas-day
   - /collections/citrus-pomegranate-by-modern-farmhouse-family
   - /collections/country-home-by-allie-boss
+  - /collections/country-pear
   - /collections/country-pine
   - /collections/fall-christmas-candles
   - /collections/fluffy-coffee
   - /collections/fresh
+  - /collections/fresh-roasted-coffee
   - /collections/gifts-under-100
   - /collections/gifts-under-50
   - /collections/good-tidings
   - /collections/last-chance
   - /collections/mommas-kitchen
   - /collections/monthly-and-candle-of-the-month-test
+  - /collections/north-shore-by-ellery-designs
   - /collections/peppermint-bark
   - /collections/sale
   - /collections/shop-all
   - /collections/spiced-cranberry
   - /collections/sweet-orange-clove
   - /collections/tree-farm
+  - /pages/about-us
   - /products/antiquecandleco.com/collections/accessories
   - /products/country-pine-by-allie-boss
+- S2 · P3-20 · robots.txt blocks resources needed to render the page · 4 URL(s)
+  - /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
+  - /products/deluxe-candle-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316657406049&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
+  - /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=601845f87&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=6648576a-4696-4574-8840-eca54bb2291d-1795885763&pr_seq=uniform
+  - /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
 - S2 · P4-01 · Duplicate titles, descriptions or H1s · 189 URL(s)
-  - all read pages except (99): /agents.md, /collections/accessories/products/candle-snuffer, /collections/accessories/products/wick-trimmer, /collections/candle-bundles, /collections/candle-sample-packs, /collections/christmas-candles, /collections/deluxe-candle-subscription-curated-collection-recharge-copy, /collections/farmhouse-fig-by-modern-farmhouse-family, /collections/good-tidings, /collections/june-flash-sale, /collections/sale, /collections/sandalwood-vanilla, /collections/shop-all, /collections/vanilla-cake, /collections/warm-caramel-crumble, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique102ppb111026, /products/antique107ppb111026, /products/antique10aw090326, /products/antique115ps073026, /products/antique11aw090326, /products/antique124sc111026, /products/antique141sc111026, /products/antique151soc111026, /products/antique155soc111026, /products/antique15cd111026, /products/antique160soc111026, /products/antique171tf111026, /products/antique173tf111026, /products/antique174tf111026, /products/antique175tf111026, /products/antique18cd111026, /products/antique201tf111026, /products/antique20cd111026, /products/antique21cd111026, /products/antique39fh090326, /products/antique42fh090326, /products/antique45fh090326, /products/antique47fh090326, /products/antique58cpmf111026, /products/antique62cpmf111026, /products/antique62ps090326, /products/antique63cpmf111026, /products/antique77hhmv111026, /products/antique86mk111026, /products/antique95ppb111026, /products/antique99ppb111026, /products/antiquecandleco.com/collections/accessories, /products/apple-orchard-1?variant=46202196623457, /products/balsam-berry-16-oz-candle, /products/banana-bread-16-oz-candle, /products/best-sellers-bundle-of-six, /products/best-sellers-sample-pack, /products/boho-match-holder, /products/candle-gift-bag, /products/candle-gift-set-1, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform, /products/christmas-bundle-of-eight, /products/christmas-bundle-of-four, /products/christmas-bundle-of-six-1, /products/christmas-day-tree-farm-by-vintage-porch-bundle, /products/cozy-flannel-16-oz-candle, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform, /products/discover-cozy-scent-sample-booklet, /products/earl-grey-by-to-mimi-s-house-we-go-16-oz-candle, /products/fall-best-sellers-sample-pack, /products/fall-bundle-of-four, /products/fall-bundle-of-six-2, /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform, /products/fluffy-coffee, /products/gift-card, /products/glass-pumpkin-candle, /products/maple-pumpkin-waffles, /products/merry-christmas-sample-pack-1, /products/michelle-s-faves-bundle-of-four, /products/modern-match-holder, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform, /products/pecan-pie-16-oz-candle, /products/peppermint, /products/pumpkin-apple-16-oz-candle, /products/pumpkin-bundle-of-three, /products/pumpkin-spice-latte-16-oz-candle, /products/rechargeable-electric-lighter, /products/replacement-match-bundle, /products/safety-matchbox, /products/safety-matchbox?\_pos=1&\_psq=matchbox&\_psid=e87134d02&\_ss=e, /products/safety-matchbox?\_psid=e87134d02&\_psq=matchbox, /products/safety-matches, /products/salted-caramel-16-oz-candle, /products/seasonal-candle-box, /products/sugar-cookie-16-oz-candle, /products/sweater-weather-bundle-of-eight, /products/sweater-weather-sample-pack, /products/tree-farm-by-vintage-porch-bundle-of-four, /products/warm-caramel-crumble-by-sarah-joy, /products/wick-dipper, /products/wick-trimmer, /products/winter-woods-16-oz-candle
+  - all read pages except (100): /agents.md, /collections/accessories/products/candle-snuffer, /collections/accessories/products/wick-trimmer, /collections/candle-bundles, /collections/candle-sample-packs, /collections/christmas-candles, /collections/deluxe-candle-subscription-curated-collection-recharge-copy, /collections/farmhouse-fig-by-modern-farmhouse-family, /collections/good-tidings, /collections/june-flash-sale, /collections/sale, /collections/sandalwood-vanilla, /collections/shop-all, /collections/shop-all-candles, /collections/vanilla-cake, /collections/warm-caramel-crumble, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique102ppb111026, /products/antique107ppb111026, /products/antique10aw090326, /products/antique115ps073026, /products/antique11aw090326, /products/antique121sc111026, /products/antique124sc111026, /products/antique141sc111026, /products/antique151soc111026, /products/antique155soc111026, /products/antique15cd111026, /products/antique160soc111026, /products/antique171tf111026, /products/antique173tf111026, /products/antique174tf111026, /products/antique175tf111026, /products/antique18cd111026, /products/antique201tf111026, /products/antique20cd111026, /products/antique21cd111026, /products/antique39fh090326, /products/antique42fh090326, /products/antique45fh090326, /products/antique47fh090326, /products/antique58cpmf111026, /products/antique62ps090326, /products/antique63cpmf111026, /products/antique77hhmv111026, /products/antique86mk111026, /products/antique95ppb111026, /products/antique99ppb111026, /products/antiquecandleco.com/collections/accessories, /products/apple-orchard-1?variant=46202196623457, /products/balsam-berry-16-oz-candle, /products/banana-bread-16-oz-candle, /products/best-sellers-bundle-of-six, /products/best-sellers-sample-pack, /products/boho-match-holder, /products/candle-gift-bag, /products/candle-gift-set-1, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/christmas-bundle-of-eight, /products/christmas-bundle-of-four, /products/christmas-bundle-of-six-1, /products/christmas-day-tree-farm-by-vintage-porch-bundle, /products/cozy-flannel-16-oz-candle, /products/deluxe-candle-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316657406049&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=601845f87&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=6648576a-4696-4574-8840-eca54bb2291d-1795885763&pr_seq=uniform, /products/discover-cozy-scent-sample-booklet, /products/earl-grey-by-to-mimi-s-house-we-go-16-oz-candle, /products/fall-best-sellers-sample-pack, /products/fall-bundle-of-four, /products/fall-bundle-of-six-2, /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=ed8dcb7b7&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=b1e5fbbb-06dc-43de-8d0c-308dd041ae39-1795885762&pr_seq=uniform, /products/fluffy-coffee, /products/gift-card, /products/glass-pumpkin-candle, /products/maple-pumpkin-waffles, /products/merry-christmas-sample-pack-1, /products/michelle-s-faves-bundle-of-four, /products/modern-match-holder, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/pecan-pie-16-oz-candle, /products/peppermint, /products/pumpkin-apple-16-oz-candle, /products/pumpkin-spice-latte-16-oz-candle, /products/rechargeable-electric-lighter, /products/replacement-match-bundle, /products/safety-matchbox, /products/safety-matchbox?\_pos=1&\_psq=matchbox&\_psid=e87134d02&\_ss=e, /products/safety-matchbox?\_psid=e87134d02&\_psq=matchbox, /products/safety-matches, /products/salted-caramel-16-oz-candle, /products/seasonal-candle-box, /products/sugar-cookie-16-oz-candle, /products/sweater-weather-bundle-of-eight, /products/sweater-weather-sample-pack, /products/tree-farm-by-vintage-porch-bundle-of-four, /products/warm-caramel-crumble-by-sarah-joy, /products/wick-dipper, /products/wick-trimmer, /products/winter-woods-16-oz-candle
 - S2 · P4-07 · Hub titles are bare labels without a specific promise · 4 URL(s) · llm
   - /collections/accessories
   - /collections/all
+  - /collections/all-candles
   - /collections/candles
-  - /collections/matches
-- S2 · P4-01 · Pages with a missing title or not exactly one H1 · 106 URL(s)
+- S2 · P4-01 · Pages with a missing title or not exactly one H1 · 107 URL(s)
   - /cart
   - /collections/16-oz-candles
   - /collections/16oz
@@ -204,10 +212,11 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/vanilla-sugar-cookie
   - /collections/vintage-porch-x-acc
   - /collections/warm-caramel-crumble
+  - /pages/about-us
 - S2 · P4-02 · Titles or H1s do not state the page's offer or topic · 3 URL(s) · llm
   - /collections/all
-  - /collections/live-updates
-  - /collections/sale
+  - /pages/about-us
+  - /pages/meet-the-team
 - S2 · P6-15 · §24 placeholder sentinel values in JSON-LD / meta · 4 URL(s)
   - /products/blueberry-cobbler
   - /products/safety-matchbox
@@ -215,21 +224,20 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/safety-matchbox?\_psid=e87134d02&\_psq=matchbox
 - S2 · P6-01 · Home WebSite node is incomplete · 1 URL(s)
   - /
-- S2 · P6-06 · Index/detail templates lack ItemList / BreadcrumbList · 274 URL(s)
-  - all read pages except (14): /, /agents.md, /cart, /collections/accessories/products/candle-snuffer, /collections/accessories/products/wick-trimmer, /collections/corporate-gifting, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform, /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
-- S2 · P6-02 · JSON-LD has relative/insecure URLs or empty values · 283 URL(s)
+- S2 · P6-06 · Index/detail templates lack ItemList / BreadcrumbList · 271 URL(s)
+  - all read pages except (18): /, /agents.md, /cart, /collections/accessories/products/candle-snuffer, /collections/accessories/products/wick-trimmer, /collections/corporate-gifting, /collections/shop-all, /collections/shop-all-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /pages/about-us, /pages/meet-the-team, /products/antiquecandleco.com/collections/accessories, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316657406049&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=601845f87&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=6648576a-4696-4574-8840-eca54bb2291d-1795885763&pr_seq=uniform, /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=ed8dcb7b7&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=b1e5fbbb-06dc-43de-8d0c-308dd041ae39-1795885762&pr_seq=uniform, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
+- S2 · P6-02 · JSON-LD has relative/insecure URLs or empty values · 284 URL(s)
   - all read pages except (5): /agents.md, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories
-- S2 · P6-03 · Organization nodes lack one stable @id · 283 URL(s)
+- S2 · P6-03 · Organization nodes lack one stable @id · 284 URL(s)
   - all read pages except (5): /agents.md, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories
-- S2 · P6-13 · Product markup lacks offers/return policy or price parity · 171 URL(s)
-  - all read pages except (117): /, /agents.md, /cart, /collections/16-oz-candles, /collections/16oz, /collections/50-off, /collections/accessories, /collections/active-16-oz, /collections/all, /collections/all-candles, /collections/allie-boss, /collections/allie-boss-x-acc, /collections/almond-vanilla, /collections/antique-restock, /collections/apple-butter, /collections/apple-orchard, /collections/apple-pie, /collections/autumn-woods, /collections/best-sellers, /collections/blueberry-cobbler, /collections/butter-mints, /collections/candle-bundles, /collections/candle-club-add-ons, /collections/candle-club-collection, /collections/candle-club-eligible-scents, /collections/candle-club-scent-card-collection-individual, /collections/candle-sample-packs, /collections/candle-tester-faq, /collections/candle-vault, /collections/candles, /collections/christmas-candles, /collections/christmas-day, /collections/cinnamon-apple-crisp, /collections/citrus-pomegranate-by-modern-farmhouse-family, /collections/classic-candles, /collections/clove-pine, /collections/coastal-linen, /collections/corporate-gifting, /collections/country-home-by-allie-boss, /collections/country-pear, /collections/country-pine, /collections/cozy-cabin, /collections/deep-winter-collection, /collections/deluxe-candle-subscription-curated-collection-recharge-copy, /collections/earl-grey-by-to-mimis-house-we-go, /collections/ellery-designs-x-acc, /collections/fall-candles, /collections/fall-christmas-candles, /collections/fall-day-ellery-designs, /collections/fall-harvest, /collections/farmhouse-fig-by-modern-farmhouse-family, /collections/fluffy-coffee, /collections/fragrance-collection, /collections/fragrance-library, /collections/fresh, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/fruity, /collections/georgia-peach, /collections/gifts-under-100, /collections/gifts-under-50, /collections/good-tidings, /collections/holiday-spice, /collections/home-for-the-holidays-by-madison-vining, /collections/june-flash-sale, /collections/karlee-gail-bowman-x-acc, /collections/last-chance, /collections/lavender-vanilla, /collections/live-updates, /collections/madison-vining-x-acc, /collections/main-street-bakery, /collections/maple-butter, /collections/matches, /collections/mixed-berry-crumble-by-karlee-gail-bowman, /collections/modern-farmhouse-family-x-acc, /collections/mommas-kitchen, /collections/monthly-and-candle-of-the-month-test, /collections/north-shore-by-ellery-designs, /collections/peppermint-bark, /collections/pineapple-coconut, /collections/pumpkin-bread, /collections/pumpkin-candles, /collections/pumpkin-pine, /collections/pumpkin-spice, /collections/raspberry-vanilla, /collections/sale, /collections/sale-candles-for-aftersell, /collections/sandalwood-vanilla, /collections/sarah-joy-x-acc, /collections/scent-card-collection, /collections/shop-all, /collections/shop-new, /collections/spice-cake-by-karlee-gail-bowman, /collections/spiced, /collections/spiced-cranberry, /collections/spring-and-summer-candles, /collections/spring-collection, /collections/strawberry-mango, /collections/sun-kissed-citrus, /collections/sweet-lemon, /collections/sweet-orange-clove, /collections/to-mimis-house-we-go-x-acc, /collections/tree-farm, /collections/vanilla-cake, /collections/vanilla-candles, /collections/vanilla-spice-latte, /collections/vanilla-sugar-cookie, /collections/vintage-porch-x-acc, /collections/warm-caramel-crumble, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /policies/privacy-policy, /policies/refund-policy, /policies/shipping-policy, /policies/terms-of-service, /products/antiquecandleco.com/collections/accessories, /products/discover-cozy-scent-sample-booklet
+- S2 · P6-13 · Product markup lacks offers/return policy or price parity · 169 URL(s)
+  - all read pages except (120): /, /agents.md, /cart, /collections/16-oz-candles, /collections/16oz, /collections/50-off, /collections/accessories, /collections/active-16-oz, /collections/all, /collections/all-candles, /collections/allie-boss, /collections/allie-boss-x-acc, /collections/almond-vanilla, /collections/antique-restock, /collections/apple-butter, /collections/apple-orchard, /collections/apple-pie, /collections/autumn-woods, /collections/best-sellers, /collections/blueberry-cobbler, /collections/butter-mints, /collections/candle-bundles, /collections/candle-club-add-ons, /collections/candle-club-collection, /collections/candle-club-eligible-scents, /collections/candle-club-scent-card-collection-individual, /collections/candle-sample-packs, /collections/candle-tester-faq, /collections/candle-vault, /collections/candles, /collections/christmas-candles, /collections/christmas-day, /collections/cinnamon-apple-crisp, /collections/citrus-pomegranate-by-modern-farmhouse-family, /collections/classic-candles, /collections/clove-pine, /collections/coastal-linen, /collections/corporate-gifting, /collections/country-home-by-allie-boss, /collections/country-pear, /collections/country-pine, /collections/cozy-cabin, /collections/deep-winter-collection, /collections/deluxe-candle-subscription-curated-collection-recharge-copy, /collections/earl-grey-by-to-mimis-house-we-go, /collections/ellery-designs-x-acc, /collections/fall-candles, /collections/fall-christmas-candles, /collections/fall-day-ellery-designs, /collections/fall-harvest, /collections/farmhouse-fig-by-modern-farmhouse-family, /collections/fluffy-coffee, /collections/fragrance-collection, /collections/fragrance-library, /collections/fresh, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/fruity, /collections/georgia-peach, /collections/gifts-under-100, /collections/gifts-under-50, /collections/good-tidings, /collections/holiday-spice, /collections/home-for-the-holidays-by-madison-vining, /collections/june-flash-sale, /collections/karlee-gail-bowman-x-acc, /collections/last-chance, /collections/lavender-vanilla, /collections/live-updates, /collections/madison-vining-x-acc, /collections/main-street-bakery, /collections/maple-butter, /collections/matches, /collections/mixed-berry-crumble-by-karlee-gail-bowman, /collections/modern-farmhouse-family-x-acc, /collections/mommas-kitchen, /collections/monthly-and-candle-of-the-month-test, /collections/north-shore-by-ellery-designs, /collections/peppermint-bark, /collections/pineapple-coconut, /collections/pumpkin-bread, /collections/pumpkin-candles, /collections/pumpkin-pine, /collections/pumpkin-spice, /collections/raspberry-vanilla, /collections/sale, /collections/sale-candles-for-aftersell, /collections/sandalwood-vanilla, /collections/sarah-joy-x-acc, /collections/scent-card-collection, /collections/shop-all, /collections/shop-all-candles, /collections/shop-new, /collections/spice-cake-by-karlee-gail-bowman, /collections/spiced, /collections/spiced-cranberry, /collections/spring-and-summer-candles, /collections/spring-collection, /collections/strawberry-mango, /collections/sun-kissed-citrus, /collections/sweet-lemon, /collections/sweet-orange-clove, /collections/to-mimis-house-we-go-x-acc, /collections/tree-farm, /collections/vanilla-cake, /collections/vanilla-candles, /collections/vanilla-spice-latte, /collections/vanilla-sugar-cookie, /collections/vintage-porch-x-acc, /collections/warm-caramel-crumble, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /pages/about-us, /pages/meet-the-team, /policies/privacy-policy, /policies/refund-policy, /policies/shipping-policy, /policies/terms-of-service, /products/antiquecandleco.com/collections/accessories, /products/discover-cozy-scent-sample-booklet
 - S2 · P4-08 · Heading order / landmark structure broken · 283 URL(s)
-  - all read pages except (5): /agents.md, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories
-- S2 · SUPP-17 · Page set shares most of its text (67 pages, median 100 % shared) · 67 URL(s)
+  - all read pages except (6): /agents.md, /collections/shop-all, /collections/shop-all-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories
+- S2 · SUPP-17 · Page set shares most of its text (65 pages, median 100 % shared) · 65 URL(s)
   - /products/antique102ppb111026
   - /products/antique107ppb111026
   - /products/antique115ps073026
-  - /products/antique118sc111026
   - /products/antique11cd111026
   - /products/antique121sc111026
   - /products/antique122sc111026
@@ -280,7 +288,6 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/antique34cd111026
   - /products/antique36cd111026
   - /products/antique58cpmf111026
-  - /products/antique62cpmf111026
   - /products/antique63cpmf111026
   - /products/antique69hhmv111026
   - /products/antique72hhmv111026
@@ -293,13 +300,12 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/antique96ppb111026
   - /products/antique97ppb111026
   - /products/antique99ppb111026
-- S3 · P3-04 · Internal links point at a canonicalised duplicate · 73 URL(s)
+- S3 · P3-04 · Internal links point at a canonicalised duplicate · 71 URL(s)
   - /collections/active-16-oz
   - /collections/corporate-gifting
   - /products/antique102ppb111026
   - /products/antique107ppb111026
   - /products/antique115ps073026
-  - /products/antique118sc111026
   - /products/antique11cd111026
   - /products/antique121sc111026
   - /products/antique122sc111026
@@ -350,7 +356,6 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/antique34cd111026
   - /products/antique36cd111026
   - /products/antique58cpmf111026
-  - /products/antique62cpmf111026
   - /products/antique63cpmf111026
   - /products/antique69hhmv111026
   - /products/antique72hhmv111026
@@ -367,16 +372,17 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/fall-best-sellers-sample-pack
   - /products/merry-christmas-sample-pack-1
   - /products/sweater-weather-sample-pack
-- S3 · P3-08 · Internal links point at redirected or retired URLs · 283 URL(s)
+- S3 · P3-08 · Internal links point at redirected or retired URLs · 284 URL(s)
   - all read pages except (5): /agents.md, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories
 - S3 · SUPP-05 · Test / dev / numbered-copy pages indexable and in the sitemap · 3 URL(s)
   - /collections/deluxe-candle-subscription-curated-collection-recharge-copy
   - /collections/monthly-and-candle-of-the-month-test
   - /products/fall-bundle-of-six-2
-- S3 · P2-10 · Detail pages not linked from any index page · 87 URL(s)
+- S3 · P2-10 · Detail pages not linked from any index page · 88 URL(s)
   - /collections/16-oz-candles
   - /collections/16oz
   - /collections/active-16-oz
+  - /collections/all-candles
   - /collections/allie-boss
   - /collections/almond-vanilla
   - /collections/apple-butter
@@ -464,10 +470,11 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
 - S3 · P7-07 · Cache policy: hashed assets not immutable / HTML not revalidated · 1 URL(s)
   - /cdn/shop/files/CD_085da730-bb5f-47df-83c7-2c3412b56192.jpg?crop=center&height=90&v=1781878042&width=90
 - S3 · P7-05 · Render-blocking scripts or font CSS in <head> · 283 URL(s)
-  - all read pages except (5): /agents.md, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories
-- S3 · SUPP-03 · Same text block printed more than once on a page · 230 URL(s)
-  - all read pages except (58): /agents.md, /cart, /collections/16-oz-candles, /collections/almond-vanilla, /collections/apple-butter, /collections/apple-orchard, /collections/apple-pie, /collections/blueberry-cobbler, /collections/butter-mints, /collections/candle-club-scent-card-collection-individual, /collections/candle-tester-faq, /collections/cinnamon-apple-crisp, /collections/citrus-pomegranate-by-modern-farmhouse-family, /collections/coastal-linen, /collections/country-home-by-allie-boss, /collections/country-pear, /collections/country-pine, /collections/earl-grey-by-to-mimis-house-we-go, /collections/fall-day-ellery-designs, /collections/fall-harvest, /collections/farmhouse-fig-by-modern-farmhouse-family, /collections/fluffy-coffee, /collections/fragrance-library, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/georgia-peach, /collections/good-tidings, /collections/holiday-spice, /collections/june-flash-sale, /collections/lavender-vanilla, /collections/live-updates, /collections/main-street-bakery, /collections/mixed-berry-crumble-by-karlee-gail-bowman, /collections/mommas-kitchen, /collections/north-shore-by-ellery-designs, /collections/pineapple-coconut, /collections/pumpkin-bread, /collections/pumpkin-candles, /collections/pumpkin-pine, /collections/pumpkin-spice, /collections/raspberry-vanilla, /collections/sandalwood-vanilla, /collections/scent-card-collection, /collections/spice-cake-by-karlee-gail-bowman, /collections/strawberry-mango, /collections/sun-kissed-citrus, /collections/sweet-lemon, /collections/vanilla-cake, /collections/vanilla-candles, /collections/vanilla-sugar-cookie, /collections/warm-caramel-crumble, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /policies/privacy-policy, /policies/refund-policy, /policies/shipping-policy, /policies/terms-of-service, /products/gift-card
-- S3 · P2-03 · Server HTML shows stale or fallback facts as current · 2 URL(s) · llm
+  - all read pages except (6): /agents.md, /collections/shop-all, /collections/shop-all-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories
+- S3 · SUPP-03 · Same text block printed more than once on a page · 228 URL(s)
+  - all read pages except (61): /agents.md, /cart, /collections/16-oz-candles, /collections/almond-vanilla, /collections/apple-butter, /collections/apple-orchard, /collections/apple-pie, /collections/blueberry-cobbler, /collections/butter-mints, /collections/candle-club-scent-card-collection-individual, /collections/candle-tester-faq, /collections/cinnamon-apple-crisp, /collections/citrus-pomegranate-by-modern-farmhouse-family, /collections/coastal-linen, /collections/country-home-by-allie-boss, /collections/country-pear, /collections/country-pine, /collections/earl-grey-by-to-mimis-house-we-go, /collections/fall-day-ellery-designs, /collections/fall-harvest, /collections/farmhouse-fig-by-modern-farmhouse-family, /collections/fluffy-coffee, /collections/fragrance-library, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/georgia-peach, /collections/good-tidings, /collections/holiday-spice, /collections/june-flash-sale, /collections/lavender-vanilla, /collections/live-updates, /collections/main-street-bakery, /collections/mixed-berry-crumble-by-karlee-gail-bowman, /collections/mommas-kitchen, /collections/north-shore-by-ellery-designs, /collections/pineapple-coconut, /collections/pumpkin-bread, /collections/pumpkin-candles, /collections/pumpkin-pine, /collections/pumpkin-spice, /collections/raspberry-vanilla, /collections/sandalwood-vanilla, /collections/scent-card-collection, /collections/shop-all-candles, /collections/spice-cake-by-karlee-gail-bowman, /collections/strawberry-mango, /collections/sun-kissed-citrus, /collections/sweet-lemon, /collections/vanilla-cake, /collections/vanilla-candles, /collections/vanilla-sugar-cookie, /collections/warm-caramel-crumble, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /pages/about-us, /pages/meet-the-team, /policies/privacy-policy, /policies/refund-policy, /policies/shipping-policy, /policies/terms-of-service, /products/gift-card
+- S3 · P2-03 · Server HTML shows stale or fallback facts as current · 3 URL(s) · llm
+  - /collections/country-pear
   - /products/apple-orchard-1?variant=46202196623457
   - /products/safety-matchbox?\_psid=e87134d02&\_psq=matchbox
 - S3 · SUPP-09 · Video or video embed with no reserved size · 50 URL(s)
@@ -519,13 +526,11 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/vanilla-spice-latte
   - /collections/vanilla-sugar-cookie
   - /collections/warm-caramel-crumble
+  - /pages/about-us
   - /products/antiquecandleco.com/collections/accessories
-  - /products/replacement-match-bundle
-- S3 · P2-09 · Raw vs rendered visible words differ by more than 20% · 71 URL(s)
+- S3 · P2-09 · Raw vs rendered visible words differ by more than 20% · 78 URL(s)
   - /collections/accessories/products/wick-trimmer
   - /collections/corporate-gifting
-  - /products/almond-vanilla-1
-  - /products/antique190tf111026
   - /products/apple-orchard-1
   - /products/apple-pie-1
   - /products/autumn-woods-1
@@ -537,7 +542,9 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/boho-match-holder
   - /products/candle-gift-bag
   - /products/candle-gift-set-1
-  - /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
+  - /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
+  - /products/christmas-bundle-of-eight
+  - /products/christmas-bundle-of-four
   - /products/christmas-day
   - /products/cinnamon-apple-crisp-1
   - /products/citrus-pomegranate-by-modern-farmhouse-family
@@ -546,17 +553,22 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/country-pear
   - /products/country-pine-by-allie-boss
   - /products/cozy-cabin
-  - /products/cozy-flannel-16-oz-candle
-  - /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform
+  - /products/deluxe-candle-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316657406049&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
+  - /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=601845f87&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=6648576a-4696-4574-8840-eca54bb2291d-1795885763&pr_seq=uniform
+  - /products/discover-cozy-scent-sample-booklet
   - /products/earl-grey-by-to-mimi-s-house-we-go-16-oz-candle
+  - /products/fall-best-sellers-sample-pack
   - /products/fall-bundle-of-four
   - /products/fall-bundle-of-six-2
   - /products/fall-day-by-ellery-designs
   - /products/fall-harvest-1
-  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform
+  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=ed8dcb7b7&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=b1e5fbbb-06dc-43de-8d0c-308dd041ae39-1795885762&pr_seq=uniform
+  - /products/fluffy-coffee
   - /products/fresh-cut-herbs
+  - /products/georgia-peach
   - /products/gift-card
   - /products/glass-pumpkin-candle
+  - /products/holiday-spice
   - /products/home-for-the-holidays
   - /products/lavender-vanilla
   - /products/maple-butter-1
@@ -566,16 +578,18 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/mixed-berry-crumble-by-karlee-gail-bowman
   - /products/modern-match-holder
   - /products/mommas-kitchen
-  - /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
+  - /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
   - /products/north-shore-by-ellery-designs
   - /products/pecan-pie-16-oz-candle
   - /products/peppermint
+  - /products/peppermint-bark
   - /products/pineapple-coconut
   - /products/pumpkin-apple-16-oz-candle
   - /products/pumpkin-bread-1
   - /products/pumpkin-pine-1
   - /products/pumpkin-spice-1
-  - /products/raspberry-vanilla
+  - /products/pumpkin-spice-latte-16-oz-candle
+  - /products/replacement-match-bundle
   - /products/safety-matchbox?\_psid=e87134d02&\_psq=matchbox
   - /products/salted-caramel-16-oz-candle
   - /products/seasonal-candle-box
@@ -593,7 +607,7 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/warm-caramel-crumble-by-sarah-joy
   - /products/wick-trimmer
   - /products/winter-woods-16-oz-candle
-- S3 · P7-01 · Hero video lacks a poster or pause control · 68 URL(s)
+- S3 · P7-01 · Hero video lacks a poster or pause control · 69 URL(s)
   - /collections/accessories
   - /collections/active-16-oz
   - /collections/all
@@ -662,7 +676,8 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/vanilla-sugar-cookie
   - /collections/vintage-porch-x-acc
   - /collections/warm-caramel-crumble
-- S3 · P2-05 · HTML documents above 500 KB · 57 URL(s)
+  - /pages/about-us
+- S3 · P2-05 · HTML documents above 500 KB · 56 URL(s)
   - /collections/16oz
   - /collections/accessories
   - /collections/active-16-oz
@@ -688,7 +703,6 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/gifts-under-100
   - /collections/gifts-under-50
   - /collections/last-chance
-  - /collections/matches
   - /collections/modern-farmhouse-family-x-acc
   - /collections/monthly-and-candle-of-the-month-test
   - /collections/peppermint-bark
@@ -707,7 +721,7 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/country-pear
   - /products/cozy-cabin
   - /products/fall-harvest-1
-  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform
+  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=ed8dcb7b7&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=b1e5fbbb-06dc-43de-8d0c-308dd041ae39-1795885762&pr_seq=uniform
   - /products/fall-sample-candles
   - /products/home-for-the-holidays
   - /products/lavender-vanilla
@@ -720,9 +734,9 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/tree-farm
   - /products/vanilla-spice-latte-by-to-mimis-house-we-go
   - /products/warm-caramel-crumble-by-sarah-joy
-- S3 · P7-02 · Images without dimensions / hero not prioritised (283 pages, 11 template groups) · 283 URL(s)
-  - all read pages except (5): /agents.md, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories
-- S3 · P2-05 · Oversized images · 88 URL(s)
+- S3 · P7-02 · Images without dimensions / hero not prioritised (283 pages, 13 template groups) · 283 URL(s)
+  - all read pages except (6): /agents.md, /collections/shop-all, /collections/shop-all-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories
+- S3 · P2-05 · Oversized images · 85 URL(s)
   - /
   - /collections/16oz
   - /collections/accessories
@@ -735,7 +749,7 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/autumn-woods
   - /collections/best-sellers
   - /collections/candle-bundles
-  - /collections/candle-club-add-ons
+  - /collections/candle-club-eligible-scents
   - /collections/candle-sample-packs
   - /collections/candle-vault
   - /collections/candles
@@ -744,6 +758,7 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/citrus-pomegranate-by-modern-farmhouse-family
   - /collections/classic-candles
   - /collections/clove-pine
+  - /collections/cozy-cabin
   - /collections/deep-winter-collection
   - /collections/ellery-designs-x-acc
   - /collections/fall-candles
@@ -772,73 +787,77 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/sarah-joy-x-acc
   - /collections/spiced
   - /collections/spiced-cranberry
+  - /collections/spring-and-summer-candles
   - /collections/sweet-orange-clove
   - /collections/to-mimis-house-we-go-x-acc
   - /collections/tree-farm
   - /collections/vintage-porch-x-acc
+  - /pages/about-us
   - /products/antique115ps073026
   - /products/antique11aw090326
   - /products/antique182tf111026
-  - /products/antique190tf111026
   - /products/antique45fh090326
   - /products/antique62ps090326
   - /products/antique95ppb111026
   - /products/apple-orchard-1?variant=46202196623457
+  - /products/banana-bread-16-oz-candle
   - /products/best-sellers-sample-pack
-  - /products/candle-gift-set-1
   - /products/christmas-bundle-of-eight
   - /products/christmas-bundle-of-four
-  - /products/christmas-bundle-of-six-1
   - /products/christmas-day-tree-farm-by-vintage-porch-bundle
   - /products/cinnamon-apple-crisp-1
-  - /products/country-home-by-allie-boss
-  - /products/cozy-cabin
-  - /products/cozy-flannel-16-oz-candle
-  - /products/fall-best-sellers-sample-pack
   - /products/fall-bundle-of-four
-  - /products/fall-bundle-of-six-2
-  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform
-  - /products/fluffy-coffee
-  - /products/fresh-cut-herbs
   - /products/holiday-spice
+  - /products/home-for-the-holidays
   - /products/maple-butter-1
   - /products/michelle-s-faves-bundle-of-four
   - /products/mommas-kitchen
   - /products/north-shore-by-ellery-designs
   - /products/pecan-pie-16-oz-candle
+  - /products/peppermint-bark
   - /products/pumpkin-bread-1
-  - /products/pumpkin-spice-latte-16-oz-candle
   - /products/seasonal-candle-box
+  - /products/spiced-cranberry
+  - /products/sweet-orange-clove
+  - /products/tree-farm
   - /products/tree-farm-by-vintage-porch-bundle-of-four
   - /products/winter-woods-16-oz-candle
-- S3 · P2-05 · Pages heavier than 5 MB · 246 URL(s)
-  - all read pages except (42): /agents.md, /cart, /collections/16-oz-candles, /collections/apple-butter, /collections/apple-orchard, /collections/butter-mints, /collections/candle-club-scent-card-collection-individual, /collections/candle-tester-faq, /collections/coastal-linen, /collections/country-pear, /collections/cozy-cabin, /collections/fragrance-library, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/june-flash-sale, /collections/live-updates, /collections/north-shore-by-ellery-designs, /collections/pumpkin-candles, /collections/sandalwood-vanilla, /collections/scent-card-collection, /collections/shop-all, /collections/spring-collection, /collections/sweet-lemon, /collections/vanilla-cake, /collections/vanilla-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /policies/privacy-policy, /policies/refund-policy, /policies/shipping-policy, /policies/terms-of-service, /products/antique199tf111026, /products/antique20cd111026, /products/antiquecandleco.com/collections/accessories, /products/boho-match-holder, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform, /products/discover-cozy-scent-sample-booklet, /products/gift-card, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform, /products/replacement-match-bundle, /products/safety-matchbox?\_psid=e87134d02&\_psq=matchbox
-- S3 · SUPP-11 · Content video with no transcript or text summary as page text · 27 URL(s)
+- S3 · P2-05 · Pages heavier than 5 MB · 258 URL(s)
+  - all read pages except (31): /agents.md, /cart, /collections/50-off, /collections/apple-orchard, /collections/butter-mints, /collections/candle-club-scent-card-collection-individual, /collections/candle-tester-faq, /collections/coastal-linen, /collections/fragrance-library, /collections/live-updates, /collections/maple-butter, /collections/scent-card-collection, /collections/shop-all, /collections/shop-all-candles, /collections/vanilla-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /pages/meet-the-team, /policies/privacy-policy, /policies/refund-policy, /policies/shipping-policy, /policies/terms-of-service, /products/antique107ppb111026, /products/antique152soc111026, /products/antique153soc111026, /products/antique190tf111026, /products/antique97ppb111026, /products/antiquecandleco.com/collections/accessories, /products/gift-card, /products/modern-match-holder, /products/safety-matchbox?\_psid=e87134d02&\_psq=matchbox
+- S3 · SUPP-11 · Content video with no transcript or text summary as page text · 35 URL(s)
+  - /products/apple-orchard-1
   - /products/apple-orchard-1?variant=46202196623457
+  - /products/apple-pie-1
   - /products/autumn-woods-1
-  - /products/christmas-bundle-of-six-1
+  - /products/butter-mints
+  - /products/candle-gift-set-1
+  - /products/christmas-bundle-of-four
+  - /products/christmas-day
+  - /products/clove-pine
   - /products/country-pear
-  - /products/country-pine-by-allie-boss
-  - /products/cozy-cabin
-  - /products/fall-day-by-ellery-designs
   - /products/fall-harvest-1
-  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform
-  - /products/fresh-cut-herbs
-  - /products/glass-pumpkin-candle
-  - /products/holiday-spice
+  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=ed8dcb7b7&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=b1e5fbbb-06dc-43de-8d0c-308dd041ae39-1795885762&pr_seq=uniform
   - /products/home-for-the-holidays
-  - /products/maple-butter-1
   - /products/maple-pumpkin-waffles
+  - /products/merry-christmas-sample-pack-1
+  - /products/michelle-s-faves-bundle-of-four
+  - /products/mommas-kitchen
+  - /products/pecan-pie-16-oz-candle
   - /products/pineapple-coconut
+  - /products/pumpkin-apple-16-oz-candle
+  - /products/pumpkin-bread-1
+  - /products/pumpkin-spice-1
   - /products/pumpkin-spice-latte-16-oz-candle
   - /products/raspberry-vanilla
   - /products/rechargeable-electric-lighter
+  - /products/replacement-match-bundle
   - /products/safety-matches
-  - /products/seasonal-candle-box
-  - /products/spiced-cranberry
+  - /products/silver-candle-snuffer
   - /products/strawberry-mango
+  - /products/sun-kissed-citrus
+  - /products/sweet-lemon
   - /products/sweet-orange-clove
-  - /products/tree-farm
+  - /products/tree-farm-by-vintage-porch-bundle-of-four
   - /products/vanilla-spice-latte-by-to-mimis-house-we-go
   - /products/vanilla-sugar-cookie
 - S3 · SUPP-12 · Content video not eligible for Google video results · 65 URL(s)
@@ -867,7 +886,7 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/earl-grey-by-to-mimi-s-house-we-go-16-oz-candle
   - /products/fall-day-by-ellery-designs
   - /products/fall-harvest-1
-  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform
+  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=ed8dcb7b7&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=b1e5fbbb-06dc-43de-8d0c-308dd041ae39-1795885762&pr_seq=uniform
   - /products/fluffy-coffee
   - /products/fresh-cut-herbs
   - /products/georgia-peach
@@ -913,7 +932,7 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /policies/refund-policy
   - /policies/shipping-policy
   - /policies/terms-of-service
-- S3 · P3-12 · Near-duplicate pages (main text ≥ 80 % the same) · 76 URL(s)
+- S3 · P3-12 · Near-duplicate pages (main text ≥ 80 % the same) · 75 URL(s)
   - /collections/all-candles
   - /collections/candle-club-scent-card-collection-individual
   - /collections/candle-tester-faq
@@ -971,7 +990,6 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/antique30cd111026
   - /products/antique34cd111026
   - /products/antique36cd111026
-  - /products/antique62cpmf111026
   - /products/antique63cpmf111026
   - /products/antique69hhmv111026
   - /products/antique72hhmv111026
@@ -990,11 +1008,12 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/tree-farm
   - /products/tree-farm-by-vintage-porch-bundle-of-four
   - /products/year-round-sample-candles
-- S3 · P3-12 · Sitemap URLs without an internal link (orphans) · 88 URL(s)
+- S3 · P3-12 · Sitemap URLs without an internal link (orphans) · 90 URL(s)
   - /agents.md
   - /collections/16-oz-candles
   - /collections/16oz
   - /collections/active-16-oz
+  - /collections/all-candles
   - /collections/allie-boss
   - /collections/almond-vanilla
   - /collections/apple-butter
@@ -1079,42 +1098,52 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/vanilla-sugar-cookie
   - /collections/vintage-porch-x-acc
   - /collections/warm-caramel-crumble
+  - /pages/meet-the-team
 - S3 · P3-12 · Test / draft URLs published in the sitemap · 2 URL(s)
   - /collections/deluxe-candle-subscription-curated-collection-recharge-copy
   - /collections/monthly-and-candle-of-the-month-test
-- S3 · P3-20 · robots.txt blocks resources needed to render the page · 4 URL(s)
-  - /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
-  - /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform
-  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform
-  - /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
 - S3 · P3-17 · Sitemap lastmod is not a real last-update date · 1 URL(s)
   - /sitemap_products_1.xml?from=2076894593121&to=9523948617825
 - S3 · P3-03 · /index.html is a live duplicate of the homepage · 1 URL(s)
   - /index.html
-- S3 · P4-11 · Indexable pages without max-image-preview:large · 273 URL(s)
-  - all read pages except (15): /agents.md, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique10aw090326, /products/antique11aw090326, /products/antique39fh090326, /products/antique42fh090326, /products/antique45fh090326, /products/antique47fh090326, /products/antique62ps090326, /products/antiquecandleco.com/collections/accessories, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
-- S3 · P4-09 · Share image dimensions are not 1200×630 · 273 URL(s)
-  - all read pages except (15): /agents.md, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique10aw090326, /products/antique11aw090326, /products/antique39fh090326, /products/antique42fh090326, /products/antique45fh090326, /products/antique47fh090326, /products/antique62ps090326, /products/antiquecandleco.com/collections/accessories, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
+- S3 · P4-11 · Indexable pages without max-image-preview:large · 272 URL(s)
+  - all read pages except (17): /agents.md, /collections/shop-all, /collections/shop-all-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique10aw090326, /products/antique11aw090326, /products/antique39fh090326, /products/antique42fh090326, /products/antique45fh090326, /products/antique47fh090326, /products/antique62ps090326, /products/antiquecandleco.com/collections/accessories, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316657406049&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=601845f87&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=6648576a-4696-4574-8840-eca54bb2291d-1795885763&pr_seq=uniform, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
+- S3 · P4-09 · Share image dimensions are not 1200×630 · 272 URL(s)
+  - all read pages except (17): /agents.md, /collections/shop-all, /collections/shop-all-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique10aw090326, /products/antique11aw090326, /products/antique39fh090326, /products/antique42fh090326, /products/antique45fh090326, /products/antique47fh090326, /products/antique62ps090326, /products/antiquecandleco.com/collections/accessories, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316657406049&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=601845f87&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=6648576a-4696-4574-8840-eca54bb2291d-1795885763&pr_seq=uniform, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
 - S3 · P3-02 · Trailing-slash variant is a live duplicate or bad redirect · 1 URL(s)
   - /products/apple-orchard-1/
 - S3 · P6-09 · Brand is not disambiguated in schema · 1 URL(s)
   - /products/apple-orchard-1?variant=46202196623457
-- S3 · P5-01 · Opening sentences do not name brand, subject and offer · 1 URL(s) · llm
+- S3 · P5-07 · Entity test fails or names are spelled more than one way · 4 URL(s) · llm
   - /
-- S3 · P7-06 · Resource hints point at unused origins or non-LCP assets · 274 URL(s)
-  - all read pages except (14): /agents.md, /collections/apple-butter, /collections/country-pear, /collections/cozy-cabin, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/north-shore-by-ellery-designs, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique199tf111026, /products/antiquecandleco.com/collections/accessories, /products/discover-cozy-scent-sample-booklet, /products/replacement-match-bundle
-- S3 · P5-15 · Detail pages lack a key-facts block or unique facts · 1 URL(s) · llm
+  - /collections/karlee-gail-bowman-x-acc
+  - /products/best-sellers-bundle-of-six
+  - /products/winter-woods-16-oz-candle
+- S3 · P5-01 · Opening sentences do not name brand, subject and offer · 3 URL(s) · llm
+  - /
+  - /pages/about-us
+  - /pages/meet-the-team
+- S3 · P7-06 · Resource hints point at unused origins or non-LCP assets · 282 URL(s)
+  - all read pages except (7): /agents.md, /collections/shop-all, /collections/shop-all-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique107ppb111026, /products/antiquecandleco.com/collections/accessories
+- S3 · P5-04 · Unsupported superlatives, placeholders or unexplained acronyms · 5 URL(s) · llm
+  - /products/best-sellers-bundle-of-six
+  - /products/glass-pumpkin-candle
+  - /products/mommas-kitchen
+  - /products/pecan-pie-16-oz-candle
+  - /products/spiced-cranberry
+- S3 · P5-15 · Detail pages lack a key-facts block or unique facts · 2 URL(s) · llm
   - /collections/coastal-linen
+  - /collections/live-updates
 - S3 · SUPP-17 · Page set shares most of its text (3 pages, median 72 % shared) · 3 URL(s)
   - /collections/lavender-vanilla
   - /collections/sweet-lemon
   - /collections/warm-caramel-crumble
-- S3 · SUPP-17 · Page set shares most of its text (4 pages, median 78 % shared) · 4 URL(s)
+- S3 · SUPP-17 · Page set shares most of its text (4 pages, median 77 % shared) · 4 URL(s)
   - /collections/all
   - /collections/all-candles
   - /collections/fall-christmas-candles
   - /collections/sale
-- S3 · SUPP-17 · Page set shares most of its text (7 pages, median 82 % shared) · 7 URL(s)
+- S3 · SUPP-17 · Page set shares most of its text (7 pages, median 81 % shared) · 7 URL(s)
   - /collections/candle-club-add-ons
   - /collections/candle-club-collection
   - /collections/candle-club-eligible-scents
@@ -1122,10 +1151,11 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/fragrance-collection
   - /collections/monthly-and-candle-of-the-month-test
   - /collections/sale-candles-for-aftersell
-- ## S3 · P5-17 · No About page found · 1 URL(s)
+- S3 · P5-17 · About page people are not marked up or linked from authors · 1 URL(s)
+  - /pages/about-us
 - S4 · P3-01 · Host/protocol variants reach the canonical origin in more than one hop · 1 URL(s)
   - http://www.antiquecandleco.com/
-- S4 · SUPP-01 · Generic anchor text ("Read more", "Click here") on internal links · 283 URL(s)
+- S4 · SUPP-01 · Generic anchor text ("Read more", "Click here") on internal links · 284 URL(s)
   - all read pages except (5): /agents.md, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories
 - S4 · SUPP-01 · Generic anchor text ("Website", "Click here") on external links · 2 URL(s)
   - /policies/refund-policy
@@ -1137,13 +1167,14 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /collections/to-mimis-house-we-go-x-acc
   - /products/best-sellers-bundle-of-six
   - /products/best-sellers-sample-pack
-  - /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
+  - /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
   - /products/christmas-bundle-of-eight
   - /products/christmas-bundle-of-four
   - /products/christmas-bundle-of-six-1
   - /products/christmas-sample-candles
   - /products/country-home-by-allie-boss
-  - /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform
+  - /products/deluxe-candle-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316657406049&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
+  - /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=601845f87&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=6648576a-4696-4574-8840-eca54bb2291d-1795885763&pr_seq=uniform
   - /products/fall-best-sellers-sample-pack
   - /products/fall-bundle-of-four
   - /products/fall-bundle-of-six-2
@@ -1152,8 +1183,7 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/fluffy-coffee
   - /products/merry-christmas-sample-pack-1
   - /products/mommas-kitchen
-  - /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
-  - /products/pumpkin-bundle-of-three
+  - /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
   - /products/seasonal-candle-box
   - /products/spice-cake-1
   - /products/spring-summer-sample-candles
@@ -1164,7 +1194,7 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
 - S4 · SUPP-01 · Links with no anchor text (no text, image alt or aria-label) · 2 URL(s)
   - /
   - /policies/refund-policy
-- S4 · P4-12 · target="\_blank" links without rel="noopener" · 56 URL(s)
+- S4 · P4-12 · target="\_blank" links without rel="noopener" · 57 URL(s)
   - /collections/corporate-gifting
   - /collections/ellery-designs-x-acc
   - /collections/sarah-joy-x-acc
@@ -1177,7 +1207,7 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/autumn-woods-1
   - /products/best-sellers-bundle-of-six
   - /products/blueberry-cobbler
-  - /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
+  - /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
   - /products/christmas-bundle-of-eight
   - /products/christmas-day
   - /products/cinnamon-apple-crisp-1
@@ -1186,20 +1216,21 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/country-home-by-allie-boss
   - /products/country-pear
   - /products/cozy-cabin
-  - /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform
+  - /products/deluxe-candle-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316657406049&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
+  - /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=601845f87&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=6648576a-4696-4574-8840-eca54bb2291d-1795885763&pr_seq=uniform
   - /products/earl-grey-by-to-mimi-s-house-we-go-16-oz-candle
   - /products/fall-bundle-of-four
   - /products/fall-bundle-of-six-2
   - /products/fall-day-by-ellery-designs
   - /products/fall-harvest-1
-  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform
+  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=ed8dcb7b7&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=b1e5fbbb-06dc-43de-8d0c-308dd041ae39-1795885762&pr_seq=uniform
   - /products/fresh-cut-herbs
   - /products/georgia-peach
   - /products/glass-pumpkin-candle
   - /products/home-for-the-holidays
   - /products/mixed-berry-crumble-by-karlee-gail-bowman
   - /products/mommas-kitchen
-  - /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
+  - /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
   - /products/pecan-pie-16-oz-candle
   - /products/peppermint-bark
   - /products/pumpkin-apple-16-oz-candle
@@ -1221,40 +1252,28 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/vanilla-sugar-cookie
   - /products/warm-caramel-crumble-by-sarah-joy
   - /products/winter-woods-16-oz-candle
-- S4 · P7-04 · Analytics/pixels load before the page finishes loading · 274 URL(s)
-  - all read pages except (14): /agents.md, /collections/apple-butter, /collections/country-pear, /collections/cozy-cabin, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/north-shore-by-ellery-designs, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique199tf111026, /products/antiquecandleco.com/collections/accessories, /products/discover-cozy-scent-sample-booklet, /products/replacement-match-bundle
-- S4 · P8-01, P8-05 · Security headers missing: Referrer-Policy, Permissions-Policy · 279 URL(s)
-  - all read pages except (9): /agents.md, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform, /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
-- S4 · P2-08 · Form exists only after JavaScript runs · 20 URL(s)
-  - /products/antique190tf111026
-  - /products/boho-match-holder
-  - /products/candle-gift-set-1
-  - /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
-  - /products/christmas-bundle-of-eight
-  - /products/christmas-bundle-of-four
+- S4 · P7-04 · Analytics/pixels load before the page finishes loading · 282 URL(s)
+  - all read pages except (7): /agents.md, /collections/shop-all, /collections/shop-all-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique107ppb111026, /products/antiquecandleco.com/collections/accessories
+- S4 · P8-01, P8-05 · Security headers missing: Referrer-Policy, Permissions-Policy · 278 URL(s)
+  - all read pages except (11): /agents.md, /collections/shop-all, /collections/shop-all-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antiquecandleco.com/collections/accessories, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316657406049&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=601845f87&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=6648576a-4696-4574-8840-eca54bb2291d-1795885763&pr_seq=uniform, /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=ed8dcb7b7&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=b1e5fbbb-06dc-43de-8d0c-308dd041ae39-1795885762&pr_seq=uniform, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
+- S4 · P2-08 · Form exists only after JavaScript runs · 11 URL(s)
   - /products/christmas-day-tree-farm-by-vintage-porch-bundle
-  - /products/country-home-by-allie-boss
-  - /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform
-  - /products/earl-grey-by-to-mimi-s-house-we-go-16-oz-candle
-  - /products/fall-best-sellers-sample-pack
   - /products/fall-bundle-of-four
-  - /products/fall-bundle-of-six-2
-  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform
-  - /products/fluffy-coffee
   - /products/gift-card
-  - /products/mommas-kitchen
-  - /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform
+  - /products/holiday-spice
+  - /products/home-for-the-holidays
+  - /products/peppermint-bark
   - /products/safety-matchbox?\_psid=e87134d02&\_psq=matchbox
+  - /products/spiced-cranberry
+  - /products/sweet-orange-clove
+  - /products/tree-farm
   - /products/tree-farm-by-vintage-porch-bundle-of-four
-- S4 · P3-12 · Sitemap URLs with only one internal link · 40 URL(s)
+- S4 · P3-12 · Sitemap URLs with only one internal link · 37 URL(s)
   - /collections/50-off
-  - /collections/all-candles
   - /collections/country-pear
   - /collections/gifts-under-50
-  - /products/antique118sc111026
   - /products/antique121sc111026
   - /products/antique124sc111026
-  - /products/antique125sc111026
   - /products/antique126sc111026
   - /products/antique127sc111026
   - /products/antique128sc111026
@@ -1287,8 +1306,8 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/antique190tf111026
   - /products/antique199tf111026
   - /products/antique201tf111026
-- S4 · P3-20 · robots.txt blocks render requests (rendered content unchanged) · 270 URL(s)
-  - all read pages except (18): /agents.md, /collections/apple-butter, /collections/country-pear, /collections/cozy-cabin, /collections/fresh-cut-herbs, /collections/fresh-roasted-coffee, /collections/north-shore-by-ellery-designs, /collections/shop-all, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique199tf111026, /products/antiquecandleco.com/collections/accessories, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=803ba38ea&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=20eff6ac-0209-4de3-afb4-254b21e9d60d-1795865831&pr_seq=uniform, /products/discover-cozy-scent-sample-booklet, /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=77ffadd01&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=276e74d4-0b01-4ca2-8a4b-c0b6f238f084-1795865835&pr_seq=uniform, /products/replacement-match-bundle
+- S4 · P3-20 · robots.txt blocks render requests (rendered content unchanged) · 278 URL(s)
+  - all read pages except (11): /agents.md, /collections/shop-all, /collections/shop-all-candles, /customer_authentication/login?return_to=%2Fcollections%2Fcorporate-gifting&locale=en&ui_hint=full&region_country=US?return_url=%2Fcollections%2Fcorporate-gifting, /customer_authentication/redirect?locale=en&region_country=US, /products/antique107ppb111026, /products/antiquecandleco.com/collections/accessories, /products/candle-of-the-month-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316662714465&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316657406049&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform, /products/deluxe-candle-subscription?pr_prod_strat=jac&pr_rec_id=601845f87&pr_rec_pid=7316657406049&pr_ref_pid=6749434413153&pr_request_id=6648576a-4696-4574-8840-eca54bb2291d-1795885763&pr_seq=uniform, /products/monthly-candle-subcription?pr_prod_strat=e5_desc&pr_rec_id=8aac8c9b4&pr_rec_pid=7316660977761&pr_ref_pid=2076894593121&pr_request_id=63eadc13-c9d4-4201-a7d3-006b82c658c8-1795885767&pr_seq=uniform
 - S4 · P4-01 · Meta descriptions over 170 characters · 62 URL(s)
   - /collections/accessories/products/candle-snuffer
   - /collections/accessories/products/wick-trimmer
@@ -1320,7 +1339,7 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/fall-best-sellers-sample-pack
   - /products/fall-day-by-ellery-designs
   - /products/fall-harvest-1
-  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=b4407780f&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=dc11ad14-7565-42d4-bd3b-b5b579412b9d-1795865831&pr_seq=uniform
+  - /products/fall-harvest-1?pr_prod_strat=jac&pr_rec_id=ed8dcb7b7&pr_rec_pid=7626376511585&pr_ref_pid=7626375037025&pr_request_id=b1e5fbbb-06dc-43de-8d0c-308dd041ae39-1795885762&pr_seq=uniform
   - /products/fluffy-coffee
   - /products/gift-card
   - /products/holiday-spice
@@ -1352,27 +1371,23 @@ URLs are paths on https://antiquecandleco.com. A finding on more than half of th
   - /products/warm-caramel-crumble-by-sarah-joy
   - /products/wick-dipper
   - /products/wick-trimmer
-- S4 · SUPP-16 · FAQ answers that don't stand alone or are missing from raw HTML · 6 URL(s)
-  - /products/apple-pie-1
+- S4 · SUPP-16 · FAQ answers that don't stand alone or are missing from raw HTML · 3 URL(s)
   - /products/christmas-bundle-of-eight
-  - /products/fall-best-sellers-sample-pack
   - /products/fall-bundle-of-four
-  - /products/glass-pumpkin-candle
   - /products/seasonal-candle-box
 - S4 · SUPP-15 · Informational page without question headings or answer-first sections · 1 URL(s)
   - /collections/candle-tester-faq
 
-## BLOCKED / LIMITED (10)
+## BLOCKED / LIMITED (7)
 
 - P10-05 BLOCKED: gate "GA4 in use AND owner approves a Google Cloud project" = ? (gate "GA4 in use AND owner approves a Google Cloud project" needs owner/render evidence)
 - P3-07 BLOCKED: gate "site retires items" = ? (gate "site retires items" needs owner/render evidence)
 - P3-23 BLOCKED: gate "SP9" = ? (WebSite SearchAction in JSON-LD, no search URL linked)
-- P5-02 BLOCKED: llm unsure (claude-sonnet-5-5, confidence 0.60): unstable: fail at 0.60, then pass at 0.60. The homepage claims "Over 4,000 5-Star Reviews" with no named source and no date. This is a large aggregate figure that the rubric requires to be sourced and dated. I found no direct conflict in the other counts, since the review totals, ratings and bundle burn times are consistent.
-- P5-04 BLOCKED: llm unsure (claude-sonnet-5-5, confidence 0.00): output failed schema validation twice
-- P5-07 BLOCKED: llm unsure (claude-sonnet-5-5, confidence 0.55): unstable: pass at 0.55, then fail at 0.60. The home page title "Antique Candle Co.® | Soy Wax Candles" and the meta description (100% soy candles, Lafayette, Indiana) show the business type, and the site is not local. The brand's own pages print the name as "Antique Candle Co.", sometimes with ®. The other spellings ("antique candle co", "Antique Candle Company", "ACC") appear in customer review text, and the person names are spelled consistently,
 - P6-12 BLOCKED: gate "a Knowledge Panel exists for the brand" = ? (gate "a Knowledge Panel exists for the brand" needs owner/render evidence)
 - P8-08 BLOCKED: gate "forms collect health, financial, account or other sensitive data" = ? (gate "forms collect health, financial, account or other sensitive data" needs owner/render evidence)
 - P9-04 BLOCKED: Owner to record the AI-bot decisions: allowed GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, Claude-SearchBot, anthropic-ai, PerplexityBot, Perplexity-User, Googlebot, Google-Extended, Bingbot, Applebot, Applebot-Extended, Amazonbot, CCBot, Bytespider, meta-externalagent, DuckAssistBot, MistralAI-User, cohere-ai; robots.txt disallows —; server blocks while robots.txt allows —
 - P9-06 BLOCKED: gate "SP2+SP10" = ? (SP2=Y, SP10=?)
 
-## Crawl errors (0)
+## Crawl errors (1)
+
+- 404 /collections/shop-all-candles
