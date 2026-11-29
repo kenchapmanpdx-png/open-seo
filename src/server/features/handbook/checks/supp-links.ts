@@ -212,11 +212,13 @@ export const suppNofollowCheck: HandbookCheck = {
     const groups = [
       {
         severity: "S2" as const,
+        severityReason: "no followed internal link reaches the page",
         rows: flagged.filter(([, t]) => t.sources.length === t.total),
         title: "Pages reached only through nofollow internal links",
       },
       {
         severity: "S3" as const,
+        severityReason: undefined,
         rows: flagged.filter(([, t]) => t.sources.length < t.total),
         title: "Some internal links to a page are nofollow",
       },
@@ -226,6 +228,7 @@ export const suppNofollowCheck: HandbookCheck = {
       out.finding({
         itemIds: ["SUPP-27"],
         severity: g.severity,
+        severityReason: g.severityReason,
         title: g.title,
         detail: g.rows
           .map(([url, t]) => {
@@ -297,7 +300,13 @@ export const suppNofollowCheck: HandbookCheck = {
       out.pass(
         "SUPP-27",
         `${targets.size} indexable internal link target(s), none linked with nofollow; no indexable page with a nofollow robots rule`,
-        [],
+        [
+          out.evidence(
+            "url",
+            ctx.origin,
+            `${pages.snapshots.length} read page(s); ${targets.size} internal link target(s) checked for rel="nofollow"`,
+          ),
+        ],
       );
     }
     return out.build();

@@ -5,6 +5,8 @@ import type {
 } from "@/server/features/handbook/contracts/collectors";
 import { context, snapshot, statusOf } from "./check-test-fixtures";
 import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
+import { contractViolation } from "../engine/contract-violation";
+import { REGISTRY } from "../registry";
 import { headTagsCheck } from "./head-tags";
 
 function page(
@@ -26,6 +28,7 @@ function page(
   };
 }
 
+const registry = new Map(REGISTRY.map((e) => [e.id, e]));
 const run = (snapshots: PageSnapshot[], extra: Partial<CollectedData> = {}) =>
   headTagsCheck.run(context({ pages: { status: "ok", snapshots }, ...extra }));
 
@@ -197,5 +200,7 @@ describe("crawl.head-tags duplicate head tags (WO-B28-002 #7)", () => {
     expect(f?.detail).toContain("/a — 2 <title> tags");
     expect(f?.detail).toContain("/b — 2 meta descriptions");
     expect(f?.urls).toHaveLength(2);
+    // B28 exit (bluetreefunding.com): S3 under P4-01 (S2) needs a reason.
+    expect(contractViolation(headTagsCheck, result, registry)).toBeNull();
   });
 });

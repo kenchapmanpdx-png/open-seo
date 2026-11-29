@@ -106,3 +106,7 @@ Red outputs: `fork/runs/b28/wo002-<n>-red.txt`, `wo004-red.txt` (local). Decisio
 | P3-01 HTTP-only (WO-002 #5)                                                                                                               | n/a     | needs the variants probes (not stored as raw HTML); every golden is HTTPS                                                                                                                  |
 
 Open for the exit: latest in-app field runs (antiquecandleco.com), fetch count / time on the goldens vs `b27r113`, live certificate smoke, sidecar BadGEO run (P8-02 on `/no-lang.html`), grade-spread, `fork/reports/B28.md`, tag.
+
+## WO-B28-090 exit (run 118)
+
+Live sample on the in-app antiquecandleco.com run and the eight goldens: 3 false readings (P3-08 off-site 302 read as a loop, SUPP-30 one-run Lighthouse gaps, P2-12 percent-escape "uppercase") and 2 contract breaks (P4-01 S3 and SUPP-27 S2 without a severity reason, SUPP-27 PASS without evidence), all fixed with a red test each (ADR-043 addendum §8). Last 5 Ahrefs `sa()` rows remapped or skipped (§9). Final tally and sample table: `fork/reports/B28.md` § WO-B28-090. No GAP open.

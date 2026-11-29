@@ -367,7 +367,9 @@ const NOT_READ = "covered by fetch failure (pages not read)";
  * 170+). Same kinds as SEMRUSH_MAP.
  */
 const AHREFS_MAP: Record<string, Mapping> = {
-  "403 Forbidden": sa("blocked-page"),
+  "403 Forbidden": skip(
+    "403 = a bot or platform block, not a broken page (WO-B28-002 #1: P3-08 leaves 403 / 429 out)",
+  ),
   "Multiple title tags": ids("P4-01"),
   "H1 tag missing or empty": ids("P4-01"),
   "CSS file size too large": skip(
@@ -394,7 +396,9 @@ const AHREFS_MAP: Record<string, Mapping> = {
   "Page from sitemap timed out": skip(NOT_READ),
   "3xx redirect in sitemap": ids("P3-12"),
   "Page has nofollow and dofollow incoming internal links": ids("SUPP-27"),
-  "Page has no outgoing links": sa("no-outgoing-links"),
+  "Page has no outgoing links": skip(
+    "no handbook item: a page with no links out has no ranking effect the handbook names",
+  ),
   "Page has links to redirect": ids("P3-08"),
   "Page has links to broken page": ids("P3-08"),
   "Page has broken JavaScript": ids("SUPP-20"),
@@ -417,9 +421,9 @@ const AHREFS_MAP: Record<string, Mapping> = {
   "Double slash in URL": ids("P2-12"),
   "Canonical URL has no incoming internal links": ids("P3-12"),
   "5xx page in sitemap": ids("P3-12"),
-  "404 page": sa("broken-page"),
+  "404 page": ids("P3-08", "P3-12"),
   "Broken redirect": ids("P3-08"),
-  "500 page": sa("server-error"),
+  "500 page": ids("P3-08", "P3-12"),
   "Canonical points to 5XX": ids("P3-04"),
   "4xx page receives organic traffic": skip(TRAFFIC),
   "403 page receives organic traffic": skip(TRAFFIC),
@@ -433,7 +437,9 @@ const AHREFS_MAP: Record<string, Mapping> = {
   "Non-canonical page specified as canonical one": ids("P3-04"),
   "5XX page": ids("P3-08", "P3-12"),
   "4XX page": ids("P3-08", "P3-12"),
-  "Noindex page": sa("noindex-page"),
+  "Noindex page": skip(
+    "by design (WO-B28-002 #2): an intentional noindex page is not listed; conflicts stay P3-14 / P3-12",
+  ),
   "HTTPS to HTTP redirect": ids("P3-01"),
   "Canonical from HTTPS to HTTP": ids("P3-04", "P3-12"),
 };

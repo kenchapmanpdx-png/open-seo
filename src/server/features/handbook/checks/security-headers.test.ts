@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { context, ORIGIN, statusOf } from "./check-test-fixtures";
+import { contractViolation } from "../engine/contract-violation";
+import { REGISTRY } from "../registry";
 import { certificateCheck, securityHeadersCheck } from "./security-headers";
 
+const registry = new Map(REGISTRY.map((e) => [e.id, e]));
 const FULL: [string, string][] = [
   ["content-type", "text/html"],
   ["strict-transport-security", "max-age=31536000"],
@@ -81,6 +84,7 @@ describe("headers.certificate (SUPP-28)", () => {
     expect(result.findings.map((f) => [f.severity, f.title])).toEqual([
       ["S4", "HTTPS uses an old protocol (TLSv1.1)"],
     ]);
+    expect(contractViolation(certificateCheck, result, registry)).toBeNull();
   });
 
   it("certificate not read (no sidecar): N/A with the reason", async () => {

@@ -52,3 +52,14 @@ Contracts (additive, optional, not K3; `CONTRACTS_VERSION` 1.12.0 kept, as ADR-0
 Revert phrases (run 117): "HTTPS fixtures" (serve the fixtures over TLS and drop the private-host exemption); "add click depth" (SUPP item, S4 info, from the crawl link graph).
 
 Revert phrases: "no duplicate head-tag rule" (drop the P4-01 / P3-04 count rows); "hreflang values not checked" (drop the P3-24 value reasons); "no sitemap size rule".
+
+## Addendum (run 118, WO-B28-090 precision gate)
+
+8. Precision fixes from the live sample (antiquecandleco.com in-app run, eight goldens):
+   - P3-08: a 3xx target is a redirect loop only when hops were followed (`redirectChain` non-empty). A bare 3xx means the fetch stopped at a redirect it does not follow (off the site or not crawlable), e.g. Shopify `/account` → account subdomain. Probed targets carry no chain, so a probed 3xx is never a loop (can only suppress).
+   - SUPP-30: a file counts when it is a measured page's own document or is flagged on two or more Lighthouse runs. A subresource flagged on one run only is a record gap (Shopify pixel / Shop Pay iframe files, each on 1 of 26 runs, served gzip live) and is named in the note only.
+   - P2-12: percent-escape hex digits are not uppercase slug letters.
+   - K1 contract: rows that differ from their item's default severity carry a `severityReason` (P4-01 S3 duplicate head tags, SUPP-27 S2 only-nofollow, SUPP-28 S4 old protocol); SUPP-27 PASS carries evidence. A contract break drops the whole check, so these hid SUPP-27 on every run and `crawl.head-tags` on bluetreefunding.com.
+9. The last 5 Ahrefs `sa()` rows: "404 page" / "500 page" → `ids("P3-08", "P3-12")` (as Semrush 4XX / 5XX); "403 Forbidden", "Noindex page", "Page has no outgoing links" → skip with reason.
+
+Revert phrases (run 118): "probe loops count" (call a probed or bare 3xx a loop again); "one Lighthouse run is enough" (count one-run SUPP-30 files).

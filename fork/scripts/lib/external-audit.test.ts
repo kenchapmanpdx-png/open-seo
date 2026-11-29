@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
-import { AUDIT_ISSUE_TYPES } from "../../../src/shared/audit-issues";
 import { describe, expect, it } from "vitest";
 import {
   compareExport,
@@ -141,14 +140,14 @@ describe("Semrush issue catalog (WO-B28-001)", () => {
     ).toEqual([]);
   });
 
-  it("points every Site Audit row at an upstream issue code", () => {
+  // WO-B28-001: a "Site Audit only" row never reaches the novice fix list,
+  // so after WO-B28-002 every row is a handbook item or a skip with a reason.
+  it("leaves no row to the upstream Site Audit only", () => {
     const { noHandbookItem } = compareExport(
       catalog.map((name) => ({ name, failed: 1, urls: [] })),
     );
-    const codes = noHandbookItem
-      .filter((i) => i.reason.startsWith("Site Audit only: "))
-      .map((i) => i.reason.slice("Site Audit only: ".length));
-    expect(codes.length).toBeGreaterThan(0);
-    expect(codes.filter((c) => !(c in AUDIT_ISSUE_TYPES))).toEqual([]);
+    expect(
+      noHandbookItem.filter((i) => i.reason.startsWith("Site Audit only: ")),
+    ).toEqual([]);
   });
 });

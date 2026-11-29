@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PageSnapshot } from "@/server/features/handbook/contracts/collectors";
 import { context, snapshot, statusOf } from "./check-test-fixtures";
+import { contractViolation } from "../engine/contract-violation";
+import { REGISTRY } from "../registry";
 import { suppLinksCheck, suppNofollowCheck } from "./supp-links";
 
 function page(
@@ -18,6 +20,7 @@ function page(
   };
 }
 
+const registry = new Map(REGISTRY.map((e) => [e.id, e]));
 const run = (snapshots: PageSnapshot[]) =>
   suppLinksCheck.run(context({ pages: { status: "ok", snapshots } }));
 
@@ -152,6 +155,8 @@ describe("crawl.supp-nofollow (SUPP-27)", () => {
     ]);
     expect(result.findings).toEqual([]);
     expect(statusOf(result, "SUPP-27")).toBe("PASS");
+    // B28 exit (bluetreefunding.com): a PASS without evidence drops the check.
+    expect(contractViolation(suppNofollowCheck, result, registry)).toBeNull();
   });
 
   it("opens S2 when every internal link to a page is nofollow, S3 when mixed", async () => {
@@ -171,6 +176,7 @@ describe("crawl.supp-nofollow (SUPP-27)", () => {
       result.findings.find((f) => f.detail.startsWith(target))?.severity;
     expect(severity("https://example.com/shop")).toBe("S2");
     expect(severity("https://example.com/blog")).toBe("S3");
+    expect(contractViolation(suppNofollowCheck, result, registry)).toBeNull();
   });
 
   it("exempts noindex, Disallowed and account / cart / search targets", async () => {

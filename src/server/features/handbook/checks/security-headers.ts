@@ -216,6 +216,8 @@ export const certificateCheck: HandbookCheck = {
       out.finding({
         itemIds: ["SUPP-28"],
         severity: "S4",
+        severityReason:
+          "old protocol is information only; the certificate is valid",
         title: `HTTPS uses an old protocol (${cert.protocol})`,
         detail: facts,
         fix: "Turn on TLS 1.2 and 1.3 and turn off older versions in the host or CDN TLS settings.",

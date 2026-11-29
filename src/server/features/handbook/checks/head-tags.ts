@@ -164,7 +164,11 @@ export const headTagsCheck: HandbookCheck = {
         ];
         return why.length > 0 ? [{ page, why: why.join(", ") }] : [];
       }),
-      { severity: "S3" },
+      {
+        severity: "S3",
+        severityReason:
+          "extra head tags; the page still has a title and description",
+      },
     );
     const suffixes = new Map<string, number>();
     for (const s of live) {

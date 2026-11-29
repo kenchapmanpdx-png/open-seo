@@ -14,14 +14,29 @@ const url = "https://example.com/";
 const words = (n: number) =>
   Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
 
+/** Argument text of every `.pass(…)` call, parentheses matched. */
+function passCalls(source: string): string[] {
+  return [...source.matchAll(/\.pass\(/g)].map((m) => {
+    let depth = 1;
+    let end = m.index + m[0].length;
+    while (depth > 0 && end < source.length) {
+      if (source[end] === "(") depth += 1;
+      if (source[end] === ")") depth -= 1;
+      end += 1;
+    }
+    return source.slice(m.index + m[0].length, end - 1);
+  });
+}
+
 describe("check contract on a clean site", () => {
   it("no check source passes an item with an empty evidence list", () => {
     const dir = import.meta.dirname;
     const offenders = readdirSync(dir)
       .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
       .filter((f) =>
-        /\.pass\([^;]*?,\s*\[\]\s*,?\s*\)/s.test(
-          readFileSync(join(dir, f), "utf8"),
+        passCalls(readFileSync(join(dir, f), "utf8")).some(
+          // B28 exit: a `;` inside the note hid SUPP-27's empty list from a regex.
+          (call) => /,\s*\[\]\s*,?\s*$/.test(call),
         ),
       );
     expect(offenders).toEqual([]);
