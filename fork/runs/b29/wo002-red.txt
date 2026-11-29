@@ -1,0 +1,89 @@
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/server/features/handbook/collectors/site-crawl-limit.test.ts > hard page limit (WO-B29-002) > pages read never exceed the limit, whatever the sitemap size
+AssertionError: expected { size: +0, limit: 1, read: 1 } to deeply equal { size: +0, limit: 1, read: 2 }
+
+- Expected
++ Received
+
+  {
+    "limit": 1,
+-   "read": 2,
++   "read": 1,
+    "size": 0,
+  }
+
+ ❯ src/server/features/handbook/collectors/site-crawl-limit.test.ts:79:62
+     77|       for (const limit of [1, 2, 3, 5, 8, 12, 40]) {
+     78|         const { read, pass } = await run(size, limit);
+     79|         expect({ size, limit, read: Math.min(read, limit) }).toEqual({
+       |                                                              ^
+     80|           size,
+     81|           limit,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/server/features/handbook/collectors/site-crawl-limit.test.ts > hard page limit (WO-B29-002) > variant samples spend only the room the in-scope sitemap leaves
+AssertionError: expected [ 'https://shop.test/', …(9) ] to deeply equal [ 'https://shop.test/', …(4) ]
+
+- Expected
++ Received
+
+@@ -2,6 +2,11 @@
+    "https://shop.test/",
+    "https://shop.test/products/x0",
+    "https://shop.test/products/x1",
+    "https://shop.test/products/x2",
+    "https://shop.test/products/x3",
++   "https://shop.test/?k0=1",
++   "https://shop.test/products/x0?k1=1",
++   "https://shop.test/products/x1?k2=1",
++   "https://shop.test/products/x2?k3=1",
++   "https://shop.test/products/x3?k4=1",
+  ]
+
+ ❯ src/server/features/handbook/collectors/site-crawl-limit.test.ts:90:47
+     88|   it("variant samples spend only the room the in-scope sitemap leaves"…
+     89|     const { first } = await run(4, 5);
+     90|     expect(first.snapshots.map((s) => s.url)).toEqual([
+       |                                               ^
+ ❯ src/server/features/handbook/collectors/site-crawl-limit.test.ts:90:47
+     88|   it("variant samples spend only the room the in-scope sitemap leaves"…
+     89|     const { first } = await run(4, 5);
+     90|     expect(first.snapshots.map((s) => s.url)).toEqual([
+       |                                               ^
+     91|       `${ORIGIN}/`,
+     92|       ...range(`${ORIGIN}/products/x`, 4),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/server/features/handbook/collectors/site-crawl-limit.test.ts > hard page limit (WO-B29-002) > About and Contact are read within the limit before other sitemap pages
+AssertionError: expected [ 'https://shop.test/', …(2) ] to deeply equal [ 'https://shop.test/', …(2) ]
+
+- Expected
++ Received
+
+  [
+    "https://shop.test/",
+-   "https://shop.test/pages/about-us",
+-   "https://shop.test/pages/contact",
++   "https://shop.test/pages/p0",
++   "https://shop.test/pages/p1",
+  ]
+
+ ❯ src/server/features/handbook/collectors/site-crawl-limit.test.ts:113:45
+    111|     });
+    112|     if (out.status !== "ok") throw new Error("expected pages");
+    113|     expect(out.snapshots.map((s) => s.url)).toEqual([
+       |                                             ^
+    114|       `${ORIGIN}/`,
+    115|       `${ORIGIN}/pages/about-us`,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  22:55:54
+   Duration  249ms (import 45%, transform 41%, tests 12%, worker 2%)
+

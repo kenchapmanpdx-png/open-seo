@@ -6,7 +6,7 @@ import type {
 import { crawlSecondPass, createCrawlCollectors } from "./site-crawl";
 
 // WO-B27-004: the page limit goes to in-scope sitemap URLs first, parameter
-// variants of known pages are sampled and not counted, and every unread
+// variants of known pages are sampled (counted since WO-B29-002), and every unread
 // sitemap URL is reported (red case: antiquecandleco.com audit 5cdbb86c).
 const ORIGIN = "https://shop.test";
 const fetched: string[] = [];
@@ -85,13 +85,13 @@ describe("crawl scope (WO-B27-004)", () => {
     });
   });
 
-  it("samples one parameter variant per pattern and does not count it", async () => {
+  it("samples one parameter variant per pattern within the limit", async () => {
     fetched.length = 0;
     linksOf.set(`${ORIGIN}/products/x0`, [
       "/products/x0?pr_rec_id=1&pr_seq=a",
       "/products/x1?pr_rec_id=2&pr_seq=b",
     ]);
-    const { pages } = createCrawlCollectors({ followLinks: true, maxPages: 3 });
+    const { pages } = createCrawlCollectors({ followLinks: true, maxPages: 4 });
     const out = await pages.collect(ctx, {
       sitemap: sitemapOf(["/products/x0", "/products/x1"]),
     });

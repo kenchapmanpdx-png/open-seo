@@ -4,7 +4,10 @@ import { parseBlock } from "./jsonld-parse";
 import { unreadCoverage } from "@/server/features/handbook/engine/unread";
 import { readAhead } from "./limiter";
 import { robotsAllowed } from "./crawl-robots";
-import { handbookExcluded } from "@/server/features/handbook/engine/exclude";
+import {
+  handbookExcluded,
+  isIdentityPage,
+} from "@/server/features/handbook/engine/exclude";
 import {
   groupByPattern,
   infiniteSpaceGuard,
@@ -153,11 +156,19 @@ async function crawl(
       (u) => u !== home && !attempted.has(u),
     ),
   ];
-  /** Sitemap URLs first; over the room, the rest by stratified fill. */
+  /**
+   * Sitemap URLs first, About / Contact right after home (WO-B29-002); over
+   * the room, the rest by stratified fill.
+   */
   const pick = (next: string[], room: number) => {
     if (next.length <= room) return next;
     const first = next.filter((u) => u === home || inSitemap.has(u));
-    const fromSitemap = first.slice(0, room);
+    const identity = first.filter((u) => u !== home && isIdentity(u));
+    const fromSitemap = [
+      ...first.filter((u) => u === home),
+      ...identity,
+      ...first.filter((u) => u !== home && !isIdentity(u)),
+    ].slice(0, room);
     const others = next.filter((u) => u !== home && !inSitemap.has(u));
     const rest = room - fromSitemap.length;
     return rest > 0
@@ -175,11 +186,15 @@ async function crawl(
   };
   for (;;) {
     const room = options.maxPages - counted;
-    const samples = variants.pending(attempted);
     const next = room > 0 ? pending() : [];
-    if ((next.length === 0 && samples.length === 0) || outOfTime()) break;
-    // Variant samples (WO-B27-004) are read but not counted.
-    const wave = [...samples, ...pick(next, room)];
+    // WO-B29-002: variant samples (WO-B27-004) count like any page, and only
+    // spend the room home and the in-scope sitemap pages leave.
+    const due = next.filter((u) => u === home || inSitemap.has(u)).length;
+    const samples = variants
+      .pending(attempted)
+      .slice(0, Math.max(0, room - due));
+    const wave = [...samples, ...pick(next, room - samples.length)];
+    if (wave.length === 0 || outOfTime()) break;
     // WO-B20-005: CRAWL_CONCURRENCY fetches in flight (safeFetch keeps its
     // per-host spacing); results handled in wave order as before.
     // A 429 from the site: one page at a time for the rest of the crawl.
@@ -189,8 +204,7 @@ async function crawl(
       (url) => fetchPage(ctx, url, source.get(url) ?? "raw", throttled),
     );
     for (const [index, url] of wave.entries()) {
-      const sample = variants.isSample(url);
-      if ((!sample && counted >= options.maxPages) || outOfTime()) break;
+      if (counted >= options.maxPages || outOfTime()) break;
       attempted.add(url);
       const page = await take(index);
       if (!page) {
@@ -205,8 +219,9 @@ async function crawl(
         // finalUrl` (P3-08). No rawKey/links/extras, so templates and
         // JSON-LD skip it; page-fact checks filter finalUrl = url.
         snapshots.push({ ...snapshot, rawKey: null, links: [], images: [] });
-        if (!sample) counted += 1;
-        if (attempted.has(finalNorm)) continue;
+        counted += 1;
+        // The target is a page read too: only within the limit (WO-B29-002).
+        if (attempted.has(finalNorm) || counted >= options.maxPages) continue;
         // First sight of the target (field test 6: /blogs/x → /blog/%20x,
         // linked nowhere else): the page itself is read under its final
         // URL, so page-fact checks see it.
@@ -214,7 +229,7 @@ async function crawl(
       }
       if (finalNorm) attempted.add(finalNorm);
       snapshots.push(snapshot);
-      if (!sample) counted += 1;
+      counted += 1;
       if (snapshots.length % 10 === 0) ctx.progress?.(snapshots.length);
       extras.set(snapshot.url, page.extra);
       if (options.followLinks && page.snapshot.status === 200) {
@@ -222,7 +237,9 @@ async function crawl(
       }
     }
   }
-  const left = pending();
+  // Samples the limit left no room for are discovered URLs not followed.
+  const samplesLeft = variants.pending(attempted);
+  const left = [...pending(), ...samplesLeft];
   if (outOfTime() && left.length > 0)
     ctx.log("handbook.crawl.timeCap", { read: snapshots.length });
   const sitemapTotal = sitemapOk?.urls.length
@@ -243,8 +260,13 @@ async function crawl(
         sitemapInScope: sitemapUrls.length,
         leftOut: [...leftOut].map(([section, count]) => ({ section, count })),
         sitemapUnread: bySection(sitemapOrder.filter((u) => !attempted.has(u))),
-        notFollowed: discovered.filter((u) => !attempted.has(u)).length,
-        variants: variants.counts(),
+        notFollowed:
+          discovered.filter((u) => !attempted.has(u)).length +
+          samplesLeft.length,
+        variants: {
+          sampled: variants.counts().sampled - samplesLeft.length,
+          skipped: variants.counts().skipped,
+        },
         subdomainsNotRead: subdomainsNotRead(
           ctx.origin,
           [
@@ -310,13 +332,15 @@ export async function crawlSecondPass(
     capped: false,
   };
   const scope = before.scope;
-  const counted = prior.length - (scope?.variants.sampled ?? 0);
-  const room = Math.max(0, maxPages - counted);
-  const samples = variants.pending(new Set());
+  // WO-B29-002: one budget for both passes; every page read counts.
+  const room = Math.max(0, maxPages - prior.length);
+  const allSamples = variants.pending(new Set());
+  const samples = allSamples.slice(0, room);
+  const rest = room - samples.length;
   const wave = [
     ...samples,
-    ...(guarded.length > room
-      ? stratifiedFill(groupByPattern(guarded), room)
+    ...(guarded.length > rest
+      ? stratifiedFill(groupByPattern(guarded), rest)
       : guarded),
   ];
   const snapshots: PageSnapshot[] = [];
@@ -333,7 +357,10 @@ export async function crawlSecondPass(
     });
   }
   const readNow = new Set(snapshots.map((s) => s.url));
-  const unread = guarded.filter((u) => !readNow.has(u)).length;
+  const unread =
+    guarded.filter((u) => !readNow.has(u)).length +
+    allSamples.length -
+    samples.length;
   const { skipped } = variants.counts();
   return {
     snapshots,
@@ -370,6 +397,8 @@ export async function crawlSecondPass(
 }
 
 const nullStatus = (url: string) => ({ url, status: null });
+
+const isIdentity = (url: string) => isIdentityPage(new URL(url).pathname);
 
 /** Same-host page links of a rendered DOM that the raw HTML of `url` lacks. */
 export function renderOnlyLinks(

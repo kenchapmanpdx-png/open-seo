@@ -6,8 +6,8 @@ import {
 
 /**
  * WO-B27-004: parameter variants of known pages (same path, other query).
- * The first of each parameter pattern is read as a sample and not counted
- * against the page limit; the rest are skipped and counted. The page that
+ * The first of each parameter pattern is read as a sample (counted against
+ * the page limit since WO-B29-002); the rest are skipped and counted. The page that
  * links a variant keeps the link, so link checks keep their evidence.
  */
 export class Variants {
@@ -27,9 +27,6 @@ export class Variants {
       this.samples.push(url);
     }
     return true;
-  }
-  isSample(url: string) {
-    return this.samples.includes(url);
   }
   pending(attempted: ReadonlySet<string>) {
     return this.samples.filter((u) => !attempted.has(u));
