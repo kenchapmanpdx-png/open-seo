@@ -49,6 +49,24 @@ describe("perf.text-compression (SUPP-30)", () => {
     expect(result.findings[0]?.detail).toContain("1 third-party file(s)");
   });
 
+  // B28 exit, antiquecandleco.com: Shopify pixel / Shop Pay iframe files,
+  // each flagged on 1 of 26 runs, were served gzip live (record gap).
+  it("a subresource flagged on one run only is not a finding; a page's own document is", async () => {
+    const pixel = (n: number) => ({
+      url: `${ORIGIN}/web-pixels/sandbox/p${n}`,
+      totalBytes: 9000,
+      wastedBytes: 7000,
+    });
+    const gap = await run([page("/", [pixel(1)]), page("/a", [pixel(2)])]);
+    expect(gap.findings).toEqual([]);
+    expect(statusOf(gap, "SUPP-30")).toBe("PASS");
+    const doc = await run([
+      page("/", [{ url: `${ORIGIN}/`, totalBytes: 9000, wastedBytes: 7000 }]),
+      page("/a"),
+    ]);
+    expect(doc.findings[0]?.urls).toEqual([`${ORIGIN}/`]);
+  });
+
   it("only third-party files: no finding", async () => {
     const result = await run([
       page("/", [

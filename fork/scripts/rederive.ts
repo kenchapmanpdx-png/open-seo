@@ -76,6 +76,7 @@ for (const dir of dirs) {
   jsonldPages.length = 0;
   const snapshots = loadPages(dir);
   console.log(`== ${dir} (${snapshots.length} pages)`);
+  if (snapshots.length === 0) continue; // run stored no pages (site refused)
   for (const check of checks) {
     // SP7=Y in the environment = a local business site (SP7 rules run).
     const ctx = {

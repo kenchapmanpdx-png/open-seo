@@ -30,7 +30,9 @@ function slugProblems(url: string): string[] {
   if (!u) return [];
   const parts = u.pathname.split("/").filter(Boolean);
   const out: string[] = [];
-  if (parts.some((p) => /[A-Z]/.test(p))) out.push("uppercase");
+  // Percent-escapes (`%C2%AE`) are uppercase hex by convention, not letters.
+  if (parts.some((p) => /[A-Z]/.test(p.replace(/%[0-9A-F]{2}/gi, ""))))
+    out.push("uppercase");
   if (parts.some((p) => p.includes("_"))) out.push("underscore");
   if (/%20|\s|\+/.test(u.pathname)) out.push("space");
   // WO-B28-002 #22: `/a//b` is a different URL from `/a/b` (duplicate path).

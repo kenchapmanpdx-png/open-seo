@@ -58,6 +58,17 @@ describe("crawl.redirected-links", () => {
     expect(statusOf(result, "P3-07")).not.toBe("OPEN");
   });
 
+  // B28 exit, antiquecandleco.com: Shopify /account → 302 to the account
+  // subdomain. The crawler does not follow off-site hops, so the snapshot
+  // stops at the 302 with no hops followed; that is not a loop.
+  it("a 3xx that redirected off the site (no hops followed) is not a redirect loop", async () => {
+    const result = await run([
+      snapshot("/", { links: ["/account"] }),
+      snapshot("/account", { status: 302 }),
+    ]);
+    expect(statusOf(result, "P3-08")).not.toBe("OPEN");
+  });
+
   it("opens P3-08 on a link to a 301 target", async () => {
     const result = await run([
       snapshot("/", { links: ["/old"] }),

@@ -75,6 +75,15 @@ describe("crawl.coverage", () => {
     expect(statusOf(result, "P2-12")).toBe("OPEN");
   });
 
+  // B28 exit, antiquecandleco.com: `-co-%C2%AE` (®) read as "uppercase".
+  it("percent-escape hex digits are not an uppercase slug", async () => {
+    const result = await run([
+      snapshot("/"),
+      snapshot("/pages/candle-co-%C2%AE"),
+    ]);
+    expect(statusOf(result, "P2-12")).not.toBe("OPEN");
+  });
+
   it("opens P2-12 on a double slash in the path; a clean path stays clean (WO-B28-002 #22)", async () => {
     const result = await run([snapshot("/"), snapshot("/shop//candles")]);
     expect(

@@ -27,12 +27,17 @@ const retired = (s: Pick<PageSnapshot, "status">) =>
 /**
  * WO-B28-002 #1 / #6: a target that answers with an error (5xx, other 4xx)
  * or stops on a 3xx at its own URL (redirect loop). 403 / 429 are blocks or
- * rate limits, not broken pages.
+ * rate limits, not broken pages. A 3xx is a loop only when hops were
+ * followed: with none, the fetch stopped at a redirect it does not follow
+ * (off the site, e.g. Shopify /account → account subdomain), not a loop.
  */
-const failing = (s: Pick<PageSnapshot, "url" | "finalUrl" | "status">) =>
+const failing = (
+  s: Pick<PageSnapshot, "url" | "finalUrl" | "status" | "redirectChain">,
+) =>
   !redirected(s) &&
   !retired(s) &&
-  s.status >= 300 &&
+  (s.status >= 400 ||
+    (s.status >= 300 && (s.redirectChain?.length ?? 0) > 0)) &&
   s.status !== 403 &&
   s.status !== 429;
 
