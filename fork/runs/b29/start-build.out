@@ -1,0 +1,117 @@
+START-BUILD: docker = /usr/bin/docker
+START-BUILD: building and starting the sidecar
+ Image handbook-sidecar:1.2.1 Building 
+ Image handbook-sidecar:1.2.1 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 966B done
+#1 DONE 0.0s
+
+#2 [sidecar-badgeo internal] load build definition from Dockerfile
+#2 transferring dockerfile: 713B done
+#2 DONE 0.0s
+
+#3 [sidecar internal] load metadata for mcr.microsoft.com/playwright:v1.59.1-noble
+#3 DONE 0.0s
+
+#4 [sidecar internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [sidecar-badgeo internal] load build context
+#5 transferring context: 691B done
+#5 DONE 0.0s
+
+#6 [sidecar 1/6] FROM mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53
+#6 resolve mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53 0.0s done
+#6 resolve mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53 0.0s done
+#6 DONE 0.0s
+
+#7 [sidecar 3/6] COPY fork/sidecar/package.json ./package.json
+#7 CACHED
+
+#8 [sidecar 2/6] WORKDIR /app
+#8 CACHED
+
+#9 [sidecar 4/6] RUN npm install --omit=dev --no-audit --no-fund
+#9 CACHED
+
+#10 [sidecar 5/6] COPY src/server/features/handbook/contracts/sidecar.ts src/server/features/handbook/contracts/version.ts ./src/server/features/handbook/contracts/
+#10 CACHED
+
+#11 [sidecar 6/6] COPY fork/sidecar/server.ts fork/sidecar/render.ts fork/sidecar/classify.ts fork/sidecar/axe.ts fork/sidecar/lighthouse.ts fork/sidecar/tls.ts ./fork/sidecar/
+#11 CACHED
+
+#12 [sidecar] exporting to image
+#12 exporting layers done
+#12 exporting manifest sha256:e9522d5b2833b88565e541d3d2e174f7cdf2e80b09644702429e6538c0ec98a3 0.0s done
+#12 exporting config sha256:344ca0b05862b6e72198f0e5c369bc4bdc20680a5b96224760b958666d7296e5 done
+#12 exporting attestation manifest sha256:f7c8c6681a3ce400df40a90301642480cc5d518db65154e0c3a0f874e64d6360
+#12 exporting attestation manifest sha256:f7c8c6681a3ce400df40a90301642480cc5d518db65154e0c3a0f874e64d6360 0.1s done
+#12 exporting manifest list sha256:cfab8151d7d78f02b2c2fdec1b5efc0fe96615a4820c9093be12735b02ad3b35 0.1s done
+#12 naming to docker.io/library/handbook-sidecar:1.2.1
+#12 naming to docker.io/library/handbook-sidecar:1.2.1 0.0s done
+#12 unpacking to docker.io/library/handbook-sidecar:1.2.1 0.0s done
+#12 DONE 0.4s
+
+#13 [sidecar-badgeo] exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:8259c9e639e5fdc8bcaf17a22e949954ee384d53fa01bf3b0bc30ae29fc5885c 0.0s done
+#13 exporting config sha256:4d14e8abbc229e4897d3637483b36875fbed4aa89a8ba57cf896e90463005ac4 0.0s done
+#13 exporting attestation manifest sha256:f931c64388cb5d4e3048914688fbc1358cfcb7d861ec3d28a46e3585772c4a80 0.1s done
+#13 exporting manifest list sha256:25681619ea4bde31d6d274937977323a0338e12fd3ac81af3b2680ec73a1b532 0.1s done
+#13 naming to docker.io/library/handbook-sidecar:1.2.1 0.0s done
+#13 unpacking to docker.io/library/handbook-sidecar:1.2.1 0.0s done
+#13 DONE 0.4s
+
+#14 [sidecar] resolving provenance for metadata file
+#14 DONE 0.0s
+
+#15 [sidecar-badgeo] resolving provenance for metadata file
+#15 DONE 0.0s
+ Image handbook-sidecar:1.2.1 Built 
+ Image handbook-sidecar:1.2.1 Built 
+ Container sidecar-sidecar-badgeo-1 Recreate 
+ Container sidecar-sidecar-1 Recreate 
+ Container sidecar-sidecar-badgeo-1 Recreated 
+ Container sidecar-sidecar-1 Recreated 
+ Container sidecar-sidecar-1 Starting 
+ Container sidecar-sidecar-badgeo-1 Starting 
+ Container sidecar-sidecar-badgeo-1 Started 
+ Container sidecar-sidecar-1 Started 
+START-BUILD: sidecar ok (contracts 1.12.0, token matches)
+START-BUILD: app restarted (http://localhost:3001)
+START-BUILD: starting the build. Watch: tail -f fork/runs/autopilot.log   Stop: Ctrl+C
+== tools
+PASS  node >= 20
+PASS  corepack
+PASS  claude CLI
+PASS  docker running (WSL)
+PASS  gh authenticated (push to fork)
+PASS  repo in WSL filesystem (not /mnt/c)
+PASS  .claude/settings.local.json present
+PASS  .env.local present
+== keys in .env.local (required)
+PASS  DATAFORSEO_API_KEY
+PASS  OPENROUTER_API_KEY
+PASS  SUPABASE_DB_URL
+PASS  SUPABASE_URL
+PASS  SUPABASE_SERVICE_ROLE_KEY
+PASS  VERCEL_TOKEN
+PASS  SUPABASE_DB_URL is the Session pooler (pooler.supabase.com:5432, IPv4)
+== keys in .env.local (optional: missing → those features BLOCKED-KEN)
+PASS  GOOGLE_CLIENT_ID
+PASS  GOOGLE_CLIENT_SECRET
+OPT   GOOGLE_MAPS_API_KEY
+OPT   OPENAI_API_KEY
+PASS  ANTHROPIC_API_KEY
+OPT   GEMINI_API_KEY
+OPT   PERPLEXITY_API_KEY
+OPT   BING_WEBMASTER_API_KEY
+OPT   REPORTS_DOMAIN
+== reachability (no secrets printed)
+PASS  Supabase pooler host resolves
+PASS  Supabase transaction pooler reachable (:6543)
+PASS  Vercel API reachable
+---
+PASS 21 · MISS 0 · OPT 6
+=== run 1 · 2026-11-28T22:53:29-07:00 · B29 · claude-opus-5-5 · auto ===

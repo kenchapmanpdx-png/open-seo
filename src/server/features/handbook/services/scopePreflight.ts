@@ -8,7 +8,7 @@ import {
   robotsCollector,
   sitemapCollector,
 } from "@/server/features/handbook/collectors/fetch-collectors";
-import { robotsAllowed } from "@/server/features/handbook/collectors/crawl-robots";
+import { sitemapPageUrls } from "@/server/features/handbook/collectors/sitemap-pages";
 import { sectionOf } from "@/server/features/handbook/engine/depth";
 import type {
   CollectedData,
@@ -57,15 +57,8 @@ export async function sitemapCensus(host: string): Promise<SitemapCensus> {
   const collected: Partial<CollectedData> = {};
   collected.robots = await robotsCollector.collect(ctx, collected);
   collected.sitemap = await sitemapCollector.collect(ctx, collected);
-  const urls = new Set<string>();
-  if (collected.sitemap.status === "ok")
-    for (const { loc } of collected.sitemap.urls) {
-      try {
-        if (robotsAllowed(collected, loc)) urls.add(new URL(loc).href);
-      } catch {
-        // An unparsable <loc> is P3-13's finding, not a page to count.
-      }
-    }
+  // WO-B29-003: the run's own count (an unparsable <loc> is P3-13's finding).
+  const urls = new Set(sitemapPageUrls(collected));
   const counts = new Map<string, number>();
   const identitySections = new Set<string>();
   let withQuery = 0;

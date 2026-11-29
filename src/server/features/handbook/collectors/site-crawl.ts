@@ -4,6 +4,7 @@ import { parseBlock } from "./jsonld-parse";
 import { unreadCoverage } from "@/server/features/handbook/engine/unread";
 import { readAhead } from "./limiter";
 import { robotsAllowed } from "./crawl-robots";
+import { sitemapPageUrls } from "./sitemap-pages";
 import {
   handbookExcluded,
   isIdentityPage,
@@ -242,9 +243,10 @@ async function crawl(
   const left = [...pending(), ...samplesLeft];
   if (outOfTime() && left.length > 0)
     ctx.log("handbook.crawl.timeCap", { read: snapshots.length });
-  const sitemapTotal = sitemapOk?.urls.length
-    ? new Set(sitemapOk.urls.map((u) => u.loc)).size
-    : null;
+  // WO-B29-003: total and in-scope counts as Check a site counts them (home
+  // included when the sitemap lists it; it is read as the seed).
+  const sitemapPages = sitemapPageUrls(collected);
+  const sitemapTotal = sitemapOk?.urls.length ? sitemapPages.length : null;
   return {
     snapshots,
     coverage: {
@@ -257,7 +259,9 @@ async function crawl(
       scope: {
         limit: options.maxPages,
         sitemapTotal,
-        sitemapInScope: sitemapUrls.length,
+        sitemapInScope: sitemapPages.filter(
+          (u) => !handbookExcluded(options.excludePaths ?? [], u),
+        ).length,
         leftOut: [...leftOut].map(([section, count]) => ({ section, count })),
         sitemapUnread: bySection(sitemapOrder.filter((u) => !attempted.has(u))),
         notFollowed:

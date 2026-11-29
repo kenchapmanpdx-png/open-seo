@@ -1,0 +1,21 @@
+ FAIL  src/server/features/handbook/collectors/sitemap-pages.test.ts > scope count before and after the run (WO-B29-003) > the run counts its sitemap pages as Check a site does, home included
+AssertionError: expected { limit: 100, sitemapTotal: 8, …(6) } to match object { sitemapTotal: 7, …(2) }
+(7 matching properties omitted from actual)
+- Expected
++ Received
+  {
+-   "sitemapInScope": 6,
+-   "sitemapTotal": 7,
++   "sitemapInScope": 5,
++   "sitemapTotal": 8,
+    "sitemapUnread": [],
+  }
+ ❯ src/server/features/handbook/collectors/sitemap-pages.test.ts:64:33
+     62|     const out = await pages.collect(ctx, collected);
+     63|     if (out.status !== "ok") throw new Error("expected pages");
+     64|     expect(out.coverage?.scope).toMatchObject({
+       |                                 ^
+     65|       sitemapTotal: 7,
+     66|       sitemapInScope: 6,
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed (1)
