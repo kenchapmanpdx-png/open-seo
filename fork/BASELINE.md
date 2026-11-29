@@ -9,18 +9,18 @@
 
 Failing tests on the clean checkout: none.
 
-## Current (B20 run 98, 2026-11-24, `ken/main` on upstream v0.1.31)
+## Current (B29 run 119, 2026-11-29, `ken/main` on upstream v0.1.31)
 
-| Check                                                                                                                       | Result                                  |
-| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `pnpm types:check`                                                                                                          | pass (0 errors)                         |
-| `pnpm lint`                                                                                                                 | pass (0 warnings, 0 errors)             |
-| `pnpm test`                                                                                                                 | pass: 445 files, 2827 tests, 0 failures |
-| `pnpm format:check`                                                                                                         | pass                                    |
-| `pnpm exec vitest run --root fork/sidecar`                                                                                  | pass: 2 files, 10 tests                 |
-| `bash fork/scripts/ops/ops-test.sh`                                                                                         | pass: 18 / 18                           |
-| `node --test fork/scripts/ops/*.test.mjs`                                                                                   | pass: 40 tests                          |
-| `pnpm exec vitest run --root fork/scripts lib/external-audit.test.ts lib/field-ledger.test.ts lib/finding-contract.test.ts` | pass: 3 files, 6 tests                  |
+| Check                                           | Result                                                  |
+| ----------------------------------------------- | ------------------------------------------------------- |
+| `pnpm types:check`                              | pass (0 errors)                                         |
+| `pnpm lint`                                     | pass (0 warnings, 0 errors)                             |
+| `pnpm test`                                     | pass: 461 files, 3038 tests, 0 failures                 |
+| `pnpm format:check`                             | pass on tracked files                                   |
+| `pnpm exec vitest run --root fork/sidecar`      | pass: 4 files, 14 tests                                 |
+| `bash fork/scripts/ops/ops-test.sh`             | pass                                                    |
+| `node --test fork/scripts/ops/*.test.mjs`       | pass: 41 tests                                          |
+| `pnpm exec vitest run --root fork/scripts lib/` | pass: 6 files, 30 tests (map proving suite, WO-B29-004) |
 
 Compare session-end results with this section; the table above is the B1 clean-checkout record.
 

@@ -1,0 +1,42 @@
+handbook.collector.start {"key":"robots"}
+handbook.collector.fetch_failed {"url":"http://www.127.0.0.1.nip.io:41639/robots.txt","error":"Error: fetch blocked (scope): http://www.127.0.0.1.nip.io:41639/robots.txt"}
+handbook.collector.fetch_failed {"url":"http://www.127.0.0.1.nip.io:41639/robots.txt","error":"Error: fetch blocked (scope): http://www.127.0.0.1.nip.io:41639/robots.txt"}
+handbook.collector.end {"key":"robots","ms":2081}
+handbook.collector.start {"key":"sitemap"}
+handbook.collector.end {"key":"sitemap","ms":3}
+handbook.collector.start {"key":"pages"}
+handbook.collector.end {"key":"pages","ms":81}
+handbook.collector.start {"key":"jsonld"}
+handbook.collector.end {"key":"jsonld","ms":0}
+handbook.collector.start {"key":"templates"}
+handbook.collector.end {"key":"templates","ms":1}
+handbook.collector.start {"key":"headers"}
+handbook.collector.end {"key":"headers","ms":2}
+handbook.collector.start {"key":"llms"}
+handbook.collector.end {"key":"llms","ms":4}
+handbook.collector.start {"key":"variants"}
+handbook.collector.fetch_failed {"url":"http://www.127.0.0.1.nip.io:41639/","error":"Error: fetch blocked (scope): http://www.127.0.0.1.nip.io:41639/"}
+handbook.collector.fetch_failed {"url":"https://127.0.0.1.nip.io:41639/","error":"TypeError: fetch failed"}
+handbook.collector.fetch_failed {"url":"https://www.127.0.0.1.nip.io:41639/","error":"Error: fetch blocked (scope): https://www.127.0.0.1.nip.io:41639/"}
+handbook.collector.end {"key":"variants","ms":26}
+handbook.collector.start {"key":"botFetch"}
+handbook.collector.end {"key":"botFetch","ms":6030}
+handbook.collector.start {"key":"outbound"}
+handbook.collector.end {"key":"outbound","ms":0}
+handbook.collector.start {"key":"linkTargets"}
+handbook.collector.end {"key":"linkTargets","ms":0}
+handbook.collector.start {"key":"resources"}
+handbook.collector.end {"key":"resources","ms":0}
+handbook.checks.timing {"totalMs":18,"slowest":["crawl.raw-copy 2ms","crawl.url-inventory 1ms","crawl.duplicates 1ms","schema.jsonld-integrity 1ms","crawl.link-hygiene 1ms","crawl.url-variants 1ms","crawl.canonical-form 1ms","crawl.coverage 1ms","robots.hidden-pages 1ms","crawl.head-tags 1ms"]}
+| page | expected | fired | missing | blocked | unexpected |
+| --- | --- | --- | --- | --- | --- |
+| / | — | — | — | — | — |
+| /about/ | — | — | — | — | — |
+| /contact.html | — | — | — | — | — |
+| /wheel-building.html | — | — | — | — | — |
+
+pages 4 · missing 0 · blocked 0 · unexpected 0 · findings 0 + 0 additional · 8262ms
+contract violations / check errors: 0
+finding contract issues: 0
+bot-parity escalation: NOT fired
+exit 0

@@ -58,6 +58,7 @@ Upstream `AGENTS.md` still applies in full. This file adds fork rules on top.
 
 - `pnpm exec prettier --write <files you created or changed>` (never `fork/handbook/`, `fork/fixtures/audits/`).
 - `pnpm types:check`, `pnpm lint`, `pnpm test`, `pnpm format:check`: compare with `fork/BASELINE.md`; any new failure = not done.
+- `pnpm exec vitest run --root fork/scripts lib/` (map proving suite: a stale `SEMRUSH_MAP` / `AHREFS_MAP` fails here, WO-B29-004): compare with `fork/BASELINE.md`.
 - `git diff upstream/main --stat -- . ':!fork' ':!src/server/features/handbook' ':!src/client/features/handbook'` lists only edits logged in `fork/UPSTREAM-EDITS.md`.
 - Small commits on `ken/main`; push to `origin`.
 - Report ≤10 bullets: done · blocked (with reason) · papercuts · next.
