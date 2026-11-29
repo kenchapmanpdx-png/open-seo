@@ -3,6 +3,7 @@ import { gradeLabel } from "@/server/features/handbook/contracts/grade-view";
 import {
   backfillGrades,
   buildReport,
+  coverageExtra,
   scoreRun,
   type ReportRows,
 } from "./HandbookScore";
@@ -329,6 +330,8 @@ export const HandbookService = {
           auditConfig === null
             ? null
             : { pagesCrawled: auditPagesCrawled ?? 0, config: auditConfig },
+          // WO-B29-001: the stored coverage, as the run page reads it.
+          coverageExtra(run.coverageExtra),
         ),
       }),
     ),

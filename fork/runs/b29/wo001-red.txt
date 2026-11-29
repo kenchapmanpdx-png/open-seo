@@ -1,0 +1,43 @@
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/server/features/handbook/services/HandbookService.test.ts > HandbookService.getRunDetail coverage extras > quotes the stored scope and short-name note on the run page
+- Expected
++ Received
+-   "This site refuses the app's full crawler name; pages were read with the short name OpenSEO-Handbook/1.0.",
+-   "Not rendered in a browser: 1 page (render time limit 1); checks that need the rendered page skip them: https://a.test/x.",
+-   "Scope: 481 of 612 sitemap pages; left out /blogs/ (131); page limit 300.",
+-   "Page limit 300 reached: 300 pages read.",
+-   "Site-wide findings are based on 481 of 481 in-scope sitemap pages.",
++   "Handbook stopped at its page or time limit: 300 pages read; results are incomplete.",
+ FAIL  src/server/features/handbook/services/capNotes.test.ts > capNotes > no longer adds a separate site-audit limit line (WO-B29-001)
+- Expected
++ Received
+- []
++ [
++   "Site audit stopped at its 50-page limit (Handbook read 80 pages).",
++ ]
+ FAIL  src/server/features/handbook/services/capNotes.test.ts > capNotes > limit reached after every in-scope page: no 'incomplete'
+- Expected
++ Received
+-   "Page limit 500 reached after every in-scope page was read; 36 extra pages found through links were not followed.",
+-   "1119 parameter variants of known pages skipped (5 read as samples).",
++   "Time limit reached: 500 pages read; 36 discovered URLs not followed; 1119 parameter variants of known pages skipped (5 read as samples, not counted).",
++   "Site-wide findings are based on 477 of 477 in-scope sitemap pages.",
+ FAIL  src/server/features/handbook/services/capNotes.test.ts > capNotes > limit reached with in-scope pages unread: the only partial case
+- Expected
++ Received
+-   "Page limit 500 reached: 2 in-scope pages not read (listed on the run); results are partial.",
++   "Page limit 500 reached: 500 pages read; 2 in-scope sitemap pages not read (/pages/ 2); 7 discovered URLs not followed.",
++   "Site-wide findings are based on 598 of 600 in-scope sitemap pages.",
+ FAIL  src/server/features/handbook/services/capNotes.test.ts > capNotes > time limit: its own line, with the same unread count
+- Expected
++ Received
+-   "Time limit reached: 1 in-scope page not read (listed on the run); results are partial.",
++   "Time limit reached: 320 pages read; 1 in-scope sitemap pages not read (/p/ 1).",
++   "Site-wide findings are based on 33 of 34 in-scope sitemap pages.",
+ FAIL  src/server/features/handbook/services/capNotes.test.ts > capNotes > no sitemap: counts read and not followed
+- Expected
++ Received
+-   "Page limit 500 reached: 500 pages read; 12 extra pages found through links were not followed.",
++   "Page limit 500 reached: 500 pages read; 12 discovered URLs not followed.",
++   "Site-wide findings are based on 34 of 34 in-scope sitemap pages.",
+      Tests  6 failed | 12 passed (18)

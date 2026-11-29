@@ -52,12 +52,10 @@ describe("capNotes", () => {
     ]);
   });
 
-  it("names the site audit limit when the audit crawled its maxPages", () => {
+  it("no longer adds a separate site-audit limit line (WO-B29-001)", () => {
     expect(
       capNotes({ coverageCapped: false, coverageRead: 80 }, audit(50, 50)),
-    ).toEqual([
-      "Site audit stopped at its 50-page limit (Handbook read 80 pages).",
-    ]);
+    ).toEqual([]);
   });
 
   it("states the sections the user left out", () => {
@@ -91,27 +89,59 @@ describe("capNotes", () => {
     ).toEqual([]);
   });
 
-  it("a hit limit states the leave-outs, the unread sitemap pages and the basis", () => {
-    const notes = capNotes(
-      { coverageCapped: true, coverageRead: 501 },
-      audit(500, 500),
-      {
-        scope: scope({
-          sitemapTotal: 612,
-          sitemapInScope: 481,
-          leftOut: [{ section: "/blogs/", count: 131 }],
-          sitemapUnread: [
-            { section: "/pages/", urls: ["https://s.test/pages/a"] },
-          ],
-          notFollowed: 7,
-          variants: { sampled: 1, skipped: 56 },
-        }),
-      },
-    );
-    expect(notes).toEqual([
-      "Scope: 481 of 612 sitemap pages; left out /blogs/ (131); page limit 500.",
-      "Page limit 500 reached: 501 pages read; 1 in-scope sitemap pages not read (/pages/ 1); 7 discovered URLs not followed; 56 parameter variants of known pages skipped (1 read as samples, not counted).",
-      "Site-wide findings are based on 480 of 481 in-scope sitemap pages.",
+  // WO-B29-001: one cap line per case (red case: run hb-520f3f66).
+  const capped = (read: number, over: Partial<CrawlScope>) =>
+    capNotes({ coverageCapped: true, coverageRead: read }, audit(500, 500), {
+      scope: scope(over),
+    });
+
+  it("limit reached after every in-scope page: no 'incomplete'", () => {
+    expect(
+      capped(500, {
+        sitemapTotal: 608,
+        sitemapInScope: 477,
+        leftOut: [{ section: "/blogs/", count: 131 }],
+        notFollowed: 36,
+        variants: { sampled: 5, skipped: 1119 },
+      }),
+    ).toEqual([
+      "Scope: 477 of 608 sitemap pages; left out /blogs/ (131); page limit 500.",
+      "Page limit 500 reached after every in-scope page was read; 36 extra pages found through links were not followed.",
+      "1119 parameter variants of known pages skipped (5 read as samples).",
+    ]);
+  });
+
+  it("limit reached with in-scope pages unread: the only partial case", () => {
+    expect(
+      capped(500, {
+        sitemapInScope: 600,
+        sitemapUnread: [
+          {
+            section: "/pages/",
+            urls: ["https://s.test/a", "https://s.test/b"],
+          },
+        ],
+        notFollowed: 7,
+      }),
+    ).toEqual([
+      "Page limit 500 reached: 2 in-scope pages not read (listed on the run); results are partial.",
+    ]);
+  });
+
+  it("time limit: its own line, with the same unread count", () => {
+    expect(
+      capped(320, {
+        sitemapUnread: [{ section: "/p/", urls: ["https://s.test/p/1"] }],
+      }),
+    ).toEqual([
+      "Time limit reached: 1 in-scope page not read (listed on the run); results are partial.",
+    ]);
+  });
+
+  it("no sitemap: counts read and not followed", () => {
+    expect(capped(500, { sitemapTotal: null, notFollowed: 12 })).toEqual([
+      "No sitemap; scope was decided while crawling (page limit 500).",
+      "Page limit 500 reached: 500 pages read; 12 extra pages found through links were not followed.",
     ]);
   });
 

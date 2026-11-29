@@ -237,8 +237,10 @@ export function depthLine(
 }
 
 /**
- * WO-B27-003 / 004: the scope and limit lines, one derivation for the run
- * page and the exports. A site read whole within the limit gets none.
+ * WO-B27-003 / 004, WO-B29-001: the scope and limit lines, one builder for
+ * the runs list, the run page, the exports and MCP. A site read whole within
+ * the limit gets none. One limit per run; "partial" only when in-scope
+ * sitemap pages were left unread.
  */
 export function scopeLines(
   scope: CrawlScope | undefined,
@@ -258,29 +260,11 @@ export function scopeLines(
       `Scope: ${scope.sitemapInScope} of ${scope.sitemapTotal} sitemap pages; left out ${left.join(", ")}; page limit ${scope.limit}.`,
     );
   }
-  const counted = read - scope.variants.sampled;
   if (unread > 0 || capped) {
-    const which =
-      counted >= scope.limit ? `Page limit ${scope.limit}` : "Time limit";
-    const parts = [`${which} reached: ${read} pages read`];
-    if (unread > 0) {
-      const groups = scope.sitemapUnread.map(
-        (g) => `${g.section} ${g.urls.length}`,
-      );
-      parts.push(
-        `${unread} in-scope sitemap pages not read (${groups.join(", ")})`,
-      );
-    }
-    if (scope.notFollowed > 0)
-      parts.push(`${scope.notFollowed} discovered URLs not followed`);
+    lines.push(limitLine(scope, read, unread));
     if (scope.variants.skipped > 0)
-      parts.push(
-        `${scope.variants.skipped} parameter variants of known pages skipped (${scope.variants.sampled} read as samples, not counted)`,
-      );
-    lines.push(`${parts.join("; ")}.`);
-    if (scope.sitemapInScope > 0)
       lines.push(
-        `Site-wide findings are based on ${scope.sitemapInScope - unread} of ${scope.sitemapInScope} in-scope sitemap pages.`,
+        `${scope.variants.skipped} parameter variants of known pages skipped (${scope.variants.sampled} read as samples).`,
       );
   }
   if (scope.subdomainsNotRead?.length)
@@ -288,6 +272,22 @@ export function scopeLines(
       `${scope.subdomainsNotRead.join(", ")} not read: main host only.`,
     );
   return lines;
+}
+
+/** WO-B29-001: the one cap line, by case. */
+function limitLine(scope: CrawlScope, read: number, unread: number): string {
+  // Runs before WO-B29-002 read variant samples on top of the limit.
+  const which =
+    read >= scope.limit ? `Page limit ${scope.limit}` : "Time limit";
+  const extra =
+    scope.notFollowed > 0
+      ? `; ${scope.notFollowed} extra ${scope.notFollowed === 1 ? "page" : "pages"} found through links ${scope.notFollowed === 1 ? "was" : "were"} not followed`
+      : "";
+  if (scope.sitemapTotal === null)
+    return `${which} reached: ${read} pages read${extra}.`;
+  if (unread > 0)
+    return `${which} reached: ${unread} in-scope ${unread === 1 ? "page" : "pages"} not read (listed on the run); results are partial.`;
+  return `${which} reached after every in-scope page was read${extra}.`;
 }
 
 /**

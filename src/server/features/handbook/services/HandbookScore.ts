@@ -31,7 +31,7 @@ const coverageExtraSchema = z.object({
   scope: crawlScopeSchema.optional(),
   unrendered: unrenderedSchema.optional(),
 });
-function coverageExtra(json: string | null) {
+export function coverageExtra(json: string | null) {
   if (!json) return {};
   try {
     const parsed = coverageExtraSchema.safeParse(JSON.parse(json));

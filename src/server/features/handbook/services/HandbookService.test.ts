@@ -124,6 +124,9 @@ describe("HandbookService.getRunDetail coverage extras", () => {
       },
     });
     const detail = await HandbookService.getRunDetail("project", "run");
+    // WO-B29-001: the past-checks list gives the run page's text.
+    const [listed] = await HandbookService.listRuns("project");
+    expect(listed?.capNotes).toEqual(detail?.capNotes);
     expect(detail?.capNotes).toEqual(
       expect.arrayContaining([
         expect.stringContaining("short name"),

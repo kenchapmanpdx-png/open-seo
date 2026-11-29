@@ -1,7 +1,8 @@
 // Page-cap and scope notes for the runs list and run page (B13 WO-B13-014,
 // E27; B18 WO-B18-015).
-// Handbook reads pages on its own and stops at its own limit; the linked
-// site audit has a separate `maxPages`. Each note says which limit applied.
+// Handbook reads pages on its own and stops at its own limit; the notes
+// quote that one limit (WO-B29-001: the list and the run page give the same
+// text, both from the run's stored coverage).
 import { parseAuditConfig } from "@/server/lib/audit/types";
 import { scopeLines } from "@/server/features/handbook/engine/depth";
 import type { CrawlScope } from "@/server/features/handbook/contracts/exports";
@@ -15,7 +16,7 @@ const SHORT_NAME_NOTE =
 export function capNotes(
   run: CapRun,
   audit: CapAudit,
-  /** The run report's coverage, when it is loaded (run page). */
+  /** The run's stored coverage (`coverage_extra`, ADR-040). */
   coverage?: {
     shortName?: true;
     scope?: CrawlScope;
@@ -35,18 +36,14 @@ export function capNotes(
       ...notes,
       ...scopeLines(coverage.scope, { read, capped: run.coverageCapped }),
     ];
+  // Runs before ADR-040 stored no scope: one Handbook line (WO-B29-001 drops
+  // the separate site-audit limit line: one limit per run).
   if (run.coverageCapped) {
     notes.push(
       `Handbook stopped at its page or time limit: ${read} pages read; results are incomplete.`,
     );
   }
   const config = audit ? parseAuditConfig(audit.config) : null;
-  const maxPages = config?.maxPages;
-  if (audit && maxPages && audit.pagesCrawled >= maxPages) {
-    notes.push(
-      `Site audit stopped at its ${maxPages}-page limit (Handbook read ${read} pages).`,
-    );
-  }
   // Scope the user chose on Check a site (B18 WO-B18-015).
   if (config?.excludePaths?.length) {
     notes.push(`Sections left out: ${config.excludePaths.join(", ")}.`);

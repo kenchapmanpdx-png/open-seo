@@ -1,0 +1,12 @@
+list:     [
+ "Scope: 476 of 608 sitemap pages; left out /blogs/ (131); page limit 500.",
+ "Page limit 500 reached after every in-scope page was read; 36 extra pages found through links were not followed.",
+ "1119 parameter variants of known pages skipped (5 read as samples).",
+ "help.antiquecandleco.com, wholesale.antiquecandleco.com not read: main host only."
+]
+run page: [
+ "Scope: 476 of 608 sitemap pages; left out /blogs/ (131); page limit 500.",
+ "Page limit 500 reached after every in-scope page was read; 36 extra pages found through links were not followed.",
+ "1119 parameter variants of known pages skipped (5 read as samples).",
+ "help.antiquecandleco.com, wholesale.antiquecandleco.com not read: main host only."
+]
