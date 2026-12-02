@@ -169,7 +169,7 @@ describe("robots collector", () => {
 describe("variants collector section probes", () => {
   it("probes one unknown path under each section of ≥ 2 pages, 10 at most, largest first", async () => {
     const sections = Array.from({ length: 12 }, (_, i) =>
-      Array.from({ length: i < 11 ? 2 + i : 1 }, (_, j) =>
+      Array.from({ length: i < 11 ? 2 + i : 1 }, (__, j) =>
         snapshot(`/s${i}/p${j}`),
       ),
     ).flat();

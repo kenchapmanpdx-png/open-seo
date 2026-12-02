@@ -1,0 +1,278 @@
+
+ RUN  v5.0.4 /home/kenny/open-seo/fork/scripts
+
+ ❯ lib/external-audit.test.ts (7 tests | 2 failed) 11ms
+   ❯ Screaming Frog issues overview (WO-B30-004) (2)
+     × reads the URLs column as the count and lists misses both ways 4ms
+     × maps every issue name seen, to ids the registry has 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  lib/external-audit.test.ts > Screaming Frog issues overview (WO-B30-004) > reads the URLs column as the count and lists misses both ways
+AssertionError: expected [ [ 'H1: Missing', 1 ], …(4) ] to deeply equal [ [ 'H1: Missing', 19 ], …(4) ]
+
+- Expected
++ Received
+
+  [
+    [
+      "H1: Missing",
+-     19,
++     1,
+    ],
+    [
+      "Meta Description: Missing",
+-     17,
++     1,
+    ],
+    [
+      "Directives: NoODP",
+-     12,
++     1,
+    ],
+    [
+      "Security: Unsafe Cross-Origin Links",
+-     39,
++     1,
+    ],
+    [
+      "Images: Missing Size Attributes",
+-     0,
++     1,
+    ],
+  ]
+
+ ❯ lib/external-audit.test.ts:170:51
+    168|   it("reads the URLs column as the count and lists misses both ways", …
+    169|     const issues = issuesFromRows(readCsv(sample));
+    170|     expect(issues.map((i) => [i.name, i.failed])).toEqual([
+       |                                                   ^
+    171|       ["H1: Missing", 19],
+    172|       ["Meta Description: Missing", 17],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  lib/external-audit.test.ts > Screaming Frog issues overview (WO-B30-004) > maps every issue name seen, to ids the registry has
+AssertionError: expected [ { …(4) }, { …(4) }, { …(4) }, …(30) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "failed": 1,
++     "name": "Security: Unsafe Cross-Origin Links",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Security: Missing Content-Security-Policy Header",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Social: Duplicate OG Description",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Security: Missing X-Frame-Options Header",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Meta Description: Missing",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Directives: NoODP",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "H2: Duplicate",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Response Codes: Internal No Response",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Security: Missing X-Content-Type-Options Header",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Links: Internal Outlinks With No Anchor Text",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Social: Duplicate X Card Description",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "URL: Parameters",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Social: Incomplete X Cards",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Images: Missing Size Attributes",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Images: Over 100 kB",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "H2: Non-Sequential",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Images: Missing Image Title",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Directives: Noindex",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Social: Incomplete OG Tags",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Response Codes: Internal Redirection (3xx)",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Security: Missing Secure Referrer-Policy Header",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Page Titles: Over 60 Characters",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "H2: Missing",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Security: Missing HSTS Header",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "H1: Missing",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Page Titles: Over 561 Pixels",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "URL: Underscores",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "H1: Non-Sequential",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Images: Missing Alt Text",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "H2: Multiple",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Links: Pages With Empty Anchor Tags",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Directives: Nofollow",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++   {
++     "failed": 1,
++     "name": "Content: Low Content Pages",
++     "reason": "unknown check name: add it to SEMRUSH_MAP",
++     "urls": [],
++   },
++ ]
+
+ ❯ lib/external-audit.test.ts:237:7
+    235|     expect(
+    236|       noHandbookItem.filter((i) => i.reason.startsWith("unknown")),
+    237|     ).toEqual([]);
+       |       ^
+    238|     const known = new Set([
+    239|       ...REGISTRY.map((e) => e.id),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  18:40:17
+   Duration  178ms (import 44%, transform 43%, tests 11%, worker 2%)
+

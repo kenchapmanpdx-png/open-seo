@@ -1,0 +1,94 @@
+
+ RUN  v5.0.4 /home/kenny/open-seo
+
+ ❯ src/server/features/handbook/checks/outbound-links.test.ts (19 tests | 2 failed) 10ms
+   ❯ botfetch.outbound-links (19)
+     × opens P5-13 when DNS says the host name does not exist 3ms
+     × keeps a timeout as not confirmed dead, with the kind shown 2ms
+ ❯ src/server/features/handbook/collectors/outbound.test.ts (4 tests | 1 failed) 781ms
+   ❯ outbound collector (4)
+     × names why a link got no answer; nxdomain only when DNS says so both times 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/server/features/handbook/collectors/outbound.test.ts > outbound collector > names why a link got no answer; nxdomain only when DNS says so both times
+AssertionError: expected [ …(4) ] to deeply equal [ …(4) ]
+
+- Expected
++ Received
+
+  [
+    [
+      "https://gone-x.test/",
+      null,
+-     "nxdomain",
++     undefined,
+    ],
+    [
+      "https://slow-x.test/",
+      null,
+-     "timeout",
++     undefined,
+    ],
+    [
+      "https://closed-x.test/",
+      null,
+-     "refused",
++     undefined,
+    ],
+    [
+      "https://flaky-x.test/",
+      null,
+-     "other",
++     undefined,
+    ],
+  ]
+
+ ❯ src/server/features/handbook/collectors/outbound.test.ts:134:63
+    132|       await vi.advanceTimersByTimeAsync(120_000);
+    133|       const links = await pending;
+    134|       expect(links.map((l) => [l.url, l.browser, l.failure])).toEqual([
+       |                                                               ^
+    135|         ["https://gone-x.test/", null, "nxdomain"],
+    136|         ["https://slow-x.test/", null, "timeout"],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/server/features/handbook/checks/outbound-links.test.ts > botfetch.outbound-links > opens P5-13 when DNS says the host name does not exist
+AssertionError: expected 'PASS' to be 'OPEN' // Object.is equality
+
+Expected: "OPEN"
+Received: "PASS"
+
+ ❯ src/server/features/handbook/checks/outbound-links.test.ts:170:39
+    168|   it("opens P5-13 when DNS says the host name does not exist", async (…
+    169|     const result = await unanswered("nxdomain");
+    170|     expect(statusOf(result, "P5-13")).toBe("OPEN");
+       |                                       ^
+    171|     expect(result.findings[0]?.detail).toContain(
+    172|       "https://gone.example/ — no answer; DNS says the host name does …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/server/features/handbook/checks/outbound-links.test.ts > botfetch.outbound-links > keeps a timeout as not confirmed dead, with the kind shown
+AssertionError: expected '{"statuses":[{"itemId":"P5-13","statu…' to contain '(not confirmed dead): https://gone.ex…'
+
+Expected: "(not confirmed dead): https://gone.example/ (timeout)"
+Received: "{"statuses":[{"itemId":"P5-13","status":"PASS","note":"1 outbound link(s), none dead; info, not findings (bot or platform blocks, other statuses): none\ncould not be reached from this machine (not confirmed dead): https://gone.example/","evidenceRefs":["botFetch:https://gone.example/:1"]},{"itemId":"P4-12","status":"PASS","note":"every target=\"_blank\" link carries noopener/noreferrer","evidenceRefs":["rawHtml:https://example.com/:0"]}],"findings":[],"evidence":[{"ref":"rawHtml:https://example.com/:0","kind":"rawHtml","url":"https://example.com/","excerpt":"1 pages scanned for target=\"_blank\""},{"ref":"botFetch:https://gone.example/:1","kind":"botFetch","url":"https://gone.example/","excerpt":"https://gone.example/ — browser failed; bot failed"}]}"
+
+ ❯ src/server/features/handbook/checks/outbound-links.test.ts:179:36
+    177|     const result = await unanswered("timeout");
+    178|     expect(statusOf(result, "P5-13")).toBe("PASS");
+    179|     expect(JSON.stringify(result)).toContain(
+       |                                    ^
+    180|       "(not confirmed dead): https://gone.example/ (timeout)",
+    181|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  3 failed | 20 passed (23)
+   Start at  18:34:30
+   Duration  977ms (tests 79%, import 13%, transform 8%)
+

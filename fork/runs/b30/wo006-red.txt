@@ -1,0 +1,67 @@
+
+ RUN  v5.0.4 /home/kenny/open-seo
+
+ ❯ src/server/features/handbook/checks/image-weight.test.ts (7 tests | 4 failed) 9ms
+   ❯ perf.image-weight (7)
+     × opens P2-05 for an own image over 100 kB, not at 99 kB 3ms
+     × counts an image on the site's own CDN host (cdn.example.com) 0ms
+     × counts an image on the site's own CDN host (cdn.shopify.com) 0ms
+     × does not judge a third-party image by size 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/server/features/handbook/checks/image-weight.test.ts > perf.image-weight > opens P2-05 for an own image over 100 kB, not at 99 kB
+AssertionError: expected 'PASS' to be 'OPEN' // Object.is equality
+
+Expected: "OPEN"
+Received: "PASS"
+
+ ❯ src/server/features/handbook/checks/image-weight.test.ts:97:39
+     95|     expect(statusOf(await run([99_000]), "P2-05")).toBe("PASS");
+     96|     const result = await run([101_000]);
+     97|     expect(statusOf(result, "P2-05")).toBe("OPEN");
+       |                                       ^
+     98|     expect(result.findings[0].detail).toContain("101 KB (> 100 KB)");
+     99|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/server/features/handbook/checks/image-weight.test.ts > perf.image-weight > counts an image on the site's own CDN host (cdn.example.com)
+ FAIL  src/server/features/handbook/checks/image-weight.test.ts > perf.image-weight > counts an image on the site's own CDN host (cdn.shopify.com)
+AssertionError: expected 'PASS' to be 'OPEN' // Object.is equality
+
+Expected: "OPEN"
+Received: "PASS"
+
+ ❯ src/server/features/handbook/checks/image-weight.test.ts:104:61
+    102|     "counts an image on the site's own CDN host (%s)",
+    103|     async (host) => {
+    104|       expect(statusOf(await run([150_000], host), "P2-05")).toBe("OPEN…
+       |                                                             ^
+    105|     },
+    106|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/server/features/handbook/checks/image-weight.test.ts > perf.image-weight > does not judge a third-party image by size
+AssertionError: expected 'OPEN' to be 'PASS' // Object.is equality
+
+Expected: "PASS"
+Received: "OPEN"
+
+ ❯ src/server/features/handbook/checks/image-weight.test.ts:109:72
+    107|
+    108|   it("does not judge a third-party image by size", async () => {
+    109|     expect(statusOf(await run([600_000], "ads.example.net"), "P2-05"))…
+       |                                                                        ^
+    110|       "PASS",
+    111|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 3 passed (7)
+   Start at  18:41:22
+   Duration  235ms (import 67%, transform 26%, tests 5%, worker 2%)
+

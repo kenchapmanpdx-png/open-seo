@@ -28,6 +28,8 @@ export type CollectorKey = (typeof COLLECTOR_KEYS)[number];
 import type * as Sidecar from "./render-data";
 import type { CrawlScope, UnreadCoverage } from "./exports";
 import type { AiAddressedText } from "./ai-addressed";
+import type { LinkProbe, ProbeFailure } from "./link-probe";
+export type { LinkProbe, ProbeFailure } from "./link-probe";
 
 export type { AiAddressedText };
 
@@ -438,30 +440,10 @@ export type OutboundData = {
     sourceUrls: readonly string[];
     browser: { status: number; finalUrl: string } | null;
     bot: { name: BotName; status: number; finalUrl: string } | null;
-    /**
-     * Why `browser` is null (ADR-044). `nxdomain` only when DNS said the name
-     * does not exist on the first probe and on the late re-probe. Absent on
-     * runs before 1.13.0 and on answered links. 1.13.0
-     */
+    /** Why `browser` is null; `nxdomain` = on both probes (ADR-044). 1.13.0 */
     failure?: ProbeFailure;
   }>;
 };
-
-/** Why a probe got no HTTP answer (ADR-044). 1.13.0 */
-export type ProbeFailure = "nxdomain" | "timeout" | "refused" | "tls" | "other";
-
-/**
- * One HTTP probe (ADR-031): HEAD, GET when HEAD is refused (405 / 501) or
- * fails; one retry on a transient status; a 403 is retried with a browser
- * user-agent and `browserRetest` keeps that answer. `null` = no HTTP answer
- * (DNS, connect or timeout failure). 1.9.0
- */
-export type LinkProbe = {
-  status: number;
-  finalUrl: string;
-  method: "HEAD" | "GET";
-  browserRetest?: { status: number; finalUrl: string } | null;
-} | null;
 
 /** Internal link targets the crawl did not fetch, probed for P3-08 (ADR-031). 1.9.0 */
 export type LinkTargetsData = {

@@ -61,6 +61,8 @@ describe("crawl.social-meta", () => {
   });
 });
 
+const tag = (content: string) => `<meta name="robots" content="${content}">`;
+
 // WO-B30-001: apexhm.com pages carried two robots metas; only the last was read.
 describe("crawl.social-meta merged robots metas (WO-B30-001)", () => {
   const fromHtml = (path: string, metas: string): PageSnapshot => {
@@ -71,7 +73,6 @@ describe("crawl.social-meta merged robots metas (WO-B30-001)", () => {
     ).head;
     return { ...base, head: { ...base.head, robotsMeta: parsed.robotsMeta } };
   };
-  const tag = (content: string) => `<meta name="robots" content="${content}">`;
 
   it("reads max-image-preview:large from any robots meta", async () => {
     const result = await run([

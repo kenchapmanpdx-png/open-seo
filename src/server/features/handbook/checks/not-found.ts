@@ -31,6 +31,11 @@ const describe = (p: Probe) =>
     `${p.status} ${p.finalUrl} · title ${JSON.stringify(p.title)} · ${p.words} words`,
   ].join("\n→ ");
 
+const answer = (p: Probe) =>
+  p.redirectChain.length > 0
+    ? `${p.url} — redirects to ${p.finalUrl} (${p.status})`
+    : `${p.url} — answers ${p.status}`;
+
 export const notFoundCheck: HandbookCheck = {
   id: "crawl.not-found",
   itemIds: ITEMS,
@@ -47,10 +52,6 @@ export const notFoundCheck: HandbookCheck = {
       return out.build();
     }
     const ref = (p: Probe) => out.evidence("status", p.url, describe(p));
-    const answer = (p: Probe) =>
-      p.redirectChain.length > 0
-        ? `${p.url} — redirects to ${p.finalUrl} (${p.status})`
-        : `${p.url} — answers ${p.status}`;
 
     // A section whose every crawled page is noindex: S3 (apexhm /funnels/).
     const noindexOnly = (section: string) => {

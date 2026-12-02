@@ -1,0 +1,103 @@
+
+ RUN  v5.0.4 /home/kenny/open-seo
+
+ ❯ src/server/features/handbook/checks/not-found.test.ts (10 tests | 3 failed) 10ms
+   ❯ crawl.not-found (10)
+     × opens P3-10 at S1 for a section whose unknown path answers 200 3ms
+     × opens P3-10 at S3 when every page of the section is noindex 1ms
+     × passes P3-10 when the section probe answers 404, and keeps P3-11 on the root probe only 1ms
+ ❯ src/server/features/handbook/collectors/fetch-collectors.test.ts (6 tests | 1 failed) 12ms
+   ❯ variants collector section probes (1)
+     × probes one unknown path under each section of ≥ 2 pages, 10 at most, largest first 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/server/features/handbook/collectors/fetch-collectors.test.ts > variants collector section probes > probes one unknown path under each section of ≥ 2 pages, 10 at most, largest first
+AssertionError: expected [ '' ] to deeply equal [ '', '/s10', '/s9', '/s8', …(7) ]
+
+- Expected
++ Received
+
+  [
+    "",
+-   "/s10",
+-   "/s9",
+-   "/s8",
+-   "/s7",
+-   "/s6",
+-   "/s5",
+-   "/s4",
+-   "/s3",
+-   "/s2",
+-   "/s1",
+  ]
+
+ ❯ src/server/features/handbook/collectors/fetch-collectors.test.ts:206:21
+    204|     // Root probe first, then s10 (12 pages) down to s1 (3 pages); s0 …
+    205|     // pages but is the 11th section; s11 has one page.
+    206|     expect(unknown).toEqual([
+       |                     ^
+    207|       "",
+    208|       ...Array.from({ length: 10 }, (_, i) => `/s${10 - i}`),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/server/features/handbook/checks/not-found.test.ts > crawl.not-found > opens P3-10 at S1 for a section whose unknown path answers 200
+AssertionError: expected 'https://example.com/funnels/handbook-…' to contain '/funnels/ — https://example.com/funne…'
+
+Expected: "/funnels/ — https://example.com/funnels/handbook-probe-x-not-found answers 200"
+Received: "https://example.com/funnels/handbook-probe-x-not-found — answers 200"
+
+ ❯ src/server/features/handbook/checks/not-found.test.ts:201:40
+    199|     expect(statusOf(result, "P3-10")).toBe("OPEN");
+    200|     expect(result.findings[0]?.severity).toBe("S1");
+    201|     expect(result.findings[0]?.detail).toContain(
+       |                                        ^
+    202|       `/funnels/ — ${ORIGIN}/funnels/handbook-probe-x-not-found answer…
+    203|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/server/features/handbook/checks/not-found.test.ts > crawl.not-found > opens P3-10 at S3 when every page of the section is noindex
+AssertionError: expected [ 'S1' ] to deeply equal [ 'S3' ]
+
+- Expected
++ Received
+
+  [
+-   "S3",
++   "S1",
+  ]
+
+ ❯ src/server/features/handbook/checks/not-found.test.ts:210:52
+    208|     const result = await sectionRun(200, [noindex, noindex]);
+    209|     expect(statusOf(result, "P3-10")).toBe("OPEN");
+    210|     expect(result.findings.map((f) => f.severity)).toEqual(["S3"]);
+       |                                                    ^
+    211|   });
+    212|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/server/features/handbook/checks/not-found.test.ts > crawl.not-found > passes P3-10 when the section probe answers 404, and keeps P3-11 on the root probe only
+AssertionError: expected '{"statuses":[{"itemId":"P3-10","statu…' not to contain 'funnels/handbook-probe-x-not-found","'
+
+Expected: "funnels/handbook-probe-x-not-found",""
+Received: "{"statuses":[{"itemId":"P3-10","status":"PASS","note":"2 unknown path(s) → 404, 404","evidenceRefs":["status:https://example.com/handbook-probe-x-not-found:0","status:https://example.com/funnels/handbook-probe-x-not-found:1"]},{"itemId":"P3-11","status":"PASS","note":"404 body has its own title (\"Page not found\", \"Page not found\")","evidenceRefs":["status:https://example.com/handbook-probe-x-not-found:2","status:https://example.com/funnels/handbook-probe-x-not-found:3"]}],"findings":[],"evidence":[{"ref":"status:https://example.com/handbook-probe-x-not-found:0","kind":"status","url":"https://example.com/handbook-probe-x-not-found","excerpt":"404 https://example.com/handbook-probe-x-not-found · title \"Page not found\" · 12 words"},{"ref":"status:https://example.com/funnels/handbook-probe-x-not-found:1","kind":"status","url":"https://example.com/funnels/handbook-probe-x-not-found","excerpt":"404 https://example.com/funnels/handbook-probe-x-not-found · title \"Page not found\" · 12 words"},{"ref":"status:https://example.com/handbook-probe-x-not-found:2","kind":"status","url":"https://example.com/handbook-probe-x-not-found","excerpt":"404 https://example.com/handbook-probe-x-not-found · title \"Page not found\" · 12 words"},{"ref":"status:https://example.com/funnels/handbook-probe-x-not-found:3","kind":"status","url":"https://example.com/funnels/handbook-probe-x-not-found","excerpt":"404 https://example.com/funnels/handbook-probe-x-not-found · title \"Page not found\" · 12 words"}]}"
+
+ ❯ src/server/features/handbook/checks/not-found.test.ts:217:40
+    215|     expect(statusOf(result, "P3-10")).toBe("PASS");
+    216|     expect(statusOf(result, "P3-11")).toBe("PASS");
+    217|     expect(JSON.stringify(result)).not.toContain(
+       |                                        ^
+    218|       'funnels/handbook-probe-x-not-found","',
+    219|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  4 failed | 12 passed (16)
+   Start at  18:37:23
+   Duration  236ms (import 57%, transform 33%, tests 8%, worker 2%)
+

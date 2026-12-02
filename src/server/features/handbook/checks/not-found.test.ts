@@ -31,6 +31,17 @@ function run(
   );
 }
 
+/** An unknown-path probe; a 200 answer has an empty body. */
+const unknownProbe = (url: string, status: number) => ({
+  kind: "unknown-path" as const,
+  url,
+  finalUrl: url,
+  status,
+  redirectChain: [],
+  title: status === 200 ? null : "Page not found",
+  words: status === 200 ? 0 : 12,
+});
+
 describe("crawl.not-found", () => {
   it("opens P3-10 at S1 when an unknown path answers 200", async () => {
     const result = await run(200);
@@ -164,23 +175,14 @@ describe("crawl.not-found", () => {
   const sectionRun = (
     sectionStatus: number,
     sectionPages: { robotsMeta?: string }[],
-  ) => {
-    const probe = (url: string, status: number) => ({
-      kind: "unknown-path" as const,
-      url,
-      finalUrl: url,
-      status,
-      redirectChain: [],
-      title: status === 200 ? null : "Page not found",
-      words: status === 200 ? 0 : 12,
-    });
-    return notFoundCheck.run(
+  ) =>
+    notFoundCheck.run(
       context({
         variants: {
           status: "ok",
           probes: [
-            probe(URL_, 404),
-            probe(
+            unknownProbe(URL_, 404),
+            unknownProbe(
               `${ORIGIN}/funnels/handbook-probe-x-not-found`,
               sectionStatus,
             ),
@@ -195,7 +197,6 @@ describe("crawl.not-found", () => {
         },
       }),
     );
-  };
 
   it("opens P3-10 at S1 for a section whose unknown path answers 200", async () => {
     const result = await sectionRun(200, [{}, {}]);

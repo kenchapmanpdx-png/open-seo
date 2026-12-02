@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { extractHtmlFacts } from "./html-facts";
 
+const robots = (c: string) => `<meta name="robots" content="${c}">`;
+
 describe("extractHtmlFacts markup", () => {
   it("adds a space between block elements only, not inside a word split by inline tags (WO-B26-007)", () => {
     const facts = extractHtmlFacts(
@@ -84,7 +86,6 @@ describe("extractHtmlFacts markup", () => {
     const head = (metas: string) =>
       extractHtmlFacts(`<html><head>${metas}</head></html>`, "https://x.test/")
         .head;
-    const robots = (c: string) => `<meta name="robots" content="${c}">`;
     expect(head(robots("noindex") + robots("noindex")).robotsMeta).toBe(
       "noindex",
     );

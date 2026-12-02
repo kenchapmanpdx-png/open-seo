@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { sort } from "remeda";
 import { decide, parseRobots } from "@/server/features/handbook/engine/robots";
 import { siblingHosts } from "@/server/features/handbook/engine/safe-fetch";
 import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
@@ -367,9 +368,10 @@ function sectionsToProbe(collected: Partial<CollectedData>): string[] {
     const section = s.status === 200 ? sectionOf(s.url) : null;
     if (section) counts.set(section, (counts.get(section) ?? 0) + 1);
   }
-  return [...counts]
-    .filter(([, n]) => n >= 2)
-    .sort((a, b) => b[1] - a[1])
+  return sort(
+    [...counts].filter(([, n]) => n >= 2),
+    (a, b) => b[1] - a[1],
+  )
     .slice(0, MAX_SECTION_PROBES)
     .map(([section]) => section);
 }
