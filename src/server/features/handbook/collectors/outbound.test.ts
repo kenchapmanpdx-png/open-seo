@@ -16,6 +16,12 @@ const fetchOffsite: SafeFetch = async (url, init) => {
   const [head, get] = new URL(url).hostname.split(".")[0].split("-");
   if (head === "down" && !(downUntil < Date.now()))
     throw new Error("ETIMEDOUT");
+  if (head === "gone" || head === "flaky")
+    throw new TypeError("fetch failed", { cause: { code: "ENOTFOUND" } });
+  if (head === "slow")
+    throw new DOMException("The operation timed out.", "TimeoutError");
+  if (head === "closed")
+    throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } });
   calls.push(
     `${init?.method} ${url} ${init?.userAgent?.includes("Googlebot") ? "bot" : "browser"}`,
   );
@@ -95,6 +101,44 @@ describe("outbound collector", () => {
       expect(link.browser?.status).toBe(200);
     } finally {
       downUntil = Infinity;
+      vi.useRealTimers();
+    }
+  });
+
+  // WO-B30-005: DNS says the name does not exist (DoH Status 3), checked on
+  // the first probe and again on the late re-probe.
+  it("names why a link got no answer; nxdomain only when DNS says so both times", async () => {
+    vi.useFakeTimers();
+    let dohCalls = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      const name = new URL(url).searchParams.get("name") ?? "";
+      dohCalls++;
+      // flaky.test: missing on the first lookup only.
+      const missing =
+        name.startsWith("gone") || (name.startsWith("flaky") && dohCalls <= 2);
+      return Response.json({ Status: missing ? 3 : 0, Answer: [] });
+    });
+    try {
+      const pending = collect([
+        snapshot("/", {
+          links: [
+            "https://gone-x.test/",
+            "https://slow-x.test/",
+            "https://closed-x.test/",
+            "https://flaky-x.test/",
+          ],
+        }),
+      ]);
+      await vi.advanceTimersByTimeAsync(120_000);
+      const links = await pending;
+      expect(links.map((l) => [l.url, l.browser, l.failure])).toEqual([
+        ["https://gone-x.test/", null, "nxdomain"],
+        ["https://slow-x.test/", null, "timeout"],
+        ["https://closed-x.test/", null, "refused"],
+        ["https://flaky-x.test/", null, "other"],
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
       vi.useRealTimers();
     }
   });

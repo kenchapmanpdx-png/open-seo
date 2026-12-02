@@ -1,8 +1,10 @@
 import type {
   CollectorContext,
   LinkProbe,
+  ProbeFailure,
   SafeFetch,
 } from "@/server/features/handbook/contracts/collectors";
+import { dnsNameMissing } from "@/server/features/handbook/engine/dns-name";
 import {
   type RetryPolicy,
   sleep,
@@ -22,9 +24,9 @@ export const BROWSER_UA =
  * 2 s on 429 / 502 / 503 / 504 or no answer, never a burst.
  */
 const TRANSIENT = new Set([429, 502, 503, 504]);
-const PROBE_RETRY: RetryPolicy<Answer | null> = {
+const PROBE_RETRY: RetryPolicy<Answer | Failed> = {
   tries: 2,
-  retryable: (a) => !a || TRANSIENT.has(a.status),
+  retryable: (a) => "failure" in a || TRANSIENT.has(a.status),
   wait: () => sleep(2000),
 };
 
@@ -85,16 +87,42 @@ export function hostPacer(intervalMs = 300): Pace {
 }
 
 type Answer = { status: number; finalUrl: string; method: "HEAD" | "GET" };
+/** No HTTP answer; `nxdomain` is decided once per probe, from DNS (ADR-044). */
+type Failed = { failure: Exclude<ProbeFailure, "nxdomain"> };
 
 /** Where and how one probe goes. */
 type Target = { fetcher: SafeFetch; pace: Pace; url: string };
 
-export async function fetchOnce(
+/** The error's own code, or the one on its `cause` (undici / workerd). */
+const errorText = (error: unknown) => {
+  const cause = error instanceof Error ? error.cause : undefined;
+  const code =
+    cause && typeof cause === "object" && "code" in cause
+      ? String(cause.code)
+      : "";
+  return `${String(error)} ${code} ${cause instanceof Error ? cause.message : ""}`;
+};
+
+/** Failure kind of one fetch that threw (ADR-044); DNS is asked later. */
+function failureOf(error: unknown): Failed["failure"] {
+  if (
+    error instanceof Error &&
+    (error.name === "TimeoutError" || error.name === "AbortError")
+  )
+    return "timeout";
+  const text = errorText(error);
+  if (/ECONNREFUSED|refused/i.test(text)) return "refused";
+  if (/CERT|TLS|SSL|handshake/i.test(text)) return "tls";
+  if (/ETIMEDOUT|timed? ?out/i.test(text)) return "timeout";
+  return "other";
+}
+
+async function fetchAnswer(
   ctx: CollectorContext,
   { fetcher, pace, url }: Target,
   userAgent: string | undefined,
   method: "GET" | "HEAD",
-): Promise<Answer | null> {
+): Promise<Answer | Failed> {
   await pace.wait(url);
   try {
     const res = await fetcher(url, { userAgent, method });
@@ -106,29 +134,83 @@ export async function fetchOnce(
       method,
       error: String(error),
     });
-    return null;
+    return { failure: failureOf(error) };
   }
+}
+
+export async function fetchOnce(
+  ctx: CollectorContext,
+  target: Target,
+  userAgent: string | undefined,
+  method: "GET" | "HEAD",
+): Promise<Answer | null> {
+  const answer = await fetchAnswer(ctx, target, userAgent, method);
+  return "failure" in answer ? null : answer;
 }
 
 async function attempt(
   ctx: CollectorContext,
   target: Target,
   userAgent: string | undefined,
-): Promise<Answer | null> {
+): Promise<Answer | Failed> {
   const once = async () => {
-    const head = await fetchOnce(ctx, target, userAgent, "HEAD");
+    const head = await fetchAnswer(ctx, target, userAgent, "HEAD");
     // HEAD is trusted only for success / redirect; some servers answer
     // HEAD with 404 or 405 for a URL GET serves (Google Maps JS).
-    if (head && head.status < 400) return head;
-    return fetchOnce(ctx, target, userAgent, "GET");
+    if (!("failure" in head) && head.status < 400) return head;
+    return fetchAnswer(ctx, target, userAgent, "GET");
   };
-  let first: Answer | null | undefined;
+  let first: Answer | undefined;
   const last = await withRetry(async () => {
     const answer = await once();
-    first ??= answer;
+    if (!("failure" in answer)) first ??= answer;
     return answer;
   }, PROBE_RETRY);
-  return last ?? first ?? null;
+  return "failure" in last ? (first ?? last) : last;
+}
+
+/** One probe: the answer (with a 403 browser retest), or why there was none. */
+async function probeOnce(
+  ctx: CollectorContext,
+  target: Target,
+  userAgent: string | undefined,
+): Promise<{ probe: LinkProbe; failure: Failed["failure"] | null }> {
+  const answer = await attempt(ctx, target, userAgent);
+  if ("failure" in answer) return { probe: null, failure: answer.failure };
+  if (answer.status !== 403 || userAgent === BROWSER_UA)
+    return { probe: answer, failure: null };
+  const retest = await attempt(ctx, target, BROWSER_UA);
+  return {
+    probe: {
+      ...answer,
+      browserRetest:
+        "failure" in retest
+          ? null
+          : { status: retest.status, finalUrl: retest.finalUrl },
+    },
+    failure: null,
+  };
+}
+
+/**
+ * Probe an outbound link and say why it got no answer (ADR-044): a failure
+ * that is not a timeout, refusal or TLS error is `nxdomain` when DNS says the
+ * name does not exist (one DNS question per probe).
+ */
+export async function probeLink(
+  ctx: CollectorContext,
+  fetcher: SafeFetch,
+  pace: Pace,
+  url: string,
+  userAgent?: string,
+): Promise<{ probe: LinkProbe; failure: ProbeFailure | null }> {
+  const result = await probeOnce(ctx, { fetcher, pace, url }, userAgent);
+  if (
+    result.failure === "other" &&
+    (await dnsNameMissing(new URL(url).hostname))
+  )
+    return { probe: null, failure: "nxdomain" };
+  return result;
 }
 
 /** Probe `url`; `userAgent` undefined = the fetcher's default (Handbook) UA. */
@@ -139,17 +221,7 @@ export async function probeUrl(
   url: string,
   userAgent?: string,
 ): Promise<LinkProbe> {
-  const target = { fetcher, pace, url };
-  const answer = await attempt(ctx, target, userAgent);
-  if (!answer || answer.status !== 403 || userAgent === BROWSER_UA)
-    return answer;
-  const retest = await attempt(ctx, target, BROWSER_UA);
-  return {
-    ...answer,
-    browserRetest: retest
-      ? { status: retest.status, finalUrl: retest.finalUrl }
-      : null,
-  };
+  return (await probeOnce(ctx, { fetcher, pace, url }, userAgent)).probe;
 }
 
 /** Status a browser ends up with: the browser retest when there was one. */

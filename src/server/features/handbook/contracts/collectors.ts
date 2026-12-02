@@ -438,8 +438,17 @@ export type OutboundData = {
     sourceUrls: readonly string[];
     browser: { status: number; finalUrl: string } | null;
     bot: { name: BotName; status: number; finalUrl: string } | null;
+    /**
+     * Why `browser` is null (ADR-044). `nxdomain` only when DNS said the name
+     * does not exist on the first probe and on the late re-probe. Absent on
+     * runs before 1.13.0 and on answered links. 1.13.0
+     */
+    failure?: ProbeFailure;
   }>;
 };
+
+/** Why a probe got no HTTP answer (ADR-044). 1.13.0 */
+export type ProbeFailure = "nxdomain" | "timeout" | "refused" | "tls" | "other";
 
 /**
  * One HTTP probe (ADR-031): HEAD, GET when HEAD is refused (405 / 501) or

@@ -3,11 +3,12 @@ import type {
   BotName,
   Collector,
   LinkProbe,
+  ProbeFailure,
 } from "@/server/features/handbook/contracts/collectors";
 import { BOT_USER_AGENTS } from "@/server/features/handbook/contracts/collectors";
 import { siblingHosts } from "@/server/features/handbook/engine/safe-fetch";
 import { sleep } from "@/server/features/handbook/engine/transient-retry";
-import { BROWSER_UA, fetchOnce, hostPacer, pool, probeUrl } from "./probe";
+import { BROWSER_UA, fetchOnce, hostPacer, pool, probeLink } from "./probe";
 
 /**
  * Outbound links (P5-13, FULL-READ §3.6): every unique off-site link found on
@@ -17,7 +18,8 @@ import { BROWSER_UA, fetchOnce, hostPacer, pool, probeUrl } from "./probe";
  * HEAD answers 405/501 or fails, one retry on a transient failure. Googlebot
  * is asked only when the browser gets no 2xx (bot-only blocks are recorded,
  * not findings). 4 workers; at most 1 request per second per host. A link
- * with no HTTP answer is probed once more ≥ 30 s later (WO-B26-006).
+ * with no HTTP answer is probed once more ≥ 30 s later (WO-B26-006); its
+ * `failure` says why, `nxdomain` only when both probes got it (ADR-044).
  */
 const MAX_LINKS = 500;
 /** Gap between the first probe and the late re-probe of a no-answer link. */
@@ -31,6 +33,17 @@ type Probe = { status: number; finalUrl: string } | null;
 const ok = (p: Probe) => p !== null && p.status >= 200 && p.status < 300;
 const plain = (p: LinkProbe): Probe =>
   p ? { status: p.status, finalUrl: p.finalUrl } : null;
+
+/** `nxdomain` needs both probes; otherwise the other probe's kind (ADR-044). */
+const bothProbes = (
+  first: ProbeFailure | undefined,
+  late: ProbeFailure | undefined,
+): ProbeFailure =>
+  first === late
+    ? (late ?? "other")
+    : late === "nxdomain"
+      ? (first ?? "other")
+      : (late ?? "other");
 
 export const outboundCollector: Collector<"outbound"> = {
   key: "outbound",
@@ -72,9 +85,8 @@ export const outboundCollector: Collector<"outbound"> = {
     const pace = hostPacer();
     const fetcher = ctx.fetchOffsite;
     const probe = async (url: string) => {
-      const browser = plain(
-        await probeUrl(ctx, fetcher, pace, url, BROWSER_UA),
-      );
+      const first = await probeLink(ctx, fetcher, pace, url, BROWSER_UA);
+      const browser = plain(first.probe);
       const bot = ok(browser)
         ? null
         : await fetchOnce(
@@ -88,6 +100,7 @@ export const outboundCollector: Collector<"outbound"> = {
         bot: bot
           ? { name: BOT, status: bot.status, finalUrl: bot.finalUrl }
           : null,
+        ...(first.failure ? { failure: first.failure } : {}),
       };
     };
     const firstAt = new Map<string, number>();
@@ -100,7 +113,11 @@ export const outboundCollector: Collector<"outbound"> = {
     const unanswered = links.filter((l) => !l.browser);
     await pool(unanswered, WORKERS, async (link) => {
       await sleep((firstAt.get(link.url) ?? 0) + LATE_RETRY_MS - Date.now());
-      Object.assign(link, await probe(link.url));
+      const before = link.failure;
+      const late = await probe(link.url);
+      Object.assign(link, late);
+      if (!late.browser) link.failure = bothProbes(before, late.failure);
+      else delete link.failure;
     });
     return { status: "ok", links };
   },

@@ -45,13 +45,16 @@ const noDomain = (url: string) => {
  * at all (DNS, connect or timeout, twice, ≥ 30 s apart) is not proof from one
  * machine (WO-B26-006): the probe cannot tell a name that does not exist
  * from a timeout, so every no-answer is "not confirmed dead", except a host
- * with no domain (B26 exit).
+ * with no domain (B26 exit) or one DNS says does not exist on both probes
+ * (ADR-044, WO-B30-005).
  */
 function deadReason(link: Link): string | null {
   if (!link.browser)
     return noDomain(link.url)
       ? "no answer; the host name has no domain, so it cannot resolve"
-      : null;
+      : link.failure === "nxdomain"
+        ? "no answer; DNS says the host name does not exist (checked twice, ≥ 30 s apart)"
+        : null;
   const s = link.browser.status;
   if (DEAD.has(s) || serverError(s)) return `browser gets ${s}`;
   return null;
@@ -147,9 +150,10 @@ export const outboundLinksCheck: HandbookCheck = {
       const why = infoReason(l);
       return why ? [`${l.url} — ${why}`] : [];
     });
+    // ADR-044: the failure kind is shown; runs before 1.13.0 have none.
     const unreached = outbound.links
-      .filter((l) => !l.browser && !noDomain(l.url))
-      .map((l) => l.url);
+      .filter((l) => !l.browser && !deadReason(l))
+      .map((l) => (l.failure ? `${l.url} (${l.failure})` : l.url));
     const infoNote = [
       `info, not findings (bot or platform blocks, other statuses): ${info.length ? info.slice(0, 20).join("; ") : "none"}`,
       ...(unreached.length
@@ -194,7 +198,7 @@ export const outboundLinksCheck: HandbookCheck = {
               `${l.url} — ${why} (on ${l.sourceUrls.slice(0, 3).join(", ")})`,
           )
           .join("\n")}\n${infoNote}`,
-        fix: "Fix or remove dead outbound links (the target answers 404 / 410 or a server error, or its host name has no domain).",
+        fix: "Fix or remove dead outbound links (the target answers 404 / 410 or a server error, or its host name has no domain or does not exist in DNS).",
         fixability: "FIXABLE",
         effort: "S",
         urls: [...new Set(dead.flatMap(({ l }) => l.sourceUrls))],

@@ -42,6 +42,8 @@
  * and `js.robotsBlocked` (P3-20 by effect, P2-07 denominator);
  * 1.12.0, B28: certificate facts (ADR-042) — K3 `POST /tls` request /
  * response (`tlsRequestSchema`, `tlsResponseSchema`); collector
- * `certificate` (SUPP-28).
+ * `certificate` (SUPP-28);
+ * 1.13.0, B30: dead-link failure kind (ADR-044) — `ProbeFailure`, optional
+ * `OutboundData.links[].failure` (P5-13 nxdomain = dead). No K3 change.
  */
-export const CONTRACTS_VERSION = "1.12.0";
+export const CONTRACTS_VERSION = "1.13.0";

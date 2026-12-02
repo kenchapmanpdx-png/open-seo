@@ -144,4 +144,48 @@ describe("botfetch.outbound-links", () => {
     expect(statusOf(result, "P5-13")).toBe("PASS");
     expect(JSON.stringify(result)).toContain(`browser gets ${browser.status}`);
   });
+
+  // WO-B30-005: why a link got no answer decides whether it is dead.
+  const unanswered = (failure: "nxdomain" | "timeout" | undefined) =>
+    outboundLinksCheck.run(
+      context({
+        pages: { status: "ok", snapshots: [page("noopener")] },
+        outbound: {
+          status: "ok",
+          links: [
+            {
+              url: "https://gone.example/",
+              sourceUrls: ["https://example.com/"],
+              browser: null,
+              bot: null,
+              ...(failure ? { failure } : {}),
+            },
+          ],
+        },
+      }),
+    );
+
+  it("opens P5-13 when DNS says the host name does not exist", async () => {
+    const result = await unanswered("nxdomain");
+    expect(statusOf(result, "P5-13")).toBe("OPEN");
+    expect(result.findings[0]?.detail).toContain(
+      "https://gone.example/ — no answer; DNS says the host name does not exist",
+    );
+  });
+
+  it("keeps a timeout as not confirmed dead, with the kind shown", async () => {
+    const result = await unanswered("timeout");
+    expect(statusOf(result, "P5-13")).toBe("PASS");
+    expect(JSON.stringify(result)).toContain(
+      "(not confirmed dead): https://gone.example/ (timeout)",
+    );
+  });
+
+  it("reads a stored link without a failure kind as before", async () => {
+    const result = await unanswered(undefined);
+    expect(statusOf(result, "P5-13")).toBe("PASS");
+    expect(JSON.stringify(result)).toContain(
+      "(not confirmed dead): https://gone.example/",
+    );
+  });
 });
