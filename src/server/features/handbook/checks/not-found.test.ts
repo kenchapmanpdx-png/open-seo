@@ -159,4 +159,67 @@ describe("crawl.not-found", () => {
     );
     expect(statusOf(result, "P3-11")).toBe("OPEN");
   });
+
+  // WO-B30-003: one unknown path per section, besides the root probe.
+  const sectionRun = (
+    sectionStatus: number,
+    sectionPages: { robotsMeta?: string }[],
+  ) => {
+    const probe = (url: string, status: number) => ({
+      kind: "unknown-path" as const,
+      url,
+      finalUrl: url,
+      status,
+      redirectChain: [],
+      title: status === 200 ? null : "Page not found",
+      words: status === 200 ? 0 : 12,
+    });
+    return notFoundCheck.run(
+      context({
+        variants: {
+          status: "ok",
+          probes: [
+            probe(URL_, 404),
+            probe(
+              `${ORIGIN}/funnels/handbook-probe-x-not-found`,
+              sectionStatus,
+            ),
+          ],
+        },
+        pages: {
+          status: "ok",
+          snapshots: [
+            snapshot("/"),
+            ...sectionPages.map((o, i) => snapshot(`/funnels/p${i}/`, o)),
+          ],
+        },
+      }),
+    );
+  };
+
+  it("opens P3-10 at S1 for a section whose unknown path answers 200", async () => {
+    const result = await sectionRun(200, [{}, {}]);
+    expect(statusOf(result, "P3-10")).toBe("OPEN");
+    expect(result.findings[0]?.severity).toBe("S1");
+    expect(result.findings[0]?.detail).toContain(
+      `/funnels/ — ${ORIGIN}/funnels/handbook-probe-x-not-found — answers 200`,
+    );
+  });
+
+  it("opens P3-10 at S3 when every page of the section is noindex", async () => {
+    const noindex = { robotsMeta: "noindex, follow" };
+    const result = await sectionRun(200, [noindex, noindex]);
+    expect(statusOf(result, "P3-10")).toBe("OPEN");
+    expect(result.findings.map((f) => f.severity)).toEqual(["S3"]);
+  });
+
+  it("passes P3-10 when the section probe answers 404, and keeps P3-11 on the root probe only", async () => {
+    const result = await sectionRun(404, [{}, {}]);
+    expect(statusOf(result, "P3-10")).toBe("PASS");
+    expect(statusOf(result, "P3-11")).toBe("PASS");
+    // One title: the section probe's 404 body is not compared (P3-11).
+    expect(JSON.stringify(result)).toContain(
+      '404 body has its own title (\\"Page not found\\")"',
+    );
+  });
 });

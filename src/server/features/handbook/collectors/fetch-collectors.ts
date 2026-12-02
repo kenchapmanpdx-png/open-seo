@@ -13,6 +13,7 @@ import {
 } from "@/server/features/handbook/engine/escalations";
 import {
   BOT_USER_AGENTS,
+  type CollectedData,
   type Collector,
   type CollectorContext,
   type LlmsData,
@@ -20,8 +21,10 @@ import {
   type RobotsHost,
   type SafeFetchResult,
   type SitemapData,
+  type UrlVariantKind,
   type VariantsData,
 } from "@/server/features/handbook/contracts/collectors";
+import { sectionOf } from "@/server/features/handbook/engine/url-section";
 
 /** Bot tokens whose robots.txt group is evaluated (handbook §18). */
 export const ROBOTS_BOT_TOKENS = [
@@ -353,6 +356,24 @@ export const llmsCollector: Collector<"llms"> = {
   },
 };
 
+/** Soft-404 section probes per run (WO-B30-003): ≤ 10 extra requests. */
+const MAX_SECTION_PROBES = 10;
+
+/** Sections holding ≥ 2 crawled pages, largest first, at most 10. */
+function sectionsToProbe(collected: Partial<CollectedData>): string[] {
+  if (collected.pages?.status !== "ok") return [];
+  const counts = new Map<string, number>();
+  for (const s of collected.pages.snapshots) {
+    const section = s.status === 200 ? sectionOf(s.url) : null;
+    if (section) counts.set(section, (counts.get(section) ?? 0) + 1);
+  }
+  return [...counts]
+    .filter(([, n]) => n >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, MAX_SECTION_PROBES)
+    .map(([section]) => section);
+}
+
 export const variantsCollector: Collector<"variants"> = {
   key: "variants",
   dependsOn: ["pages"],
@@ -365,16 +386,19 @@ export const variantsCollector: Collector<"variants"> = {
             (s) => s.status === 200 && new URL(s.finalUrl).pathname.length > 1,
           )
         : undefined;
+    const unknown = `handbook-probe-${Date.now().toString(36)}-not-found`;
     const probes: [VariantsData["probes"][number]["kind"], string][] = [
       ["http-apex", `http://${apex}/`],
       ["http-www", `http://${www}/`],
       ["https-apex", `https://${apex}/`],
       ["https-www", `https://${www}/`],
       ["index-html", `${origin.origin}/index.html`],
-      [
+      ["unknown-path", `${origin.origin}/${unknown}`],
+      // WO-B30-003: one unknown path under each section (P3-10).
+      ...sectionsToProbe(collected).map((section): [UrlVariantKind, string] => [
         "unknown-path",
-        `${origin.origin}/handbook-probe-${Date.now().toString(36)}-not-found`,
-      ],
+        `${origin.origin}/${section}/${unknown}`,
+      ]),
       ["paginated-home", `${origin.origin}/page/2/`],
     ];
     if (inner) {

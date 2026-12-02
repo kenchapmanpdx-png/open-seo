@@ -1,11 +1,18 @@
 import type { HandbookCheck } from "@/server/features/handbook/contracts/check";
 import type { VariantsData } from "@/server/features/handbook/contracts/collectors";
+import {
+  probeSectionOf,
+  sectionOf,
+} from "@/server/features/handbook/engine/url-section";
 import { createResult, pathOf } from "./support";
 
 /**
  * CRAWL (handbook §10 Soft 404s): an unknown URL returns a real 404/410, not
  * a 200 or a redirect to the homepage (P3-10), and the 404 body is its own
  * template rather than a live page served with a 404 status (P3-11).
+ * WO-B30-003: one more unknown path under each section of ≥ 2 crawled pages
+ * (≤ 10); a soft answer there is S1, or S3 when every crawled page of the
+ * section is noindex. P3-11 reads the root probe only.
  */
 const ITEMS = ["P3-10", "P3-11"];
 
@@ -33,37 +40,81 @@ export const notFoundCheck: HandbookCheck = {
     const out = createResult(ITEMS);
     const { variants, pages } = ctx.collected;
     if (variants.status !== "ok" || pages.status !== "ok") return out.build();
-    const probes = variants.probes.filter((p) => p.kind === "unknown-path");
+    const all = variants.probes.filter((p) => p.kind === "unknown-path");
+    const probes = all.filter((p) => !probeSectionOf(p.url));
     if (probes.length === 0) {
       for (const id of ITEMS) out.na(id, "unknown-path probe not fetched");
       return out.build();
     }
     const ref = (p: Probe) => out.evidence("status", p.url, describe(p));
+    const answer = (p: Probe) =>
+      p.redirectChain.length > 0
+        ? `${p.url} — redirects to ${p.finalUrl} (${p.status})`
+        : `${p.url} — answers ${p.status}`;
 
-    const soft = probes.filter((p) => p.status !== 404 && p.status !== 410);
-    if (soft.length > 0) {
+    // A section whose every crawled page is noindex: S3 (apexhm /funnels/).
+    const noindexOnly = (section: string) => {
+      const inSection = pages.snapshots.filter(
+        (s) => s.status === 200 && sectionOf(s.url) === section,
+      );
+      return (
+        inSection.length > 0 &&
+        inSection.every((s) =>
+          /noindex|\bnone\b/i.test(
+            `${s.head.robotsMeta ?? ""} ${s.xRobotsTag ?? ""}`,
+          ),
+        )
+      );
+    };
+    const soft = all
+      .filter((p) => p.status !== 404 && p.status !== 410)
+      .map((p) => {
+        const section = probeSectionOf(p.url);
+        return {
+          p,
+          section,
+          line: section ? `/${section}/ — ${answer(p)}` : answer(p),
+          minor: section !== null && noindexOnly(section),
+        };
+      });
+    const fix =
+      "Return HTTP 404 (or 410) for unknown paths, including the SPA catch-all route; do not redirect them to the homepage.";
+    for (const minor of [false, true]) {
+      const group = soft.filter((x) => x.minor === minor);
+      if (group.length === 0) continue;
       out.finding({
         itemIds: ["P3-10"],
-        severity: "S1",
-        title: "Unknown URLs do not return 404 (soft 404)",
-        detail: soft
-          .map((p) =>
-            p.redirectChain.length > 0
-              ? `${p.url} — redirects to ${p.finalUrl} (${p.status})`
-              : `${p.url} — answers ${p.status}`,
-          )
-          .join("\n"),
-        fix: "Return HTTP 404 (or 410) for unknown paths, including the SPA catch-all route; do not redirect them to the homepage.",
+        severity: minor ? "S3" : "S1",
+        ...(minor
+          ? {
+              severityReason:
+                "every crawled page of the section is noindex (WO-B30-003)",
+            }
+          : {}),
+        title: minor
+          ? "Unknown URLs in a noindex section do not return 404"
+          : "Unknown URLs do not return 404 (soft 404)",
+        detail: group.map((x) => x.line).join("\n"),
+        fix,
         fixability: "FIXABLE",
         effort: "S",
-        urls: soft.map((p) => p.url),
-        evidenceRefs: soft.map(ref),
+        urls: group.map((x) => x.p.url),
+        evidenceRefs: group.map((x) => ref(x.p)),
       });
-    } else {
+    }
+    if (soft.length === 0) {
+      const sections = all.length - probes.length;
       out.pass(
         "P3-10",
-        `${probes.length} unknown path(s) → ${probes.map((p) => p.status).join(", ")}`,
-        probes.map(ref),
+        `${probes.length} unknown path(s) → ${probes.map((p) => p.status).join(", ")}${
+          sections
+            ? `; ${sections} section probe(s) → ${all
+                .filter((p) => probeSectionOf(p.url))
+                .map((p) => p.status)
+                .join(", ")}`
+            : ""
+        }`,
+        all.map(ref),
       );
     }
 

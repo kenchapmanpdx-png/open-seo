@@ -5,6 +5,7 @@ import {
   llmsCollector,
   robotsCollector,
   sitemapCollector,
+  variantsCollector,
 } from "./fetch-collectors";
 
 const ORIGIN = "https://example.com";
@@ -160,5 +161,51 @@ describe("robots collector", () => {
   it("is unavailable when the origin robots.txt never answers, even if the sibling does", async () => {
     const data = await collect(2);
     expect(data.status).toBe("unavailable");
+  });
+});
+
+// WO-B30-003: apexhm.com `/funnels/zz-not-real` answered 200 while the root
+// unknown path answered 404.
+describe("variants collector section probes", () => {
+  it("probes one unknown path under each section of ≥ 2 pages, 10 at most, largest first", async () => {
+    const sections = Array.from({ length: 12 }, (_, i) =>
+      Array.from({ length: i < 11 ? 2 + i : 1 }, (_, j) =>
+        snapshot(`/s${i}/p${j}`),
+      ),
+    ).flat();
+    const fetched: string[] = [];
+    const ctx: CollectorContext = {
+      runId: "r1",
+      origin: ORIGIN,
+      fetch: async (url) => {
+        fetched.push(url);
+        return {
+          url,
+          finalUrl: url,
+          status: 404,
+          headers: [],
+          body: "",
+          truncated: false,
+          redirectChain: [],
+          timingMs: 1,
+        };
+      },
+      fetchOffsite: () => Promise.reject(new Error("unused")),
+      storeBody: async (kind, url) => `${kind}:${url}`,
+      log: () => {},
+    };
+    const result = await variantsCollector.collect(ctx, {
+      pages: { status: "ok", snapshots: [snapshot("/about"), ...sections] },
+    });
+    if (result.status !== "ok") throw new Error("not ok");
+    const unknown = result.probes
+      .filter((p) => p.kind === "unknown-path")
+      .map((p) => new URL(p.url).pathname.split("/").slice(0, -1).join("/"));
+    // Root probe first, then s10 (12 pages) down to s1 (3 pages); s0 has 2
+    // pages but is the 11th section; s11 has one page.
+    expect(unknown).toEqual([
+      "",
+      ...Array.from({ length: 10 }, (_, i) => `/s${10 - i}`),
+    ]);
   });
 });
