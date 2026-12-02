@@ -1,0 +1,33 @@
+
+ RUN  v5.0.4 /home/kenny/open-seo
+
+ ❯ src/server/features/handbook/checks/outbound-links.test.ts (16 tests | 2 failed) 8ms
+   ❯ botfetch.outbound-links (16)
+     × keeps P5-13 passing on a 999 (LinkedIn bot block) (info only) 3ms
+     × keeps P5-13 passing on a 600 (outside 100–599) (info only) 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/server/features/handbook/checks/outbound-links.test.ts > botfetch.outbound-links > keeps P5-13 passing on a 999 (LinkedIn bot block) (info only)
+ FAIL  src/server/features/handbook/checks/outbound-links.test.ts > botfetch.outbound-links > keeps P5-13 passing on a 600 (outside 100–599) (info only)
+AssertionError: expected 'OPEN' to be 'PASS' // Object.is equality
+
+Expected: "PASS"
+Received: "OPEN"
+
+ ❯ src/server/features/handbook/checks/outbound-links.test.ts:138:39
+    136|   ])("keeps P5-13 passing on a %s (info only)", async (_, browser) => {
+    137|     const result = await outbound(browser);
+    138|     expect(statusOf(result, "P5-13")).toBe("PASS");
+       |                                       ^
+    139|     expect(JSON.stringify(result)).toContain(
+    140|       `browser gets ${browser.status}`,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 14 passed (16)
+   Start at  18:32:57
+   Duration  176ms (import 59%, transform 31%, tests 8%, worker 2%)
+

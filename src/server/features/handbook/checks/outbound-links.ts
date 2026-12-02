@@ -26,8 +26,13 @@ const moved = (link: Link) =>
     (link.browser.status === 200 &&
       normalizeUrl(link.browser.finalUrl) !== normalizeUrl(link.url)));
 
-/** A server error that survived the probe's retry; 503 is usually a bot wall. */
-const serverError = (status: number) => status >= 500 && !BLOCKED.has(status);
+/**
+ * A server error that survived the probe's retry; 503 is usually a bot wall.
+ * Only real 5xx: 999 (LinkedIn) and other statuses past 599 are bot or
+ * platform blocks, info only (WO-B30-002).
+ */
+const serverError = (status: number) =>
+  status >= 500 && status <= 599 && !BLOCKED.has(status);
 
 /** A host with no dot (and not IPv6) is not a public domain name: provably unresolvable. */
 const noDomain = (url: string) => {

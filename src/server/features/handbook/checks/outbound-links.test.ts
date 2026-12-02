@@ -130,7 +130,18 @@ describe("botfetch.outbound-links", () => {
       "503 (often a bot wall)",
       { status: 503, finalUrl: "https://example.org/" },
     ],
+    // WO-B30-002: LinkedIn answers 999 to automated requests (apexhm.com).
+    [
+      "999 (LinkedIn bot block)",
+      { status: 999, finalUrl: "https://example.org/" },
+    ],
+    [
+      "600 (outside 100–599)",
+      { status: 600, finalUrl: "https://example.org/" },
+    ],
   ])("keeps P5-13 passing on a %s (info only)", async (_, browser) => {
-    expect(statusOf(await outbound(browser), "P5-13")).toBe("PASS");
+    const result = await outbound(browser);
+    expect(statusOf(result, "P5-13")).toBe("PASS");
+    expect(JSON.stringify(result)).toContain(`browser gets ${browser.status}`);
   });
 });
