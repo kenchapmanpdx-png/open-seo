@@ -105,6 +105,51 @@ describe("perf.image-weight", () => {
     },
   );
 
+  // B30 exit (apexhm.com): a 186 KB hero on 27 pages filled the 10-line list,
+  // so the 137 KB form image on one page was never named.
+  it("names each oversized image once, however many pages repeat a bigger one", async () => {
+    const pageOf = (path: string, images: [string, number][]) => ({
+      url: `https://example.com/${path}`,
+      js: {
+        finalUrl: `https://example.com/${path}`,
+        status: 200,
+        renderedKey: path,
+        words: 100,
+        requests: images.map(([name, transferBytes]) => ({
+          url: `https://example.com/img/${name}`,
+          resourceType: "image",
+          status: 200,
+          transferBytes,
+        })),
+        opacityZeroWords: 0,
+        firstScreenActions: [],
+      },
+      noJs: { status: 200, nojsKey: "n", words: 100 },
+      firstScreenKey: null,
+      consoleErrors: [],
+    });
+    const result = await imageWeightCheck.run(
+      context({
+        render: {
+          status: "ok",
+          pages: [
+            ...Array.from({ length: 12 }, (_, i) =>
+              pageOf(`p${i}/`, [["hero.jpg", 186_000]]),
+            ),
+            pageOf("apply/", [
+              ["hero.jpg", 186_000],
+              ["form.png", 137_000],
+            ]),
+          ],
+        },
+      }),
+    );
+    const detail = result.findings[0].detail;
+    expect(detail).toContain("https://example.com/img/form.png — 137 KB");
+    expect(detail.match(/img\/hero\.jpg/g)).toHaveLength(1);
+    expect(detail).toContain("on 13 pages");
+  });
+
   it("does not judge a third-party image by size", async () => {
     expect(statusOf(await run([600_000], "ads.example.net"), "P2-05")).toBe(
       "PASS",

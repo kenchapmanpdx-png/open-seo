@@ -134,7 +134,23 @@ export const imageWeightCheck: HandbookCheck = {
       );
       return out.build();
     }
-    const top = sort(oversized, (a, b) => b.bytes - a.bytes).slice(0, MAX_LIST);
+    // One line per image, largest first (B30 exit: a hero repeated on every
+    // page must not push a smaller oversized image out of the list).
+    const byImage = new Map<string, Image & { pages: string[] }>();
+    for (const i of oversized) {
+      const seen = byImage.get(i.url);
+      if (seen) seen.pages.push(i.page);
+      else byImage.set(i.url, { ...i, pages: [i.page] });
+    }
+    const top = sort([...byImage.values()], (a, b) => b.bytes - a.bytes)
+      .slice(0, MAX_LIST)
+      .map((i) => ({
+        ...i,
+        where:
+          i.pages.length === 1
+            ? i.page
+            : `${i.pages.length} pages, e.g. ${i.pages.slice(0, 3).join(", ")}`,
+      }));
     const pageLines = heavyPages.map(
       (p) => `${p.page} — ${kb(p.bytes)} of images over ${p.count} requests`,
     );
@@ -143,7 +159,7 @@ export const imageWeightCheck: HandbookCheck = {
       severity: "S3",
       title: "Oversized images",
       detail: [
-        ...top.map((i) => `${i.url} — ${kb(i.bytes)} (${i.why}) on ${i.page}`),
+        ...top.map((i) => `${i.url} — ${kb(i.bytes)} (${i.why}) on ${i.where}`),
         ...pageLines,
       ].join("\n"),
       fix: "Export photos at about 2× their largest display width, serve WebP/AVIF through srcset with width/height attributes, and lazy-load images below the first screen.",
