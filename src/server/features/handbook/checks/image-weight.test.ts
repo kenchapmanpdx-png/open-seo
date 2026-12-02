@@ -5,6 +5,28 @@ import { imageWeightCheck } from "./image-weight";
 
 const url = "https://example.com/";
 
+/** A rendered page with named images (B30 exit P2-05 list). */
+const pageOf = (path: string, images: [string, number][]) => ({
+  url: `https://example.com/${path}`,
+  js: {
+    finalUrl: `https://example.com/${path}`,
+    status: 200,
+    renderedKey: path,
+    words: 100,
+    requests: images.map(([name, transferBytes]) => ({
+      url: `https://example.com/img/${name}`,
+      resourceType: "image",
+      status: 200,
+      transferBytes,
+    })),
+    opacityZeroWords: 0,
+    firstScreenActions: [],
+  },
+  noJs: { status: 200, nojsKey: "n", words: 100 },
+  firstScreenKey: null,
+  consoleErrors: [],
+});
+
 const run = (images: Array<number | null>, host = "example.com") =>
   imageWeightCheck.run(
     context({
@@ -108,26 +130,6 @@ describe("perf.image-weight", () => {
   // B30 exit (apexhm.com): a 186 KB hero on 27 pages filled the 10-line list,
   // so the 137 KB form image on one page was never named.
   it("names each oversized image once, however many pages repeat a bigger one", async () => {
-    const pageOf = (path: string, images: [string, number][]) => ({
-      url: `https://example.com/${path}`,
-      js: {
-        finalUrl: `https://example.com/${path}`,
-        status: 200,
-        renderedKey: path,
-        words: 100,
-        requests: images.map(([name, transferBytes]) => ({
-          url: `https://example.com/img/${name}`,
-          resourceType: "image",
-          status: 200,
-          transferBytes,
-        })),
-        opacityZeroWords: 0,
-        firstScreenActions: [],
-      },
-      noJs: { status: 200, nojsKey: "n", words: 100 },
-      firstScreenKey: null,
-      consoleErrors: [],
-    });
     const result = await imageWeightCheck.run(
       context({
         render: {
