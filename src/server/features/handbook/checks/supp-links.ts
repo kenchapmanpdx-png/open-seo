@@ -145,13 +145,23 @@ export const suppLinksCheck: HandbookCheck = {
  * page — S2 when every internal link to it is nofollow, S3 when only some
  * are; an indexable page whose robots meta / X-Robots-Tag says nofollow, S3.
  * Account, cart and search routes are exempt (nofollow is fine there;
- * internal search is P3-23's). One finding per cause, targets listed.
+ * internal search is P3-23's), and so are targets whose canonical is another
+ * URL (WO-B30-007). One finding per cause, targets listed.
  */
 const EXEMPT_ROUTE =
   /\/(login|log-in|signin|sign-in|signup|sign-up|register|account|my-account|cart|checkout|basket|search|wp-login\.php|wp-admin)(\/|\.|\?|$)|[?&](q|s|query)=/i;
 
 const pageRobots = (s: PageSnapshot) =>
   `${s.head.robotsMeta ?? ""} ${s.xRobotsTag ?? ""}`;
+const isOwnCanonical = (s: PageSnapshot) => {
+  const canonical = s.head.canonical;
+  return (
+    !canonical ||
+    [s.url, s.finalUrl].some(
+      (own) => normalizeUrl(own) === normalizeUrl(canonical),
+    )
+  );
+};
 const hasNofollow = (rel: string | null) =>
   (rel ?? "").toLowerCase().split(/\s+/).includes("nofollow");
 
@@ -189,6 +199,9 @@ export const suppNofollowCheck: HandbookCheck = {
         !!u &&
         !!snap &&
         snap.status === 200 &&
+        // WO-B30-007: a variant whose canonical is another page (e.g.
+        // `?_pos=` search tracking) is not the page a nofollow link hides.
+        isOwnCanonical(snap) &&
         !/noindex|none/i.test(pageRobots(snap)) &&
         !EXEMPT_ROUTE.test(`${u.pathname}${u.search}`) &&
         allowed(u)

@@ -198,6 +198,16 @@ describe("crawl.supp-nofollow (SUPP-27)", () => {
     expect(result.findings).toEqual([]);
   });
 
+  // WO-B30-007 (antiquecandleco.com): a nofollow link to a search-tracking
+  // variant whose canonical is the clean product page does not hide that page.
+  it("skips a target whose canonical is another URL", async () => {
+    const result = await nofollow([
+      linking("/", [["/products/box?_pos=1", "nofollow"]]),
+      snapshot("/products/box?_pos=1", { canonical: "/products/box" }),
+    ]);
+    expect(result.findings).toEqual([]);
+  });
+
   it("opens S3 for an indexable page whose robots meta says nofollow", async () => {
     const result = await nofollow([
       linking("/", [["/team", null]], "index, nofollow"),
