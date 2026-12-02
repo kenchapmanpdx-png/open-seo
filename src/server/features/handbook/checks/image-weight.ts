@@ -2,25 +2,28 @@ import { sort } from "remeda";
 import type { HandbookCheck } from "@/server/features/handbook/contracts/check";
 import type { PageSnapshot } from "@/server/features/handbook/contracts/collectors";
 import { imageUrl } from "@/server/features/handbook/engine/page-images";
-import { createResult, normalizeUrl } from "./support";
+import { createResult, normalizeUrl, originUrl, parseUrl } from "./support";
 
 /**
  * Image weight from render requests (P2-05, FULL-READ §3.7). Each image the
- * rendered page loads is sized by its transfer bytes (else the engine's media
- * size probe). Oversized: > 500 KB, or > 2× the byte budget of its markup
- * `width`×`height` at 2× density (≈ 0.5 byte per pixel) when both are known
- * and it is over 100 KB. Pages whose images add up to > 3 MB are named too.
- * K3 has no rendered display size per request, so images without size
- * attributes are judged by bytes alone. Total page weight (all resource types,
- * > 5 MB) stays in `perf.page-weight`.
+ * rendered page loads (after scrolling, so lazy images below the first screen
+ * count) is sized by its transfer bytes (else the engine's media size probe).
+ * Oversized (WO-B30-006): the site's own image over 100 KB — served from the
+ * site's host, one of its subdomains, or the platform CDN that holds the
+ * site's uploads. Third-party images are not judged by size. The markup
+ * `width`×`height` budget (2× density, ≈ 0.5 byte per pixel) is named when the
+ * image is over twice it. Pages whose images add up to > 3 MB are named too.
+ * Total page weight (all resource types, > 5 MB) stays in `perf.page-weight`.
  */
 const ITEMS = ["P2-05"];
 
-const IMAGE_BYTES = 500_000;
+/** Own image line (WO-B30-006; Screaming Frog "Images: Over 100 kB"). */
+const OWN_IMAGE_BYTES = 100_000;
 const PAGE_IMAGE_BYTES = 3_000_000;
-/** Below this an image is never called oversized by the attribute budget. */
-const BUDGET_FLOOR = 100_000;
 const MAX_LIST = 10;
+/** Platform CDNs that serve a site's own uploads (Shopify, Squarespace, Wix, Jetpack, Webflow). */
+const PLATFORM_IMAGE_CDN =
+  /^(cdn\.shopify\.com|images\.squarespace-cdn\.com|static\.wixstatic\.com|i[0-3]\.wp\.com|[\w-]+\.website-files\.com)$/i;
 
 const kb = (bytes: number) => `${Math.round(bytes / 1000)} KB`;
 
@@ -51,6 +54,15 @@ export const imageWeightCheck: HandbookCheck = {
         s,
       ]),
     );
+    const site = originUrl(ctx.origin).hostname.replace(/^www\./, "");
+    const own = (url: string) => {
+      const host = parseUrl(url)?.hostname ?? "";
+      return (
+        host === site ||
+        host.endsWith(`.${site}`) ||
+        PLATFORM_IMAGE_CDN.test(host)
+      );
+    };
     const mediaBytes = new Map(
       (render.mediaSizes ?? []).map((m) => [m.url, m.bytes]),
     );
@@ -79,23 +91,18 @@ export const imageWeightCheck: HandbookCheck = {
         if (bytes === null) continue;
         total += bytes;
         count += 1;
+        if (bytes <= OWN_IMAGE_BYTES || !own(q.url)) continue;
         const limit = budget(snap, q.url);
-        if (bytes > IMAGE_BYTES)
-          oversized.push({
-            page: page.url,
-            key: page.js.renderedKey,
-            url: q.url,
-            bytes,
-            why: "> 500 KB",
-          });
-        else if (limit !== null && bytes > BUDGET_FLOOR && bytes > 2 * limit)
-          oversized.push({
-            page: page.url,
-            key: page.js.renderedKey,
-            url: q.url,
-            bytes,
-            why: `> 2× its ${kb(limit)} width×height budget`,
-          });
+        oversized.push({
+          page: page.url,
+          key: page.js.renderedKey,
+          url: q.url,
+          bytes,
+          why:
+            limit !== null && bytes > 2 * limit
+              ? `> 100 KB; > 2× its ${kb(limit)} width×height budget`
+              : "> 100 KB",
+        });
       }
       if (total > PAGE_IMAGE_BYTES)
         heavyPages.push({
@@ -113,14 +120,14 @@ export const imageWeightCheck: HandbookCheck = {
     if (oversized.length === 0 && heavyPages.length === 0) {
       out.pass(
         "P2-05",
-        `${render.pages.length} rendered page(s): no image over 500 KB or its size-attribute budget, no page with > 3 MB of images`,
+        `${render.pages.length} rendered page(s): no own image over 100 KB, no page with > 3 MB of images`,
         render.pages
           .slice(0, 5)
           .map((page) =>
             out.evidence(
               "renderedDom",
               page.url,
-              "no image over 500 KB or its size-attribute budget; under 3 MB of images",
+              "no own image over 100 KB; under 3 MB of images",
               page.js.renderedKey,
             ),
           ),

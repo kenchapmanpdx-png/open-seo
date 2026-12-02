@@ -479,9 +479,7 @@ const FROG_MAP: Record<string, Mapping> = {
   "Images: Missing Size Attributes": ids("P7-02"),
   "Images: Missing Alt Text": ids("P8-04"),
   "Images: Missing Image Title": skip("no ranking effect"),
-  "Images: Over 100 kB": skip(
-    "the app's image-weight rule (P2-05) opens above 500 KB, or above 100 KB and 2× the markup's byte budget",
-  ),
+  "Images: Over 100 kB": ids("P2-05"), // WO-B30-006: own images over 100 KB
   "Response Codes: Internal Redirection (3xx)": ids("P3-08", "P3-01"),
   "Response Codes: Internal No Response": ids("SUPP-20", "P3-08"),
   "Content: Low Content Pages": skip(
