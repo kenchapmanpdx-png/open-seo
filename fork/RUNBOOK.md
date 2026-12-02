@@ -81,7 +81,7 @@ Saving into the app's own Reports (private) is the run page's "Save client repor
 ## Upgrade (ADR-011)
 
 1. `systemctl --user stop openseo-app.service`
-2. `git fetch upstream && git rebase upstream/main` on `ken/main` (conflicts: upstream wins outside fork paths, FORK.md)
+2. `git fetch upstream --tags && git rebase "$TAG"` on `ken/main`, `$TAG` = newest upstream release tag public ≥ 14 days (`fork/MAINTENANCE.md` M1 step 2; conflicts: upstream wins outside fork paths, FORK.md)
 3. `pnpm install`
 4. `bash fork/scripts/backup.sh`
 5. `bash fork/scripts/run-local.sh migrate` (upstream + handbook migrations → `supabase-harden.sql` → `supabase-check.ts`)
@@ -105,9 +105,10 @@ One shell, so the new value never leaves it:
 
 A run started by a new shell does not know the running sidecar's token: rotate as above before CLI runs with `--sidecar`.
 
-## LLM checks: OpenRouter credits and budget
+## LLM checks: key, model and budget
 
 - Key `OPENROUTER_API_KEY`; model `HANDBOOK_LLM_MODEL` (default in `src/server/features/handbook/llm/model.ts`); per-run cap `HANDBOOK_LLM_BUDGET_USD`.
+- This install calls Anthropic directly (judge support since 2026-11-15, commit `2d652ae4`; older notes cite `44f52d2c`, its id before the 2026-11-21 rebase): `OPENROUTER_BASE_URL=https://api.anthropic.com/v1/`, the key in `OPENROUTER_API_KEY` is an Anthropic key, model ids are Anthropic ids: `HANDBOOK_LLM_MODEL=claude-sonnet-5-5` must stay in `.env.local` (the code default `anthropic/claude-sonnet-5.5` is an OpenRouter id that Anthropic rejects, which would leave every AI-judged item BLOCKED); map stage `HANDBOOK_LLM_EXTRACT_MODEL` defaults to `claude-haiku-5-5`. OpenRouter credit is not used.
 - No key, budget reached, or credits exhausted → LLM items are `BLOCKED` with a note; deterministic checks and the grade are unaffected (LLM findings never cap the grade).
 - Cost per run: `handbook_llm_call` rows (tokens + USD); eval: `pnpm exec tsx fork/scripts/llm-eval.ts run`.
 

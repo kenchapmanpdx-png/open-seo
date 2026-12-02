@@ -6,14 +6,14 @@ Six loops keep the fork current (BLUEPRINT §9). Each loop is a runnable checkli
 
 Rules from `fork/FORK.md` still apply: never ask Ken, record decisions, never open `.env*`, log upstream edits in `fork/UPSTREAM-EDITS.md`. In SINGLE mode every loop runs on Opus 5.5. In SPLIT mode use the Model column; a loop that needs both models switches once, at the marked step.
 
-| Loop                | Trigger                                        | Model                    | Output                                                        |
-| ------------------- | ---------------------------------------------- | ------------------------ | ------------------------------------------------------------- |
-| M1 Upstream rebase  | monthly (releases public ≥ 14 d; security now) | LIGHT                    | `ken/main` on top of `upstream/main`, checks green            |
-| M2 Handbook update  | new handbook version                           | HEAVY → LIGHT (1 switch) | registry, checks, fixtures on the new version                 |
-| M3 New golden audit | each manual field audit                        | HEAVY                    | `fork/fixtures/expected/<site>.expected.yaml`, triage         |
-| M4 Guide refresh    | by 2027-05-20 or a new writing-guide version   | HEAVY                    | excerpts, copy-quality thresholds, copy-rules pack re-checked |
-| M5 Ops review       | weekly                                         | LIGHT                    | ops status, watchdog and self-test reviewed; findings queued  |
-| M6 External export  | each new external audit export (Semrush …)     | HEAVY                    | importer misses both ways → backlog rows                      |
+| Loop                | Trigger                                        | Model                    | Output                                                           |
+| ------------------- | ---------------------------------------------- | ------------------------ | ---------------------------------------------------------------- |
+| M1 Upstream rebase  | monthly (releases public ≥ 14 d; security now) | LIGHT                    | `ken/main` on the newest release tag public ≥ 14 d, checks green |
+| M2 Handbook update  | new handbook version                           | HEAVY → LIGHT (1 switch) | registry, checks, fixtures on the new version                    |
+| M3 New golden audit | each manual field audit                        | HEAVY                    | `fork/fixtures/expected/<site>.expected.yaml`, triage            |
+| M4 Guide refresh    | by 2027-05-20 or a new writing-guide version   | HEAVY                    | excerpts, copy-quality thresholds, copy-rules pack re-checked    |
+| M5 Ops review       | weekly                                         | LIGHT                    | ops status, watchdog and self-test reviewed; findings queued     |
+| M6 External export  | each new external audit export (Semrush …)     | HEAVY                    | importer misses both ways → backlog rows                         |
 
 Log every loop run as one row in the table at the end of this file.
 
@@ -22,16 +22,16 @@ Log every loop run as one row in the table at the end of this file.
 Policy (Ken 2026-11-27, WO-B26-000): run monthly; take only upstream releases that have been public for at least 14 days (rebase onto that release tag, not `upstream/main` head); apply upstream security fixes immediately. Next due 2026-12-26.
 
 1. `git status` is clean and on `ken/main`. Not clean → commit or stash the fork's own work first; never discard it.
-2. `git fetch upstream` then `git rev-list --count HEAD..upstream/main`. `0` → log "no upstream commits" and stop.
-3. Preview conflicts without touching the tree: `git merge-tree --write-tree --name-only upstream/main HEAD`. Exit 0 = clean. Otherwise it lists the conflicting files.
-4. `git rebase upstream/main`. On conflict:
+2. `git fetch upstream --tags`. Target = the newest upstream release tag whose release commit is at least 14 days old (policy above; fixed 2026-12-02, the steps used to say `upstream/main`): `TAG=$(for t in $(git tag -l 'v*' --sort=-v:refname); do [ $(( $(date +%s) - $(git log -1 --format=%ct "$t") )) -ge 1209600 ] && { echo "$t"; break; }; done)`. Then `git rev-list --count HEAD.."$TAG"`. `0` → log "no eligible upstream release" and stop. Security exception: an upstream commit newer than `$TAG` whose title or PR names a security fix (advisory id or "security") is cherry-picked after the rebase and named in the log row.
+3. Preview conflicts without touching the tree: `git merge-tree --write-tree --name-only "$TAG" HEAD`. Exit 0 = clean. Otherwise it lists the conflicting files.
+4. `git rebase "$TAG"`. On conflict:
    - File outside fork paths (not `fork/`, not a fork feature folder) and not in `fork/UPSTREAM-EDITS.md` → take upstream's side with `git checkout --ours <file>` (during a rebase `--ours` is upstream and `--theirs` is the fork commit being replayed), `git add`, `git rebase --continue`.
    - File listed in `fork/UPSTREAM-EDITS.md` (registration hooks, `wrangler*.jsonc`, `.prettierignore`, `.claude/CLAUDE.md`, routes) → re-apply the fork's one-line edit on top of upstream's version. A hook whose surrounding upstream code changed shape → **ESCALATE**: `git rebase --abort`, add a row to `fork/queue.md` (`ESCALATE`, file, upstream commit), stop. The next HEAVY run resolves it.
    - `src/routeTree.gen.ts` → take upstream's, then regenerate (see "Route tree" below).
    - Drizzle migrations / `meta/_journal.json` (upstream added a migration with a number the fork uses) → `node fork/scripts/migration-renumber.mjs "$(git rev-parse REBASE_HEAD)"`, resolve any other file, `git rebase --continue`; the stop repeats once per fork migration. Done 2026-11-19 for upstream #1336 (see "Migration collisions" below).
-5. Session-end checks: `pnpm types:check`, `pnpm lint`, `pnpm test`, `pnpm format:check`. Compare with `fork/BASELINE.md`. A failure caused by upstream alone (it also fails on a clean `upstream/main` checkout) → refresh `fork/BASELINE.md` with the new count and the upstream commit. A failure in fork code → fix it if the fix is local to fork files; otherwise ESCALATE.
-6. Fork regression: `pnpm exec tsx fork/scripts/badgeo-run.ts` (exit 0) and `pnpm exec tsx fork/scripts/handbook-sync.ts` (0 diffs).
-7. `git diff upstream/main --stat -- . ':!fork' ':!src/server/features/handbook' ':!src/client/features/handbook'` lists only files in `fork/UPSTREAM-EDITS.md` or fork feature folders.
+5. Session-end checks: `pnpm types:check`, `pnpm lint`, `pnpm test`, `pnpm format:check`. Compare with `fork/BASELINE.md`. A failure caused by upstream alone (it also fails on a clean `$TAG` checkout) → refresh `fork/BASELINE.md` with the new count and the upstream commit. A failure in fork code → fix it if the fix is local to fork files; otherwise ESCALATE.
+6. Fork regression: `pnpm exec tsx fork/scripts/badgeo-run.ts` (exit 0) and `pnpm exec tsx fork/scripts/handbook-sync.ts` (0 diffs). Then `pnpm audit --prod`: name each high / critical advisory with a fix inside the current major in the log row (2026-12-02: 4 critical, 15 high, all in upstream's tree, upstream `main` not fixed yet; app bound to 127.0.0.1). A fix that needs an override in `pnpm-workspace.yaml` edits an upstream file: ask Ken first (FORK.md), log it in `fork/UPSTREAM-EDITS.md`.
+7. `git diff "$TAG" --stat -- . ':!fork' ':!src/server/features/handbook' ':!src/client/features/handbook'` lists only files in `fork/UPSTREAM-EDITS.md` or fork feature folders.
 8. Push: `git push --force-with-lease origin ken/main` (the rebase rewrote history; `--force-with-lease` refuses if `origin` moved unexpectedly).
 9. Log the run below.
 

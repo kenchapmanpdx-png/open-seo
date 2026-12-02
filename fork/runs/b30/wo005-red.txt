@@ -1,5 +1,5 @@
 
- RUN  v5.0.4 /home/kenny/open-seo
+ RUN  v5.0.4 ~/open-seo
 
  ❯ src/server/features/handbook/checks/outbound-links.test.ts (19 tests | 2 failed) 10ms
    ❯ botfetch.outbound-links (19)

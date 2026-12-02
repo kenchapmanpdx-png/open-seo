@@ -1,5 +1,5 @@
 
- RUN  v5.0.4 /home/kenny/open-seo
+ RUN  v5.0.4 ~/open-seo
 
  ❯ src/server/features/handbook/checks/robots-groups.test.ts (5 tests | 1 failed) 7ms
    ❯ robots.group-evaluation (5)

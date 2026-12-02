@@ -1,5 +1,5 @@
 
- RUN  v5.0.4 /home/kenny/open-seo
+ RUN  v5.0.4 ~/open-seo
 
  ❯ src/server/features/handbook/checks/image-weight.test.ts (7 tests | 4 failed) 9ms
    ❯ perf.image-weight (7)

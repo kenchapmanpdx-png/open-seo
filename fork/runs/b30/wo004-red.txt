@@ -1,5 +1,5 @@
 
- RUN  v5.0.4 /home/kenny/open-seo/fork/scripts
+ RUN  v5.0.4 ~/open-seo/fork/scripts
 
  ❯ lib/external-audit.test.ts (7 tests | 2 failed) 11ms
    ❯ Screaming Frog issues overview (WO-B30-004) (2)

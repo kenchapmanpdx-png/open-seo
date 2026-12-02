@@ -1,5 +1,5 @@
 
- RUN  v5.0.4 /home/kenny/open-seo
+ RUN  v5.0.4 ~/open-seo
 
  ❯ src/server/features/handbook/checks/not-found.test.ts (10 tests | 3 failed) 10ms
    ❯ crawl.not-found (10)

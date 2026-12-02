@@ -1,5 +1,5 @@
 
- RUN  v5.0.4 /home/kenny/open-seo
+ RUN  v5.0.4 ~/open-seo
 
  ❯ src/server/features/handbook/engine/html-facts.test.ts (5 tests | 1 failed) 15ms
    ❯ extractHtmlFacts markup (5)
