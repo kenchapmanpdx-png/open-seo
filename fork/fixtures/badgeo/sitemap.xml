@@ -88,4 +88,8 @@
   <url><loc>{{ORIGIN}}/kit-list/</loc></url>
   <url><loc>{{ORIGIN}}/press/</loc></url>
   <url><loc>{{ORIGIN}}/ride-maps/</loc></url>
+  <url><loc>{{ORIGIN}}/robots-two-tags.html</loc></url>
+  <url><loc>{{ORIGIN}}/funnels/start.html</loc></url>
+  <url><loc>{{ORIGIN}}/funnels/group-ride.html</loc></url>
+  <url><loc>{{ORIGIN}}/funnels/club-kit.html</loc></url>
 </urlset>

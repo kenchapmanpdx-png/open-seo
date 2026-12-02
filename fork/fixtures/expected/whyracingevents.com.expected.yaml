@@ -78,6 +78,7 @@ findings:
     class: SCHEMA
     detectableBy: deterministic
     severity: S2
+    note: "site-changed on 2026-12-01 (live: Organization and WebSite each carry @id; WebSite has alternateName + publisher; /pages/* carry no Organization node; B30 field round §3.6)"
   - id: F08
     title: 'Placeholder venue "Address - Main Event Site" on event pages and .md mirrors'
     items: [P5-04, P6-15, P9-03]
@@ -187,6 +188,7 @@ findings:
     class: LLM
     detectableBy: llm
     severity: S3
+    note: 'site-changed on 2026-12-01 (live: WebSite alternateName ["Why Racing"], Organization sameAs 3 profiles; the brand is disambiguated; B30 field round §3.6)'
   - id: F19
     title: "llms.txt numbers contradict themselves (21 vs 18 events)"
     items: [P9-02, P5-02]

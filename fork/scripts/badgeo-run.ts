@@ -90,7 +90,11 @@ function firedByPage(
     ...(report.additionalFindings ?? []),
   ]) {
     for (const url of finding.urls) {
-      const path = new URL(url, report.site.origin).pathname;
+      // The soft-404 probe path is random per run: `/funnels/_probe` in _expect.json.
+      const path = new URL(url, report.site.origin).pathname.replace(
+        /\/handbook-probe-[a-z0-9]+-not-found$/,
+        "/_probe",
+      );
       const items = out.get(path) ?? new Map<string, Set<string>>();
       for (const id of finding.itemIds)
         items.set(id, (items.get(id) ?? new Set()).add(finding.severity));

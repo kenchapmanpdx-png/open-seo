@@ -12,7 +12,7 @@
 // harness sets in project settings when empty) or, with `--via form` (implied
 // by `--max-pages`), through the upstream Site Audit form, or, with
 // `--via check-page` (B14 WO-B14-090), through the "Check a site" page
-// (Quick, 50 pages; the page must land on the Fix List when the run is
+// (Quick, 50 pages, or `--size whole`: Whole site, 500; the page must land on the Fix List when the run is
 // done), and polls database truth (`ops e2e-read --json`)
 // until the audit and the Handbook run finish or the timeout hits. Then reads
 // what the UI shows (runs list findings count, run page findings tab count,
@@ -50,6 +50,7 @@ function parseArgs(argv) {
     waitHandbook: true,
     timeoutMin: 60,
     audit: null,
+    size: "quick",
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -67,6 +68,7 @@ function parseArgs(argv) {
     else if (a === "--no-wait-handbook") opts.waitHandbook = false;
     else if (a === "--timeout-min") opts.timeoutMin = Number(next());
     else if (a === "--audit") opts.audit = next();
+    else if (a === "--size") opts.size = next();
     else usage(`unknown argument ${a}`);
   }
   if (!opts.label || !/^[\w-]+$/.test(opts.label)) usage("--label <name>");
@@ -74,6 +76,7 @@ function parseArgs(argv) {
   opts.via ??= opts.maxPages ? "form" : "button";
   if (!["form", "button", "check-page"].includes(opts.via))
     usage("--via button|form|check-page");
+  if (!["quick", "whole"].includes(opts.size)) usage("--size quick|whole");
   if (opts.via !== "form" && opts.maxPages)
     usage("--max-pages needs --via form (button 500, check-page 50)");
   if (!opts.audit && opts.via === "form" && !(opts.maxPages > 0))
@@ -86,7 +89,7 @@ function parseArgs(argv) {
 function usage(msg) {
   console.error(`inapp-audit: ${msg}`);
   console.error(
-    "usage: inapp-audit.mjs --label <name> [--max-pages <n> (implies --via form)] [--base URL] [--url URL] [--project ID] [--via button|form|check-page] [--no-wait-handbook] [--timeout-min 60] [--audit ID]",
+    "usage: inapp-audit.mjs --label <name> [--max-pages <n> (implies --via form)] [--base URL] [--url URL] [--project ID] [--via button|form|check-page] [--size quick|whole] [--no-wait-handbook] [--timeout-min 60] [--audit ID]",
   );
   process.exit(2);
 }
@@ -312,7 +315,14 @@ async function startAuditViaCheckPage(projectId) {
   const site = page.getByLabel("Website");
   await site.waitFor({ timeout: 60_000 });
   await site.fill(new URL(opts.url).hostname);
-  await page.getByRole("radio", { name: "Quick (50 pages)" }).click();
+  await page
+    .getByRole("radio", {
+      name:
+        opts.size === "whole"
+          ? "Whole site (up to 500 pages)"
+          : "Quick (50 pages)",
+    })
+    .click();
   const full = page.getByRole("checkbox", {
     name: "Include the full SEO / GEO / AEO check",
   });
@@ -322,7 +332,23 @@ async function startAuditViaCheckPage(projectId) {
   if (await button.isDisabled())
     throw new Error("Check button stayed disabled");
   await button.click();
-  await page.waitForURL(/\/handbook\/check\?.*auditId=/, { timeout: 120_000 });
+  // Whole site: when the automatic scope leaves sections out, the page shows
+  // it first and the button turns into "Start check" (WO-B27-003).
+  const start = page.getByRole("button", { name: "Start check", exact: true });
+  const started = page.waitForURL(/\/handbook\/check\?.*auditId=/, {
+    timeout: 120_000,
+  });
+  if (opts.size === "whole") {
+    const shown = await Promise.race([
+      started.then(() => false),
+      start.waitFor({ timeout: 120_000 }).then(() => true),
+    ]);
+    if (shown) {
+      log("scope shown before the run; Start check");
+      await start.click();
+    }
+  }
+  await started;
   const auditId = new URL(page.url()).searchParams.get("auditId");
   if (!auditId) throw new Error("no auditId in the check page URL");
   return auditId;

@@ -264,6 +264,15 @@ export async function startBadgeo(
       return;
     }
     const file = resolveFile(pathname);
+    // WO-B30-003 seed: the /funnels/ section answers 200 for any unknown path
+    // (apexhm.com /funnels/); the site root still answers 404 (P3-10 section probe).
+    if (!file && pathname.startsWith("/funnels/")) {
+      res.writeHead(200, { "content-type": TYPES[".html"], ...headerMap["*"] });
+      res.end(
+        "<!doctype html><title>Start your plan</title><h1>Start your plan</h1><p>Tell us where you ride.</p>",
+      );
+      return;
+    }
     if (!file) {
       res.writeHead(404, { "content-type": "text/html; charset=utf-8" });
       res.end("<!doctype html><title>Not found</title><h1>Not found</h1>");

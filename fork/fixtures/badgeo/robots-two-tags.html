@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="badgeo-expect" content="" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="max-image-preview:large" />
+    <!-- WO-B30-001: a second robots tag; the directives merge, so max-image-preview:large stays set (P4-11 must not fire). -->
+    <meta name="robots" content="noodp" />
+    <meta property="og:title" content="Two robots tags · BadGEO" />
+    <meta
+      property="og:description"
+      content="Two robots tags — BadGEO rule fixture page."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="{{ORIGIN}}/robots-two-tags.html" />
+    <meta
+      property="og:image"
+      content="{{ORIGIN}}/img/robots-two-tags-html-share.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <title>Two robots tags · BadGEO</title>
+    <meta
+      name="description"
+      content="Two robots tags — BadGEO rule fixture page."
+    />
+    <link rel="canonical" href="/robots-two-tags.html" />
+  </head>
+  <body>
+    <a href="#main">Skip to content</a>
+    <header>
+      <nav>
+        <a href="/">Home</a> <a href="/about/">About</a>
+        <a href="/events/">Events</a> <a href="/contact.html">Contact us</a>
+      </nav>
+    </header>
+    <main id="main">
+      <h1>Two robots tags, one directive set</h1>
+      <p>
+        This page carries two robots meta tags, as some WordPress themes print
+        them. The first sets a large image preview and the second an old
+        directory hint. Search engines read both tags as one set of directives,
+        so the preview setting from the first tag still applies.
+      </p>
+    </main>
+    <footer><p>BadGEO fixture site.</p></footer>
+  </body>
+</html>
