@@ -98,4 +98,13 @@ describe("extractHtmlFacts markup", () => {
     expect(bot.meta.googlebot).toBe("nosnippet, noindex");
     expect(bot.robotsMeta).toBeNull();
   });
+
+  it("fills the text cap with collapsed text, so a cut page reads as cut", () => {
+    const para = `<p>${"word ".repeat(10)}</p>${" ".repeat(200)}\n`;
+    const facts = extractHtmlFacts(
+      `<html><body>${para.repeat(1000)}</body></html>`,
+      "https://example.com/",
+    );
+    expect(facts.markup.text.length).toBe(20_000);
+  });
 });

@@ -13,6 +13,7 @@ import {
   pathOf,
   siteUrl,
 } from "./support";
+import { EXEMPT_ROUTE } from "./supp-links";
 
 /**
  * CRAWL exemplar (handbook §17): URL inventory reconciled — every sitemap
@@ -23,7 +24,8 @@ import {
  */
 const ITEMS = ["P3-12", "P3-19"];
 
-const TEST_PATH = /(^|[-_/])(test|draft|staging|tmp|copy|old)([-_/.]|$)/i;
+// "old" left out: real slugs say "old" (antiquecandleco.com "old-vintage-…").
+const TEST_PATH = /(^|[-_/])(test|draft|staging|tmp|copy)([-_/.]|$)/i;
 
 const noindex = (s: PageSnapshot) =>
   /noindex/i.test(`${s.head.robotsMeta ?? ""} ${s.xRobotsTag ?? ""}`);
@@ -101,6 +103,8 @@ function inventoryIssues(
       ? (pageByKey.get(sitemapKey(loc)) ?? exact)
       : exact;
     if (!snap) continue; // not crawled within the page budget
+    // Non-HTML entries (Shopify's /agents.md, feeds) are not pages.
+    if (!/html/i.test(snap.contentType ?? "html")) continue;
     const page = normalizeUrl(snap.url);
     if (TEST_PATH.test(pathOf(loc)))
       issues.push({ kind: "test", url: loc, why: "test/draft path" });
@@ -145,6 +149,7 @@ function inventoryIssues(
       normalizeUrl(s.finalUrl) === url &&
       !noindex(s) &&
       selfCanonical &&
+      !EXEMPT_ROUTE.test(pathOf(url)) &&
       !locKeys.has(sitemapKey(url)) &&
       /html/i.test(s.contentType ?? "html")
     ) {

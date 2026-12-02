@@ -25,12 +25,24 @@ const live = (s: PageSnapshot) =>
 const imgTag = (i: Img) =>
   `<img src="${i.src}"${i.dataSrc ? ` data-src="${i.dataSrc}"` : ""}${i.srcset ? " srcset=…" : ""}${i.width ? ` width="${i.width}"` : ""}${i.height ? ` height="${i.height}"` : ""}${i.loading ? ` loading="${i.loading}"` : ""}${i.fetchpriority ? ` fetchpriority="${i.fetchpriority}"` : ""}>`;
 
+const HERO_MIN_PX = 200;
+const atLeast = (v: string | null) =>
+  v === null || Number.parseInt(v, 10) >= HERO_MIN_PX;
+/**
+ * The hero: the image the page marks fetchpriority="high", else the first
+ * not declared smaller than 200 px (a drawer / menu thumbnail can come first
+ * in the HTML; field round 3, antiquecandleco.com).
+ */
+const heroOf = (s: PageSnapshot): Img | undefined =>
+  s.images.find((i) => i.fetchpriority?.toLowerCase() === "high") ??
+  s.images.find((i) => atLeast(i.width) && atLeast(i.height));
+
 function dimensionProblems(s: PageSnapshot): string[] {
   const why: string[] = [];
   const noSize = s.images.filter((i) => !i.width || !i.height);
   if (noSize.length > 0)
     why.push(`${noSize.length} <img> without width+height`);
-  const hero = s.images[0];
+  const hero = heroOf(s);
   if (hero) {
     if (hero.loading?.toLowerCase() === "lazy") why.push("hero loading=lazy");
     if (hero.fetchpriority?.toLowerCase() !== "high")
@@ -41,7 +53,7 @@ function dimensionProblems(s: PageSnapshot): string[] {
 }
 
 function heroProblems(s: PageSnapshot): string[] {
-  const hero = s.images[0];
+  const hero = heroOf(s);
   if (!hero) return [];
   const why: string[] = [];
   const src = hero.src.trim();

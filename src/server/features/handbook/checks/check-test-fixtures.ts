@@ -1,3 +1,4 @@
+import type { PageProfile } from "@/server/features/handbook/contracts/page-profile";
 import type {
   CheckContext,
   CheckResult,
@@ -204,3 +205,41 @@ export const variationPages = () =>
       ...many(city, 2),
     ]),
   );
+
+/** A page profile with empty extractions; tests override what they assert on. */
+export function pageProfile(
+  url: string,
+  overrides: Partial<PageProfile> = {},
+): PageProfile {
+  return {
+    url,
+    pageType: "other",
+    scope: "page",
+    topic: "test",
+    names: [],
+    stats: [],
+    prices: [],
+    superlatives: [],
+    awards: [],
+    placeholders: [],
+    undefinedAcronyms: [],
+    faqQuestions: [],
+    faqPairs: [],
+    freshness: [],
+    ctaFirstScreen: null,
+    keyFactsBlock: null,
+    contact: [],
+    sections: [],
+    videoText: null,
+    textSha256: "0".repeat(64),
+    promptVersion: "test",
+    model: "test",
+    templateKey: null,
+    droppedQuotes: 0,
+    truncated: false,
+    tokensIn: 0,
+    tokensOut: 0,
+    costUsd: 0,
+    ...overrides,
+  };
+}

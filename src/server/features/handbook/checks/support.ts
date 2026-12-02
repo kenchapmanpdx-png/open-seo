@@ -135,7 +135,8 @@ export function normalizeUrl(url: string): string {
   const u = parseUrl(url);
   if (!u) return url;
   u.hash = "";
-  return u.href;
+  // %c2%ae and %C2%AE are the same URL (RFC 3986 §6.2.2.1).
+  return u.href.replace(/%[0-9a-f]{2}/gi, (e) => e.toUpperCase());
 }
 
 /**

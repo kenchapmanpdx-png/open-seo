@@ -84,8 +84,10 @@ async function thumbnailProblem(
     const type = res.headers.find(([k]) => k === "content-type")?.[1] ?? "";
     if (res.status === 200 && /^image\//i.test(type)) return null;
     return `HEAD ${res.status}, content-type ${type || "none"}`;
-  } catch (error) {
-    return `HEAD failed: ${error instanceof Error ? error.message.slice(0, 80) : "error"}`;
+  } catch {
+    // No answer (connection dropped, timeout) is not a broken thumbnail:
+    // hosts that refuse the crawler's name answer image clients (field round 3).
+    return null;
   }
 }
 

@@ -50,6 +50,15 @@ const product = (price: string): JsonLdNode => ({
   },
 });
 
+const videoNode = (embedUrl?: string): JsonLdNode => ({
+  id: null,
+  types: ["VideoObject"],
+  properties: {
+    name: "Furnace tune-up walkthrough",
+    ...(embedUrl ? { embedUrl } : {}),
+  },
+});
+
 describe("schema.visibility", () => {
   it("finds FAQ text that contains character references or React text separators", async () => {
     const answer =
@@ -77,6 +86,51 @@ describe("schema.visibility", () => {
       "/b": [faq("Yes, worldwide.")],
     });
     expect(statusOf(result, "P6-07")).toBe("OPEN");
+  });
+
+  it("takes a VideoObject with a player on the page as visible, title or not (P6-14)", async () => {
+    const runWith = (nodes: JsonLdNode[], iframes: number) => {
+      const s = snapshot("/v");
+      const snap = {
+        ...s,
+        markup: {
+          ...s.markup,
+          text: TEXT,
+          counts: { ...s.markup.counts, iframes },
+        },
+      };
+      return schemaVisibilityCheck.run(
+        context({
+          pages: { status: "ok", snapshots: [snap] },
+          jsonld: {
+            status: "ok",
+            pages: [{ url: `${ORIGIN}/v`, blocks: [], nodes }],
+          },
+        }),
+      );
+    };
+    const embed = "https://www.youtube.com/embed/abc";
+    expect(statusOf(await runWith([videoNode(embed)], 1), "P6-14")).toBe(
+      "PASS",
+    );
+    expect(statusOf(await runWith([videoNode(embed)], 0), "P6-14")).toBe(
+      "OPEN",
+    );
+    expect(statusOf(await runWith([videoNode()], 1), "P6-14")).toBe("OPEN");
+  });
+
+  // antiquecandleco.com F15 (field round 3): a review app prints its own
+  // Product node (name + reviews, no offers) beside the theme's full one.
+  it("does not judge a second, offer-less Product node of the same product (P6-13)", async () => {
+    const reviewOnly: JsonLdNode = {
+      id: null,
+      types: ["Product"],
+      properties: { name: "Widget", aggregateRating: { ratingValue: 5 } },
+    };
+    expect(
+      statusOf(await run({ "/p": [product("25"), reviewOnly] }), "P6-13"),
+    ).toBe("PASS");
+    expect(statusOf(await run({ "/p": [reviewOnly] }), "P6-13")).toBe("OPEN");
   });
 
   it("opens P6-13 when the product price is not in the text", async () => {

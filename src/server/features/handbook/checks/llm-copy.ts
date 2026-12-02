@@ -388,7 +388,7 @@ const factTableCheck: HandbookCheck = {
       {
         itemId: "P5-02",
         rubricId: "stats-consistency",
-        title: "The same statistic has different values across the site",
+        title: "Statistics differ across the site or lack a source and date",
         fix: "Pick one current value per statistic, with its source and date, and use it in copy, meta descriptions, schema, llms.txt and About (§6, §20).",
         effort: "S",
       },

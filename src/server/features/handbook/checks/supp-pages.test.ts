@@ -31,11 +31,29 @@ describe("crawl.supp-pages", () => {
       await urlsOf(
         [
           ...pages.map((p) => snapshot(p)),
+          snapshot("/about/"),
           snapshot("/staging", { robotsMeta: "noindex" }),
         ],
         [...pages.slice(0, 3), "/staging"],
       ),
     ).toEqual([`${ORIGIN}/landing-dev.html`, `${ORIGIN}/about-2/`]);
+  });
+
+  // antiquecandleco.com F62 (field round 3): a candle-tester programme and
+  // a product whose only version ends in "-2" are not dev copies.
+  it("flags a numbered slug only beside its original, and not the word 'testing'", async () => {
+    const pages = [
+      "/products/fall-bundle-of-six-2",
+      "/pages/candle-testing",
+      "/pages/about-2",
+      "/pages/about",
+    ];
+    expect(
+      await urlsOf(
+        pages.map((p) => snapshot(p)),
+        pages,
+      ),
+    ).toEqual([`${ORIGIN}/pages/about-2`]);
   });
 
   it("flags empty social meta only", async () => {

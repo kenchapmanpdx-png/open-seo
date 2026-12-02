@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PageSnapshot } from "@/server/features/handbook/contracts/collectors";
 import { extractHtmlFacts } from "../engine/html-facts";
-import { context, ORIGIN, snapshot } from "./check-test-fixtures";
+import { context, ORIGIN, pageProfile, snapshot } from "./check-test-fixtures";
 import { suppAeoCheck } from "./supp-aeo";
 
 const flagged = async (item: string, snapshots: PageSnapshot[]) =>
@@ -61,5 +61,61 @@ describe("crawl.supp-aeo", () => {
     );
     const two = fromHtml("/two", "<p>• Bring water<br>• Wear the bib</p>");
     expect(await flagged("SUPP-14", [three, two])).toEqual([`${ORIGIN}/three`]);
+  });
+
+  it("finds an FAQ answer in the raw text when an inline link sits before punctuation (SUPP-16)", async () => {
+    const page = fromHtml(
+      "/faq",
+      `<p>We repair <a href="/x">dripping faucets</a>, showerheads, running toilets and leaking pipes in every home across the north shore towns.</p>`,
+    );
+    const profile = pageProfile(page.url, {
+      pageType: "faq",
+      faqPairs: [
+        {
+          question: "What do you repair?",
+          answerWords: 20,
+          standsAlone: true,
+          quote:
+            "We repair dripping faucets, showerheads, running toilets and leaking pipes in every home across the north shore towns.",
+        },
+      ],
+    });
+    const result = await suppAeoCheck.run({
+      ...context({ pages: { status: "ok", snapshots: [page] } }),
+      pageProfiles: [profile],
+    });
+    const detail = result.findings
+      .filter((f) => f.itemIds.includes("SUPP-16"))
+      .map((f) => f.detail)
+      .join("\n");
+    expect(detail).not.toContain("not in raw HTML");
+  });
+
+  it("takes an FAQ as in the raw HTML when its question is there, even if the AI quote is reworded (SUPP-16)", async () => {
+    const page = fromHtml(
+      "/p",
+      "<details><summary>Can I create my own bundle combo?</summary><p>Yes. Pick any four scents in the bundle builder and we pour them for you within three days.</p></details>",
+    );
+    const profile = pageProfile(page.url, {
+      pageType: "product",
+      faqPairs: [
+        {
+          question: "Can I create my own bundle combo?",
+          answerWords: 17,
+          standsAlone: true,
+          quote:
+            "Yes — pick any four scents in our bundle builder; we pour them within three days.",
+        },
+      ],
+    });
+    const result = await suppAeoCheck.run({
+      ...context({ pages: { status: "ok", snapshots: [page] } }),
+      pageProfiles: [profile],
+    });
+    const detail = result.findings
+      .filter((f) => f.itemIds.includes("SUPP-16"))
+      .map((f) => f.detail)
+      .join("\n");
+    expect(detail).not.toContain("not in raw HTML");
   });
 });

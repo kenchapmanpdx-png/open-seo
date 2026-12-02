@@ -13,9 +13,12 @@ const ITEMS = ["SUPP-05", "SUPP-06"];
 
 /**
  * Last path segment: a dev / test / staging / copy word, or a CMS duplicate
- * suffix `-2`…`-9` ("about-2"). Longer numbers ("top-10", "2024") are real slugs.
+ * suffix `-2`…`-9` ("about-2") beside a crawled original ("about"). Longer
+ * numbers ("top-10", "2024") are real slugs. "testing" and a "-2" with no
+ * original are real pages (field round 3, antiquecandleco.com).
  */
-const DEV_SLUG = /(^|[-_])(dev|test|testing|staging|copy)([-_]|$)|-[2-9]$/i;
+const DEV_WORD = /(^|[-_])(dev|test|staging|copy)([-_]|$)/i;
+const NUMBERED = /-[2-9]$/;
 
 /** Evidence rows kept per finding (one per page). */
 const MAX_EVIDENCE = 20;
@@ -51,12 +54,21 @@ export const suppPagesCheck: HandbookCheck = {
     const listed = new Set(
       sitemap.status === "ok" ? sitemap.urls.map((u) => sitemapKey(u.loc)) : [],
     );
+    const paths = new Set(
+      pages.snapshots.map((s) => pathOf(s.url).replace(/\/+$/, "")),
+    );
+    const devSlug = (url: string) => {
+      const slug = slugOf(url);
+      if (DEV_WORD.test(slug)) return true;
+      const path = pathOf(url).replace(/\/+$/, "");
+      return NUMBERED.test(path) && paths.has(path.replace(NUMBERED, ""));
+    };
     const devPages = pages.snapshots.filter(
       (s) =>
         s.status === 200 &&
         !noindex(s) &&
         listed.has(sitemapKey(s.url)) &&
-        DEV_SLUG.test(slugOf(s.url)),
+        devSlug(s.url),
     );
     if (devPages.length > 0) {
       out.finding({

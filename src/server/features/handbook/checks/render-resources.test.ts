@@ -194,6 +194,20 @@ describe("renderResourcesCheck", () => {
     ]);
   });
 
+  // antiquecandleco.com (field round 3): per-product query strings on the same
+  // endpoint must not hide that the endpoint was measured unchanged.
+  it("carries 'unchanged' to the same blocked endpoint with a different query", async () => {
+    const result = await runPages([
+      page("/products/a", "/assets/private/rec.js?product_id=1", "fetch", {
+        sameContent: true,
+      }),
+      page("/products/b", "/assets/private/rec.js?product_id=2", "fetch"),
+    ]);
+    expect(result.findings.map((f) => [f.severity, f.urls])).toEqual([
+      ["S4", [`${ORIGIN}/products/a`, `${ORIGIN}/products/b`]],
+    ]);
+  });
+
   it("keeps an unmeasured page with a cleared script and an unmeasured fetch at S2", async () => {
     const result = await renderResourcesCheck.run(
       context({

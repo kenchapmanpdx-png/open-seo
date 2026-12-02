@@ -56,7 +56,11 @@ function sentinel(value: string): string | null {
   if (/(^|[/.@])yoursite\.com\b/i.test(v)) return "yoursite.com";
   if (/\/(company|organization)\/brand\/?$/i.test(v)) return v;
   if (/\bTODO\b|\bXXX\b|\blorem\b/.test(v)) return v;
-  const date = EXAMPLE_DATES.find((d) => v === d || v.startsWith(`${d}T`));
+  // A bare example date or its midnight is the sentinel; a real time on that
+  // day is a real timestamp (Judge.me review 2024-08-15T20:21:20Z).
+  const date = EXAMPLE_DATES.find(
+    (d) => v === d || new RegExp(`^${d}T00:00(:00)?`).test(v),
+  );
   return date ?? null;
 }
 

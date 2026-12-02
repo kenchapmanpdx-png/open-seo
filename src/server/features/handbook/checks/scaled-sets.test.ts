@@ -36,6 +36,20 @@ describe("findScaledSets", () => {
     ).toEqual([]);
   });
 
+  // antiquecandleco.com F26 (field round 3): a small page links big pages
+  // that share little with each other; the set's median is under half.
+  it("drops a set whose median page shares less than half its text", () => {
+    const tiny = setPage("/c/tiny", "Tiny collection page", many("common", 3));
+    const big = ["a", "b", "c"].map((x) =>
+      setPage(`/c/big-${x}`, `Big collection ${x} page`, [
+        ...many("common", 3),
+        ...many(`own${x}`, 9),
+      ]),
+    );
+    const pages = [tiny, ...big];
+    expect(findScaledSets(pages, [template("/c/*", pages)])).toEqual([]);
+  });
+
   it("does not count chrome (sentences on pages of ≥ 2 templates)", () => {
     const pages = variationPages();
     const other = setPage("/about", "About us", many("shared", 8));

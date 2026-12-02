@@ -113,7 +113,7 @@ export function extractHtmlFacts(html: string, baseUrl: string): HtmlFacts {
   } | null = null;
   const counts = { tables: 0, lists: 0, forms: 0, iframes: 0, videos: 0 };
   let mainCount = 0;
-  let textLength = 0;
+  const textLen = { n: 0, endsSpace: true };
   const textParts: string[] = [];
   let headingBuf: { level: number; landmark: Landmark; text: string[] } | null =
     null;
@@ -271,9 +271,9 @@ export function extractHtmlFacts(html: string, baseUrl: string): HtmlFacts {
     if (anchor) anchor.text.push(text);
     if (headingBuf) headingBuf.text.push(text);
     if (button) button.text.push(text);
-    if (textLength < MAX_TEXT) {
+    if (textLen.n <= MAX_TEXT) {
       textParts.push(text);
-      textLength += text.length;
+      addCollapsed(textLen, text);
       hidden.text(text);
     }
     const n = countWords(text);
@@ -414,6 +414,17 @@ export function extractHtmlFacts(html: string, baseUrl: string): HtmlFacts {
     skeleton: sort([...skeletonParts], (a, b) => a.localeCompare(b)).join("|"),
     doctype,
   };
+}
+
+/**
+ * Adds `text`'s collapsed length (what `markup.text` stores) to the running
+ * count, so a page past the cap always yields exactly MAX_TEXT chars and
+ * readers can tell it was cut (field round 3, evolvedmechanical.com /about/faq/).
+ */
+function addCollapsed(len: { n: number; endsSpace: boolean }, text: string) {
+  const part = text.replace(/\s+/g, " ");
+  len.n += part.length - (len.endsSpace && part.startsWith(" ") ? 1 : 0);
+  if (part) len.endsSpace = part.endsWith(" ");
 }
 
 function collapse(text: string) {

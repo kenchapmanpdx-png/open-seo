@@ -166,6 +166,17 @@ export const schemaListsArticlesCheck: HandbookCheck = {
         .filter(({ node }) => node.types.includes("WebSite") && node.id)
         .map(({ node }) => node.id),
     );
+    // A WebPage that is part of the WebSite counts as the WebSite one hop away
+    // (Rank Math / Yoast chain Article → WebPage → WebSite; valid schema.org).
+    for (const { node } of all)
+      if (
+        node.id &&
+        node.types.some((t) => t.endsWith("WebPage")) &&
+        list(node.properties.isPartOf)
+          .map(idOf)
+          .some((id) => id && siteIds.has(id))
+      )
+        siteIds.add(node.id);
     const articles = all.filter(({ node }) => isArticle(node));
     if (articles.length === 0) {
       out.na("P6-04", "no Article JSON-LD on crawled pages");

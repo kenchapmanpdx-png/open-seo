@@ -63,6 +63,29 @@ describe("perf.image-markup", () => {
     expect(p702[0].detail).toMatch(/\/services\/\* \(2 pages\):/);
   });
 
+  // antiquecandleco.com F57 (field round 3): a 90×90 lazy thumbnail in the
+  // hidden search drawer comes first in the HTML; the page marks its hero.
+  it("judges the image the page marks as hero, not a small thumbnail before it", async () => {
+    const thumb: Img = {
+      ...hero,
+      src: `${ORIGIN}/thumb.jpg`,
+      srcset: null,
+      width: "90",
+      height: "90",
+      loading: "lazy",
+      fetchpriority: null,
+    };
+    const result = await imageMarkupCheck.run(
+      context({
+        pages: {
+          status: "ok",
+          snapshots: [{ ...snapshot("/"), images: [thumb, hero] }],
+        },
+      }),
+    );
+    expect(statusOf(result, "P7-02")).toBe("PASS");
+  });
+
   it("passes an eager, sized hero with fetchpriority and srcset", async () => {
     const result = await run({});
     expect(statusOf(result, "P7-02")).toBe("PASS");

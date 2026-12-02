@@ -65,6 +65,14 @@ describe("schema.jsonld-integrity", () => {
     expect(statusOf(clean, "P6-15")).toBe("PASS");
   });
 
+  it("takes a handbook example date as a sentinel only as a bare date or midnight, not a real review time", async () => {
+    const page = (datePublished: string) =>
+      run([{ path: "/p", raw: JSON.stringify({ review: { datePublished } }) }]);
+    expect(statusOf(await page("2024-08-15T20:21:20Z"), "P6-15")).toBe("PASS");
+    expect(statusOf(await page("2024-08-15"), "P6-15")).toBe("OPEN");
+    expect(statusOf(await page("2024-08-15T00:00:00"), "P6-15")).toBe("OPEN");
+  });
+
   it("cites only the page whose organization @id departs from the sitewide one", async () => {
     const result = await run([
       { path: "/" },

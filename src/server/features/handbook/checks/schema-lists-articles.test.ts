@@ -59,6 +59,17 @@ const itemList: JsonLdNode = {
 };
 const withCrumbs = Object.fromEntries(details.map((d) => [d, [crumbs(d)]]));
 
+const postingPartOf = (partOf: string): JsonLdNode => ({
+  id: null,
+  types: ["BlogPosting"],
+  properties: {
+    datePublished: "2026-01-01",
+    dateModified: "2026-01-02",
+    isPartOf: { "@id": partOf },
+    author: { name: "Jane" },
+  },
+});
+
 describe("schema.lists-articles", () => {
   it("passes P6-06 with ItemList on the index and breadcrumbs on details", async () => {
     const result = await run({ "/events/": [itemList], ...withCrumbs });
@@ -93,5 +104,33 @@ describe("schema.lists-articles", () => {
     expect(statusOf(ok, "P6-04")).toBe("PASS");
     const bad = await run({ "/post/": [article("2026-01-01T09:00:00")] });
     expect(statusOf(bad, "P6-04")).toBe("OPEN");
+  });
+
+  it("accepts isPartOf reaching the WebSite through the page's WebPage node (P6-04)", async () => {
+    const site: JsonLdNode = {
+      id: `${ORIGIN}/#site`,
+      types: ["WebSite"],
+      properties: { name: "Site" },
+    };
+    const webPage: JsonLdNode = {
+      id: `${ORIGIN}/post/#webpage`,
+      types: ["WebPage"],
+      properties: { isPartOf: { "@id": `${ORIGIN}/#site` } },
+    };
+    const org: JsonLdNode = {
+      id: `${ORIGIN}/#org`,
+      types: ["Organization"],
+      properties: { name: "Org" },
+    };
+    const chained = await run({
+      "/": [site, org],
+      "/post/": [webPage, postingPartOf(`${ORIGIN}/post/#webpage`)],
+    });
+    expect(statusOf(chained, "P6-04")).toBe("PASS");
+    const toOrg = await run({
+      "/": [site, org],
+      "/post/": [webPage, postingPartOf(`${ORIGIN}/#org`)],
+    });
+    expect(statusOf(toOrg, "P6-04")).toBe("OPEN");
   });
 });

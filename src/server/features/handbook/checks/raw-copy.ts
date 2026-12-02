@@ -128,9 +128,14 @@ export const rawCopyCheck: HandbookCheck = {
     for (const [num, hrefs] of formats) {
       const sample = tels.find((t) => digits(t.href).slice(-10) === num);
       if (!sample) continue;
+      // Several formats: name a page with the least-used one (the odd format),
+      // not the first page carrying the number (field round 3, evolvedmechanical).
+      const [odd] = [...hrefs].reduce((a, b) => (b[1] < a[1] ? b : a));
+      const oddPage =
+        tels.find((t) => t.href.replace(/^tel:/i, "") === odd)?.s ?? sample.s;
       if (hrefs.size > 1)
         p508.push({
-          s: sample.s,
+          s: oddPage,
           why: `${num} written as ${[...hrefs.keys()].map((h) => `href "${h}"`).join(", ")}`,
         });
       // §7 SP7: one `tel:` format sitewide, E.164 (`tel:+1…`), for the

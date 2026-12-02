@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { SafeFetch } from "@/server/features/handbook/contracts/collectors";
 import type { RenderData } from "@/server/features/handbook/contracts/render-data";
 import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
 import { context, snapshot, statusOf } from "./check-test-fixtures";
@@ -53,6 +54,36 @@ const run = (body: string, r?: RenderData) =>
     }),
   );
 
+const thumbVideo = {
+  id: null,
+  types: ["VideoObject"],
+  properties: {
+    name: "Talk",
+    thumbnailUrl: "https://img.example.net/t.jpg",
+    uploadDate: "2026-01-01",
+    contentUrl: "https://example.com/talk.mp4",
+  },
+};
+
+const withThumb = (fetchOffsite: SafeFetch) =>
+  videoCheck.run({
+    ...context({
+      pages: {
+        status: "ok",
+        snapshots: [
+          page(
+            '<video src="/talk.mp4" controls preload="none" width="16" height="9"></video>',
+          ),
+        ],
+      },
+      jsonld: {
+        status: "ok",
+        pages: [{ url, blocks: [], nodes: [thumbVideo] }],
+      },
+    }),
+    fetchOffsite,
+  });
+
 describe("perf.video", () => {
   it("treats a background loop as decorative and a video with controls as content", async () => {
     const decorative = await run(
@@ -99,5 +130,23 @@ describe("perf.video", () => {
     );
     expect(statusOf(facade, "SUPP-09")).toBeUndefined();
     expect(statusOf(facade, "SUPP-10")).toBeUndefined();
+  });
+
+  it("reads a thumbnail whose request fails on the network as not confirmed, a 404 as broken (SUPP-12)", async () => {
+    const dropped = await withThumb(() =>
+      Promise.reject(new Error("Network connection lost")),
+    );
+    expect(statusOf(dropped, "SUPP-12")).toBe("PASS");
+    const missing = await withThumb(async (u) => ({
+      url: u,
+      finalUrl: u,
+      status: 404,
+      headers: [["content-type", "text/html"]],
+      body: "",
+      truncated: false,
+      redirectChain: [],
+      timingMs: 0,
+    }));
+    expect(statusOf(missing, "SUPP-12")).toBe("OPEN");
   });
 });

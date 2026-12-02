@@ -100,12 +100,13 @@ function scanReviews(
     }
     for (const v of videos) {
       const name = textValue(v.name);
-      if (!name || !visible(name, text))
+      const player =
+        !!(textValue(v.contentUrl) || textValue(v.embedUrl)) &&
+        embeds(page) > 0;
+      // A visible player is the visible video; its title shows in the player.
+      if (!player && (!name || !visible(name, text)))
         hits.push({ page, why: `video title not visible: "${name}"` });
-      if (
-        !(textValue(v.contentUrl) || textValue(v.embedUrl)) ||
-        embeds(page) === 0
-      )
+      if (!player)
         hits.push({
           page,
           why: "VideoObject without contentUrl/embedUrl + an <iframe>/<video> on the page",
@@ -159,9 +160,19 @@ function scanProducts(pages: readonly Page[], textOf: TextOf): Scan {
     const products = [...deep(page, "Product"), ...deep(page, "ProductGroup")];
     if (products.length === 0) continue;
     seen.push(page);
-    for (const product of products)
+    // An offer-less node naming a product another node on the page already
+    // describes with offers is a duplicate (review apps print one).
+    const offered = new Set(
+      products
+        .filter((p) => p.offers !== undefined)
+        .map((p) => textValue(p.name)),
+    );
+    for (const product of products) {
+      if (product.offers === undefined && offered.has(textValue(product.name)))
+        continue;
       for (const why of offerProblems(product, orgPolicy, textOf(page)))
         hits.push({ page, why });
+    }
   }
   return { hits, seen };
 }

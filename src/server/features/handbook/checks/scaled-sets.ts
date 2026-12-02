@@ -21,6 +21,7 @@ import { normalizeUrl, pathOf } from "./support";
 /** SUPP-17 link: shared sentences / sentences of the smaller page. */
 const SET_RATIO = 0.6;
 const SET_MIN_PAGES = 3;
+const SET_MEDIAN_MIN = 0.5;
 const CANDIDATE_JACCARD = 0.3;
 /** Above this many pages per template, candidates come from LSH bands only. */
 const ALL_PAIRS_MAX = 400;
@@ -211,23 +212,26 @@ export function findScaledSets(
       ({ a, b }) => pairRatio(own[a], own[b]) >= SET_RATIO,
     );
     for (const group of linkedSets(pages.length, links, SET_MIN_PAGES)) {
-      const set = group.map((i) => pages[i]);
-      const swap = swapsOf(set);
+      const setPages = group.map((i) => {
+        const others = new Set(
+          group.filter((j) => j !== i).flatMap((j) => [...own[j]]),
+        );
+        const shared =
+          [...own[i]].filter((h) => others.has(h)).length / own[i].size;
+        return {
+          snapshot: pages[i],
+          shared,
+          ownWords: Math.round((pages[i].mainWords ?? 0) * (1 - shared)),
+        };
+      });
+      // "Shares most of its text": a set linked through small pages whose
+      // median page shares under half is not one (field round 3, F26).
+      if (median(setPages.map((m) => m.shared)) < SET_MEDIAN_MIN) continue;
+      const swap = swapsOf(group.map((i) => pages[i]));
       sets.push({
         templateKey: t.key,
         subtype: swap ? "variation" : "templated",
-        pages: group.map((i) => {
-          const others = new Set(
-            group.filter((j) => j !== i).flatMap((j) => [...own[j]]),
-          );
-          const shared =
-            [...own[i]].filter((h) => others.has(h)).length / own[i].size;
-          return {
-            snapshot: pages[i],
-            shared,
-            ownWords: Math.round((pages[i].mainWords ?? 0) * (1 - shared)),
-          };
-        }),
+        pages: setPages,
         swaps: swap?.terms ?? [],
         swapField: swap?.field ?? null,
         limited:

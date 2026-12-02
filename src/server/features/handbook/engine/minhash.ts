@@ -325,7 +325,9 @@ export function mainTextFacts(html: string, blocks: readonly string[] = []) {
       if (scope && hidden.scopes.has(scope)) continue;
       if (media && hidden.medias.has(media)) continue;
       if (screen && hidden.bands.has(screen)) continue;
-      if (words(block).length < BLOCK_MIN_WORDS) continue;
+      // Words with a letter: "$22.80" is not two words (field round 3).
+      if (words(block).filter((w) => /\p{L}/u.test(w)).length < BLOCK_MIN_WORDS)
+        continue;
       here.set(block, (here.get(block) ?? 0) + 1);
     }
     for (const [block, n] of here)

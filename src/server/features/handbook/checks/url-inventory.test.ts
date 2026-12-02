@@ -87,6 +87,61 @@ describe("crawl.url-inventory", () => {
     });
   });
 
+  it("field round 3 (antiquecandleco.com): escape case, non-HTML entries, 'old' in a slug and /cart are not sitemap findings", async () => {
+    const locs = [
+      "/",
+      "/products/sweet%C2%AE-candle",
+      "/agents.md",
+      "/products/old-vintage-blue-jar",
+    ];
+    const result = await urlInventoryCheck.run(
+      context({
+        sitemap: {
+          status: "ok",
+          sources: [
+            {
+              url: `${ORIGIN}/sitemap.xml`,
+              status: 200,
+              kind: "urlset",
+              storageKey: null,
+              errors: [],
+            },
+          ],
+          urls: locs.map((p) => ({
+            loc: new URL(p, ORIGIN).href,
+            lastmod: null,
+            source: `${ORIGIN}/sitemap.xml`,
+          })),
+        },
+        pages: {
+          status: "ok",
+          snapshots: [
+            snapshot("/", {
+              links: [
+                "/products/sweet%C2%AE-candle",
+                "/products/old-vintage-blue-jar",
+                "/cart",
+              ],
+            }),
+            snapshot("/products/sweet%C2%AE-candle", {
+              canonical: "/products/sweet%c2%ae-candle",
+              links: ["/"],
+            }),
+            { ...snapshot("/agents.md"), contentType: "text/markdown" },
+            snapshot("/products/old-vintage-blue-jar", { links: ["/"] }),
+            snapshot("/cart", { links: ["/"] }),
+          ],
+        },
+      }),
+    );
+    const titles = result.findings.map(
+      (f) => `${f.title}: ${f.urls.join(" ")}`,
+    );
+    expect(titles.filter((t) => !t.includes("only one internal link"))).toEqual(
+      [],
+    );
+  });
+
   const noSitemapRun = (robotsStatus: number) =>
     urlInventoryCheck.run(
       context({

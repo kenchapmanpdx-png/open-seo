@@ -35,6 +35,14 @@ describe("minhash", () => {
     ]);
   });
 
+  // antiquecandleco.com F61 (field round 3): "$22.80" is not two words.
+  it("does not count prices as words toward a repeated block's 8-word minimum", () => {
+    const price = "<p>Sale price $22.80 Regular price $28.50</p>";
+    expect(
+      mainTextFacts(`<main>${price.repeat(3)}</main>`).duplicateBlocks,
+    ).toEqual([]);
+  });
+
   describe("hidden layout copies (WO-B25-007)", () => {
     const copy =
       "We partner with select companies such as Owens Corning GAF and CertainTeed to install";

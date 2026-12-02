@@ -30,6 +30,8 @@ const titles = async (r: ReturnType<typeof run>) =>
     .filter((f) => f.itemIds.includes("P5-08"))
     .map((f) => f.title);
 
+const tel = (href: string) => [{ href, text: "Call" }];
+
 describe("crawl.raw-copy", () => {
   it("opens P2-04 on loading copy in server text", async () => {
     const result = await run([
@@ -69,6 +71,16 @@ describe("crawl.raw-copy", () => {
       ]),
     ]);
     expect(statusOf(result, "P5-08")).toBe("OPEN");
+  });
+
+  it("names the page carrying the odd tel: format, not the first page with the number (P5-08)", async () => {
+    const result = await run([
+      page("/", "Home", tel("tel:781-627-3005")),
+      page("/about/", "About", tel("tel:781-627-3005")),
+      page("/service-area/melrose/", "Melrose", tel("tel:1-781-627-3005")),
+    ]);
+    const finding = result.findings.find((f) => f.itemIds.includes("P5-08"));
+    expect(finding?.urls).toEqual([`${ORIGIN}/service-area/melrose/`]);
   });
 
   describe("phone part of P5-08 (WO-B25-009)", () => {

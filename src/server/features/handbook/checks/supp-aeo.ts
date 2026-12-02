@@ -251,9 +251,19 @@ function questionHeadings(
   });
 }
 
-const squash = foldText;
+/** Ignores all whitespace: the parser spaces inline-element edges ("faucets , showers"), quotes do not. */
+const squash = (s: string) => foldText(s).replace(/\s+/g, "");
 /** markup.text is capped at 20 000 chars: past it "missing" cannot be told. */
 const RAW_TEXT_CAP = 20_000;
+
+/**
+ * The pair is in the server HTML when its question or the opening of the
+ * model's quote is: quotes may reword or span question and answer
+ * (field round 3, antiquecandleco.com Judge.me Q&A and accordions).
+ */
+const inRaw = (raw: string, f: { question: string; quote: string }) =>
+  raw.includes(squash(f.question)) ||
+  raw.includes(squash(f.quote).slice(0, 40));
 
 function faqAnswers(
   pages: readonly PageSnapshot[],
@@ -271,9 +281,7 @@ function faqAnswers(
         ...(f.answerWords < FAQ_MIN_WORDS || f.answerWords > FAQ_MAX_WORDS
           ? [`${f.answerWords} words`]
           : []),
-        ...(complete && !raw.includes(squash(f.quote))
-          ? ["not in raw HTML"]
-          : []),
+        ...(complete && !inRaw(raw, f) ? ["not in raw HTML"] : []),
       ];
       return why.length ? [{ f, why }] : [];
     });

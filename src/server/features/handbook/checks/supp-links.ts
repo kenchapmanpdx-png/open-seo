@@ -148,7 +148,7 @@ export const suppLinksCheck: HandbookCheck = {
  * internal search is P3-23's), and so are targets whose canonical is another
  * URL (WO-B30-007). One finding per cause, targets listed.
  */
-const EXEMPT_ROUTE =
+export const EXEMPT_ROUTE =
   /\/(login|log-in|signin|sign-in|signup|sign-up|register|account|my-account|cart|checkout|basket|search|wp-login\.php|wp-admin)(\/|\.|\?|$)|[?&](q|s|query)=/i;
 
 const pageRobots = (s: PageSnapshot) =>

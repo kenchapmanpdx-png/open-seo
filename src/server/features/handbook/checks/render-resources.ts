@@ -27,6 +27,9 @@ type RobotsEffect = NonNullable<
  */
 const ITEMS = ["P3-20"];
 
+/** Origin + path: per-page query strings (`?product_id=…`) on one endpoint are one request (field round 3). */
+const endpoint = (url: string) => url.split(/[?#]/)[0];
+
 /** A query variant (`/products/x?variant=…`) is the same page as its path. */
 function pathOf(url: string) {
   const u = parseUrl(url);
@@ -110,12 +113,14 @@ export const renderResourcesCheck: HandbookCheck = {
       // differ (BadGEO telemetry.js vs app.js, B20 run 93).
       const requestsOf = (pages: string[]) =>
         new Set(
-          blocked.filter((b) => pages.includes(b.page)).map((b) => b.url),
+          blocked
+            .filter((b) => pages.includes(b.page))
+            .map((b) => endpoint(b.url)),
         );
       const sameRequests = requestsOf(groups.same);
       const changedRequests = requestsOf(groups.changed);
       const cleared = (url: string) =>
-        sameRequests.has(url) && !changedRequests.has(url);
+        sameRequests.has(endpoint(url)) && !changedRequests.has(endpoint(url));
       const inferred = groups.unknown.filter((page) =>
         blocked.filter((b) => b.page === page).every((b) => cleared(b.url)),
       );
