@@ -1,5 +1,6 @@
 // External audit export importer (B17 WO-B17-011, DEPENDABILITY §9 #11).
-// Reads a Semrush Site Audit export (xlsx or csv), maps each issue to Handbook
+// Reads a Semrush Site Audit export (xlsx or csv), an Ahrefs issue list or a
+// Screaming Frog issues_overview_report.csv (WO-B30-004), maps each issue to Handbook
 // registry / SUPP ids and lists misses both ways against a Handbook report.json.
 // xlsx = zip of XML parts: read with node:zlib, no new dependency.
 import { inflateRawSync } from "node:zlib";
@@ -143,7 +144,7 @@ export type ExportIssue = {
 
 const ISSUE_HEADER = /^(issue|issue name|issue title|check|check name|title)$/i;
 const COUNT_HEADER =
-  /^(failed|pages|failed checks|count|number of (pages|issues)|issues|affected pages)$/i;
+  /^(failed|pages|failed checks|count|number of (pages|issues)|issues|affected pages|urls)$/i;
 const URL_HEADER = /^(page url|url|page|source url|address)$/i;
 const TARGET_HEADER = /^(target url|target|link url|destination url)$/i;
 
@@ -444,15 +445,78 @@ const AHREFS_MAP: Record<string, Mapping> = {
   "Canonical from HTTPS to HTTP": ids("P3-04", "P3-12"),
 };
 
+const SECURITY = ids("P8-01", "P8-05");
+const SOCIAL = ids("P4-09", "SUPP-06");
+const HEADING_ORDER = ids("P4-08");
+const DUPLICATE_SHARE_TEXT = skip(
+  "no ranking effect: share text repeated across pages; per-page meta descriptions are P4-01",
+);
+
+/**
+ * Screaming Frog SEO Spider "Issue Name" (issues_overview_report.csv) →
+ * Handbook ids (WO-B30-004). Source: the 33 names of the apexhm.com export
+ * (Frog 23.1, 2026-11-29) and the chat's verified comparison; ids checked
+ * against the checks that open them. Same kinds as SEMRUSH_MAP.
+ */
+const FROG_MAP: Record<string, Mapping> = {
+  "Links: Pages With Empty Anchor Tags": ids("SUPP-01"),
+  "Links: Internal Outlinks With No Anchor Text": ids("SUPP-01"),
+  "H1: Missing": ids("P4-01"),
+  "H1: Non-Sequential": HEADING_ORDER,
+  "H2: Non-Sequential": HEADING_ORDER,
+  "H2: Multiple": skip("several H2s on a page is normal structure"),
+  "H2: Duplicate": skip("no ranking effect: a repeated H2 label"),
+  "H2: Missing": skip(
+    "an H2 is not required; heading order is P4-08, one H1 is P4-01",
+  ),
+  "Meta Description: Missing": ids("P4-03"),
+  "Page Titles: Over 561 Pixels": ids("P4-01"),
+  "Page Titles: Over 60 Characters": ids("P4-01"),
+  "Social: Incomplete OG Tags": SOCIAL,
+  "Social: Incomplete X Cards": SOCIAL,
+  "Social: Duplicate OG Description": DUPLICATE_SHARE_TEXT,
+  "Social: Duplicate X Card Description": DUPLICATE_SHARE_TEXT,
+  "Images: Missing Size Attributes": ids("P7-02"),
+  "Images: Missing Alt Text": ids("P8-04"),
+  "Images: Missing Image Title": skip("no ranking effect"),
+  "Images: Over 100 kB": skip(
+    "the app's image-weight rule (P2-05) opens above 500 KB, or above 100 KB and 2× the markup's byte budget",
+  ),
+  "Response Codes: Internal Redirection (3xx)": ids("P3-08", "P3-01"),
+  "Response Codes: Internal No Response": ids("SUPP-20", "P3-08"),
+  "Content: Low Content Pages": skip(
+    "word-count floor beyond thin-content (default skip, WO-B28-002)",
+  ),
+  "URL: Underscores": ids("P2-12"),
+  "URL: Parameters": skip(
+    "a query string is not a finding by itself; session ids are P2-12, facet combinations P3-22",
+  ),
+  "Security: Missing HSTS Header": SECURITY,
+  "Security: Missing X-Content-Type-Options Header": SECURITY,
+  "Security: Missing Secure Referrer-Policy Header": SECURITY,
+  "Security: Missing X-Frame-Options Header": SECURITY,
+  "Security: Missing Content-Security-Policy Header": SECURITY,
+  "Security: Unsafe Cross-Origin Links": ids("P4-12"),
+  "Directives: Noindex": skip(
+    "intended blocks are not findings; conflicts are P3-14 / SUPP-27",
+  ),
+  "Directives: Nofollow": skip(
+    "intended blocks are not findings; conflicts are P3-14 / SUPP-27",
+  ),
+  "Directives: NoODP": skip("obsolete directive: Google ignores NOODP"),
+};
+
 const normalize = (s: string) =>
   s
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 const MAP_BY_KEY = new Map(
-  [...Object.entries(SEMRUSH_MAP), ...Object.entries(AHREFS_MAP)].map(
-    ([k, v]) => [normalize(k), v] as const,
-  ),
+  [
+    ...Object.entries(SEMRUSH_MAP),
+    ...Object.entries(AHREFS_MAP),
+    ...Object.entries(FROG_MAP),
+  ].map(([k, v]) => [normalize(k), v] as const),
 );
 
 // ---------- comparison ----------

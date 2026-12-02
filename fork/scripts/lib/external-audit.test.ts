@@ -7,6 +7,8 @@ import {
   readCsv,
   readXlsx,
 } from "./external-audit";
+import { REGISTRY } from "../../../src/server/features/handbook/registry";
+import { SUPP_REGISTRY } from "../../../src/server/features/handbook/registry-supp";
 
 // Minimal zip writer (deflate) — enough for the reader under test.
 function zip(files: Record<string, string>): Buffer {
@@ -149,5 +151,99 @@ describe("Semrush issue catalog (WO-B28-001)", () => {
     expect(
       noHandbookItem.filter((i) => i.reason.startsWith("Site Audit only: ")),
     ).toEqual([]);
+  });
+});
+
+describe("Screaming Frog issues overview (WO-B30-004)", () => {
+  // Header and 5 rows of a Frog 23.1 `issues_overview_report.csv` (issue
+  // names and counts only; descriptions blanked).
+  const sample = readFileSync(
+    new URL(
+      "../../fixtures/frog/issues_overview_report.sample.csv",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+
+  it("reads the URLs column as the count and lists misses both ways", () => {
+    const issues = issuesFromRows(readCsv(sample));
+    expect(issues.map((i) => [i.name, i.failed])).toEqual([
+      ["H1: Missing", 19],
+      ["Meta Description: Missing", 17],
+      ["Directives: NoODP", 12],
+      ["Security: Unsafe Cross-Origin Links", 39],
+      ["Images: Missing Size Attributes", 0],
+    ]);
+    const result = compareExport(issues, {
+      findings: [
+        { code: "F01", title: "Not exactly one H1", itemIds: ["P4-01"] },
+        { code: "F02", title: "Doctype", itemIds: ["SUPP-26"] },
+      ],
+    });
+    expect(result.handbookMissed.map((i) => i.name)).toEqual([
+      "Meta Description: Missing",
+      "Security: Unsafe Cross-Origin Links",
+    ]);
+    expect(result.noHandbookItem.map((i) => i.reason)).toEqual([
+      "skip: obsolete directive: Google ignores NOODP",
+    ]);
+    expect(result.handbookOnly.map((f) => f.code)).toEqual(["F02"]);
+  });
+
+  // The 33 issue names of the apexhm.com export (2026-11-29).
+  const FROG_NAMES = [
+    "Security: Unsafe Cross-Origin Links",
+    "Security: Missing Content-Security-Policy Header",
+    "Social: Duplicate OG Description",
+    "Security: Missing X-Frame-Options Header",
+    "Meta Description: Missing",
+    "Directives: NoODP",
+    "H2: Duplicate",
+    "Response Codes: Internal No Response",
+    "Security: Missing X-Content-Type-Options Header",
+    "Links: Internal Outlinks With No Anchor Text",
+    "Social: Duplicate X Card Description",
+    "URL: Parameters",
+    "Social: Incomplete X Cards",
+    "Images: Missing Size Attributes",
+    "Images: Over 100 kB",
+    "H2: Non-Sequential",
+    "Images: Missing Image Title",
+    "Directives: Noindex",
+    "Social: Incomplete OG Tags",
+    "Response Codes: Internal Redirection (3xx)",
+    "Security: Missing Secure Referrer-Policy Header",
+    "Page Titles: Over 60 Characters",
+    "H2: Missing",
+    "Security: Missing HSTS Header",
+    "H1: Missing",
+    "Page Titles: Over 561 Pixels",
+    "URL: Underscores",
+    "H1: Non-Sequential",
+    "Images: Missing Alt Text",
+    "H2: Multiple",
+    "Links: Pages With Empty Anchor Tags",
+    "Directives: Nofollow",
+    "Content: Low Content Pages",
+  ];
+
+  it("maps every issue name seen, to ids the registry has", () => {
+    expect(FROG_NAMES).toHaveLength(33);
+    const { issues, noHandbookItem } = compareExport(
+      FROG_NAMES.map((name) => ({ name, failed: 1, urls: [] })),
+    );
+    expect(
+      noHandbookItem.filter((i) => i.reason.startsWith("unknown")),
+    ).toEqual([]);
+    const known = new Set([
+      ...REGISTRY.map((e) => e.id),
+      ...SUPP_REGISTRY.map((e) => e.id),
+    ]);
+    const unknownIds = issues.flatMap((i) =>
+      i.mapping && "ids" in i.mapping
+        ? i.mapping.ids.filter((id) => !known.has(id))
+        : [],
+    );
+    expect(unknownIds).toEqual([]);
   });
 });
