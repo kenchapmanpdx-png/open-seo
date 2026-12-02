@@ -20,6 +20,16 @@ const indexable = (s: PageSnapshot) =>
   !/noindex/i.test(`${s.head.robotsMeta ?? ""} ${s.xRobotsTag ?? ""}`) &&
   /html/i.test(s.contentType ?? "html");
 
+/** WO-B30-001: the most restrictive max-image-preview across all robots directives wins. */
+const allowsLargePreview = (s: PageSnapshot) => {
+  const values = [
+    ...`${s.head.robotsMeta ?? ""} ${s.xRobotsTag ?? ""}`.matchAll(
+      /max-image-preview\s*:\s*([a-z]+)/gi,
+    ),
+  ].map((m) => m[1].toLowerCase());
+  return values.length > 0 && values.every((v) => v === "large");
+};
+
 const socialExcerpt = (s: PageSnapshot) =>
   [
     ...Object.entries(s.head.og).map(
@@ -178,12 +188,7 @@ export const socialMetaCheck: HandbookCheck = {
       "Indexable pages without max-image-preview:large",
       'Add `<meta name="robots" content="max-image-preview:large">` (or the X-Robots-Tag equivalent) to indexable pages.',
       live
-        .filter(
-          (s) =>
-            !/max-image-preview:large/i.test(
-              `${s.head.robotsMeta ?? ""} ${s.xRobotsTag ?? ""}`,
-            ),
-        )
+        .filter((s) => !allowsLargePreview(s))
         .map((page) => ({ page, why: "no max-image-preview:large" })),
     );
 

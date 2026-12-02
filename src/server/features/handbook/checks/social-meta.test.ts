@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PageSnapshot } from "@/server/features/handbook/contracts/collectors";
 import { context, ORIGIN, snapshot, statusOf } from "./check-test-fixtures";
+import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
 import { socialMetaCheck } from "./social-meta";
 
 function page(path: string, og: Record<string, string> = {}): PageSnapshot {
@@ -57,5 +58,51 @@ describe("crawl.social-meta", () => {
   it("passes P4-11 when max-image-preview:large is present", async () => {
     const result = await run([page("/a")]);
     expect(statusOf(result, "P4-11")).toBe("PASS");
+  });
+});
+
+// WO-B30-001: apexhm.com pages carried two robots metas; only the last was read.
+describe("crawl.social-meta merged robots metas (WO-B30-001)", () => {
+  const fromHtml = (path: string, metas: string): PageSnapshot => {
+    const base = page(path);
+    const parsed = extractHtmlFacts(
+      `<html><head>${metas}</head><body></body></html>`,
+      base.url,
+    ).head;
+    return { ...base, head: { ...base.head, robotsMeta: parsed.robotsMeta } };
+  };
+  const tag = (content: string) => `<meta name="robots" content="${content}">`;
+
+  it("reads max-image-preview:large from any robots meta", async () => {
+    const result = await run([
+      fromHtml("/a", tag("max-image-preview:large") + tag("noodp")),
+    ]);
+    expect(statusOf(result, "P4-11")).toBe("PASS");
+  });
+
+  it("still opens P4-11 when no tag allows a large preview", async () => {
+    const result = await run([fromHtml("/a", tag("noodp") + tag("noodp"))]);
+    expect(statusOf(result, "P4-11")).toBe("OPEN");
+  });
+
+  it("lets the most restrictive max-image-preview win", async () => {
+    const result = await run([
+      fromHtml(
+        "/a",
+        tag("max-image-preview:large") + tag("max-image-preview:none"),
+      ),
+    ]);
+    expect(statusOf(result, "P4-11")).toBe("OPEN");
+  });
+
+  it("treats noindex in either tag as noindex", async () => {
+    for (const metas of [
+      tag("index") + tag("noindex"),
+      tag("noindex") + tag("index"),
+    ]) {
+      const result = await run([fromHtml("/a", metas)]);
+      expect(statusOf(result, "P4-11")).not.toBe("OPEN");
+      expect(result.findings).toEqual([]);
+    }
   });
 });

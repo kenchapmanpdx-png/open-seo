@@ -79,4 +79,22 @@ describe("extractHtmlFacts markup", () => {
       { h2: 1, text: "Second" },
     ]);
   });
+
+  it("merges every robots meta into one directive set (WO-B30-001)", () => {
+    const head = (metas: string) =>
+      extractHtmlFacts(`<html><head>${metas}</head></html>`, "https://x.test/")
+        .head;
+    const robots = (c: string) => `<meta name="robots" content="${c}">`;
+    expect(head(robots("noindex") + robots("noindex")).robotsMeta).toBe(
+      "noindex",
+    );
+    expect(
+      head(robots("max-image-preview:large") + robots("noodp")).robotsMeta,
+    ).toBe("max-image-preview:large, noodp");
+    const bot = head(
+      '<meta name="googlebot" content="nosnippet"><meta name="googlebot" content="noindex">',
+    );
+    expect(bot.meta.googlebot).toBe("nosnippet, noindex");
+    expect(bot.robotsMeta).toBeNull();
+  });
 });
