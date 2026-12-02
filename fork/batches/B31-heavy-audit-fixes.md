@@ -58,7 +58,7 @@ Inputs: this file, `fork/reports/B30.md`, `fork/reports/field-round-b30-2026-12-
 ### WO-B31-007 — weekly ops summary without a session
 
 - Evidence: the MAINTENANCE loop log has no M5 row since B13 (2026-11-20); nothing starts M5. A red watchdog is a Windows toast only until `RESEND_API_KEY` + `HEALTH_ALERT_EMAIL` are set (Ken item).
-- Done when: `openseo-weekly.timer` (Sunday, after the self-test) runs a script (no LLM) that writes `ops status`, 7-day watchdog level changes and restart counts, self-test, backup age, disk and database size to `$OPS_EXCHANGE_DIR/ops-weekly-<date>.md` (default `seo-app-exchange/from-code/`) and one M5 row in the loop log.
+- Done when: `openseo-weekly.timer` (Sunday, after the self-test) runs a script (no LLM) that writes `ops status`, 7-day watchdog level changes and restart counts, self-test, backup age, disk and database size to `$OPS_EXCHANGE_DIR/ops-weekly-<date>.md` (default `seo-app-exchange/from-code/`) and one M5 row in the loop log. Plus `ops notify-test`: one test toast + email through the W8 path, printing only the HTTP status (lets Ken confirm the alert email after adding the `.env.local` lines).
 - Revert phrase: "no weekly summary".
 
 ### WO-B31-008 — field-test ledger and convergence current

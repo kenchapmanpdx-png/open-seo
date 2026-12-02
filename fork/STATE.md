@@ -143,7 +143,7 @@ Runs 1–112: `fork/reports/run-log-r001-r112.md`. Keep about the 10 newest runs
 | B23   | Opus 5.5 | 2026-11-25 | 2026-11-25 | fork/reports/B23.md |
 | B24   | Opus 5.5 | 2026-11-25 | 2026-11-25 | fork/reports/B24.md |
 | B25   | Opus 5.5 | 2026-11-25 | 2026-11-26 | fork/reports/B25.md |
-| B26   | Opus 5.5 | 2026-11-27 | 2026-11-27 | fork/reports/B26.md |
+| B26   | Opus 5.5 | 2026-11-27 | 2026-11-28 | fork/reports/B26.md |
 | B27   | Opus 5.5 | 2026-11-28 | 2026-11-28 | fork/reports/B27.md |
 | B28   | Opus 5.5 | 2026-11-28 | 2026-11-29 | fork/reports/B28.md |
 | B29   | Opus 5.5 | 2026-11-28 | 2026-11-28 | fork/reports/B29.md |
