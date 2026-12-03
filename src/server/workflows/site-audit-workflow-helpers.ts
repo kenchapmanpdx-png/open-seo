@@ -300,6 +300,7 @@ export async function crawlPage(
         .length,
       images: analysis.images,
       links: analysis.links,
+      lightboxTargets: analysis.lightboxTargets,
       hasStructuredData: analysis.hasStructuredData,
       hreflangTags: analysis.hreflangTags,
       isIndexable,

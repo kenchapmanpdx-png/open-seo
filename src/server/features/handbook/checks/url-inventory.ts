@@ -8,6 +8,7 @@ import {
   missingRobotsHosts,
   normalizeUrl,
   sitemapKey,
+  sitemapLineFix,
   originUrl,
   parseUrl,
   pathOf,
@@ -195,7 +196,7 @@ function robotsSitemapLine(
       declared.length === 0
         ? "robots.txt declares no sitemap"
         : broken.join("\n"),
-    fix: "Point a `Sitemap:` line in robots.txt at the live sitemap (index) URL.",
+    fix: sitemapLineFix(sitemap, declared.length),
     fixability: "FIXABLE",
     effort: "S",
     urls: [robotsUrl],

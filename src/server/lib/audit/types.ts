@@ -92,6 +92,11 @@ export interface PageAnalysis {
 
   // Links (normalized, deduped by target)
   links: PageLink[];
+  /**
+   * Pages a script opens in a lightbox instead of linking them:
+   * `<a href="#" data-src="/page">`. Crawl discovery only, never a link.
+   */
+  lightboxTargets: string[];
 
   // Structured data
   hasStructuredData: boolean;
@@ -171,6 +176,8 @@ export interface CrawledPageResult {
   imagesMissingAlt: number;
   images: Array<{ src: string | null; alt: string | null }>;
   links: PageLink[];
+  /** See PageAnalysis.lightboxTargets. Not persisted. */
+  lightboxTargets?: string[];
   hasStructuredData: boolean;
   hreflangTags: string[];
   isIndexable: boolean;

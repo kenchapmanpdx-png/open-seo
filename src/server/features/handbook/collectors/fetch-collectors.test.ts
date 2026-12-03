@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { CollectorContext } from "@/server/features/handbook/contracts/collectors";
+import type {
+  CollectedData,
+  CollectorContext,
+} from "@/server/features/handbook/contracts/collectors";
 import { snapshot } from "@/server/features/handbook/checks/check-test-fixtures";
 import {
   llmsCollector,
@@ -206,6 +209,77 @@ describe("variants collector section probes", () => {
     expect(unknown).toEqual([
       "",
       ...Array.from({ length: 10 }, (_, i) => `/s${10 - i}`),
+    ]);
+  });
+});
+
+// apexhm.com (B31 WO-001): robots.txt names /wp-sitemap.xml (404) while the
+// SEO plugin serves /sitemap_index.xml; 25 pages listed only there were
+// never read and "No XML sitemap" was reported.
+const robots = (sitemaps: string[]): Partial<CollectedData> => ({
+  robots: {
+    status: "ok",
+    hosts: [
+      {
+        host: "example.com",
+        status: 200,
+        storageKey: null,
+        groups: [],
+        sitemaps,
+        parseWarnings: [],
+      },
+    ],
+    decisions: [],
+  },
+});
+
+const ctxServing = (bodies: Record<string, string>): CollectorContext => ({
+  runId: "r1",
+  origin: ORIGIN,
+  fetch: async (url) => {
+    const body = bodies[new URL(url).pathname];
+    return {
+      url,
+      finalUrl: url,
+      status: body ? 200 : 404,
+      headers: [],
+      body: body ?? "",
+      truncated: false,
+      redirectChain: [],
+      timingMs: 1,
+    };
+  },
+  fetchOffsite: () => Promise.reject(new Error("unused")),
+  storeBody: async (kind, url) => `${kind}:${url}`,
+  log: () => {},
+});
+
+describe("sitemap collector fallback locations", () => {
+  it("reads /sitemap_index.xml when the declared sitemap is a 404", async () => {
+    const data = await sitemapCollector.collect(
+      ctxServing({
+        "/sitemap_index.xml": `<sitemapindex><sitemap><loc>${ORIGIN}/page-sitemap.xml</loc></sitemap></sitemapindex>`,
+        "/page-sitemap.xml": `<urlset><url><loc>${ORIGIN}/a</loc></url></urlset>`,
+      }),
+      robots([`${ORIGIN}/wp-sitemap.xml`]),
+    );
+    if (data.status !== "ok") throw new Error(data.reason);
+    expect(data.urls.map((u) => u.loc)).toEqual([`${ORIGIN}/a`]);
+    expect(data.sources.map((s) => [s.url, s.status])).toEqual([
+      [`${ORIGIN}/wp-sitemap.xml`, 404],
+      [`${ORIGIN}/sitemap_index.xml`, 200],
+      [`${ORIGIN}/page-sitemap.xml`, 200],
+    ]);
+  });
+
+  it("lists every location tried when none has a sitemap", async () => {
+    const data = await sitemapCollector.collect(ctxServing({}), robots([]));
+    if (data.status !== "ok") throw new Error(data.reason);
+    expect(data.urls).toEqual([]);
+    expect(data.sources.map((s) => s.url)).toEqual([
+      `${ORIGIN}/sitemap.xml`,
+      `${ORIGIN}/sitemap_index.xml`,
+      `${ORIGIN}/wp-sitemap.xml`,
     ]);
   });
 });

@@ -5,6 +5,7 @@ import {
   bareHost,
   createResult,
   normalizeUrl,
+  readableSitemap,
   sitemapKey,
   parseUrl,
   pathOf,
@@ -133,9 +134,9 @@ export const hiddenPagesCheck: HandbookCheck = {
         evidenceRefs: [
           out.evidence(
             "sitemap",
-            sitemap.sources[0]?.url ?? ctx.origin,
+            readableSitemap(sitemap)?.url ?? ctx.origin,
             listedHidden.map((h) => `${h.url} — ${h.why}`).join("\n"),
-            sitemap.sources[0]?.storageKey,
+            readableSitemap(sitemap)?.storageKey,
           ),
         ],
       });

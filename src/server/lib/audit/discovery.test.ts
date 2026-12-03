@@ -76,6 +76,34 @@ describe("discoverUrls", () => {
 
     expect(urls).toContain("https://example.com/");
   });
+
+  // apexhm.com: robots.txt names /wp-sitemap.xml (404) while the SEO plugin
+  // serves /sitemap_index.xml, so 25 pages linked nowhere were never audited.
+  it("reads /sitemap_index.xml when robots.txt names a sitemap that is gone", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url.endsWith("/robots.txt")) {
+          return Promise.resolve(
+            new Response(
+              "User-agent: *\nSitemap: https://example.com/wp-sitemap.xml",
+            ),
+          );
+        }
+        return Promise.resolve(
+          url.endsWith("/sitemap_index.xml")
+            ? new Response(sitemapXml(["https://example.com/orphan/"]), {
+                headers: { "content-type": "application/xml" },
+              })
+            : new Response("Not found", { status: 404 }),
+        );
+      }),
+    );
+
+    const { urls } = await discoverUrls("https://example.com", 10);
+
+    expect(urls).toEqual(["https://example.com/orphan/"]);
+  });
 });
 
 describe("parseRobotsTxt", () => {

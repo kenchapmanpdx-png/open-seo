@@ -7,6 +7,7 @@ import {
   pathOf,
   parseUrl,
   siteUrl,
+  readableSitemap,
   sitemapKey,
 } from "./support";
 
@@ -105,9 +106,9 @@ export const crawlCoverageCheck: HandbookCheck = {
       out.pass("P3-13", note, [
         out.evidence(
           "sitemap",
-          sitemap.sources[0]?.url ?? ctx.origin,
+          readableSitemap(sitemap)?.url ?? ctx.origin,
           `${note}\nsitemap-only:\n${sitemapOnly.slice(0, 30).join("\n")}\ncrawled-only:\n${crawledOnly.slice(0, 30).join("\n")}\nJS-only (render-discovered):\n${jsOnly.slice(0, 20).join("\n")}`,
-          sitemap.sources[0]?.storageKey,
+          readableSitemap(sitemap)?.storageKey,
         ),
       ]);
     } else {

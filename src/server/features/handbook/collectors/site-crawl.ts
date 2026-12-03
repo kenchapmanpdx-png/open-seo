@@ -234,7 +234,7 @@ async function crawl(
       if (snapshots.length % 10 === 0) ctx.progress?.(snapshots.length);
       extras.set(snapshot.url, page.extra);
       if (options.followLinks && page.snapshot.status === 200) {
-        for (const link of sameHostLinks(page.snapshot)) discover(link, "raw");
+        for (const link of crawlTargets(page)) discover(link, "raw");
       }
     }
   }
@@ -427,10 +427,23 @@ export function renderOnlyLinks(
   return [...out];
 }
 
-function sameHostLinks(snapshot: PageSnapshot): string[] {
-  const host = new URL(snapshot.url).host;
-  return snapshot.links.flatMap((link) => {
-    const target = normalize(link.href);
+/**
+ * Same-host pages a fetched page leads to: its links, and the pages it opens
+ * in a lightbox (`<a href="#" data-src>`, B31 WO-001), so the page set does
+ * not depend on which device copy the site's cache holds. The lightbox
+ * targets are discovery only: `snapshot.links` is unchanged.
+ */
+function crawlTargets(page: {
+  snapshot: PageSnapshot;
+  extra: PageExtra;
+}): string[] {
+  const host = new URL(page.snapshot.url).host;
+  const hrefs = [
+    ...page.snapshot.links.map((link) => link.href),
+    ...page.extra.lightboxTargets,
+  ];
+  return hrefs.flatMap((href) => {
+    const target = normalize(href);
     return target && new URL(target).host === host ? [target] : [];
   });
 }

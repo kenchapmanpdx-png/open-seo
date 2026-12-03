@@ -306,6 +306,7 @@ export async function discoverUrls(
   let fetchedDocs = 0;
   let failedDocs = 0;
   let timedOutDocs = 0;
+  let triedFallbacks = false;
 
   while (queue.length > 0 && allUrls.size < maxDiscoveredUrls) {
     if (fetchedDocs >= MAX_SITEMAP_DOCS) {
@@ -359,6 +360,16 @@ export async function discoverUrls(
         }
       }),
     );
+    // SEO plugins serve a sitemap at these paths without naming it in
+    // robots.txt, or beside a stale `Sitemap:` line. Tried once, and only
+    // when the locations above listed nothing.
+    if (queue.length === 0 && allUrls.size === 0 && !triedFallbacks) {
+      triedFallbacks = true;
+      queue.push(
+        { url: `${origin}/sitemap_index.xml`, depth: MAX_SITEMAP_DEPTH },
+        { url: `${origin}/wp-sitemap.xml`, depth: MAX_SITEMAP_DEPTH },
+      );
+    }
   }
 
   if (failedDocs > 0) {

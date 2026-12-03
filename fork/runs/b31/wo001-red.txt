@@ -1,0 +1,115 @@
+ ❯ src/server/features/handbook/collectors/fetch-collectors.test.ts:263:41
+    261|     );
+    262|     if (data.status !== "ok") throw new Error(data.reason);
+    263|     expect(data.urls.map((u) => u.loc)).toEqual([`${ORIGIN}/a`]);
+       |                                         ^
+    264|     expect(data.sources.map((s) => [s.url, s.status])).toEqual([
+    265|       [`${ORIGIN}/wp-sitemap.xml`, 404],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/server/features/handbook/collectors/fetch-collectors.test.ts > sitemap collector fallback locations > lists every location tried when none has a sitemap
+AssertionError: expected [ 'https://example.com/sitemap.xml' ] to deeply equal [ …(3) ]
+
+- Expected
++ Received
+
+  [
+    "https://example.com/sitemap.xml",
+-   "https://example.com/sitemap_index.xml",
+-   "https://example.com/wp-sitemap.xml",
+  ]
+
+ ❯ src/server/features/handbook/collectors/fetch-collectors.test.ts:275:44
+    273|     if (data.status !== "ok") throw new Error(data.reason);
+    274|     expect(data.urls).toEqual([]);
+    275|     expect(data.sources.map((s) => s.url)).toEqual([
+       |                                            ^
+    276|       `${ORIGIN}/sitemap.xml`,
+    277|       `${ORIGIN}/sitemap_index.xml`,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/server/features/handbook/collectors/site-crawl.test.ts > lightbox link targets > reads same-host pages named only in an anchor's data-src / data-href, without counting them as links
+AssertionError: expected [ 'https://example.com/' ] to deeply equal [ 'https://example.com/', …(2) ]
+
+- Expected
++ Received
+
+  [
+    "https://example.com/",
+-   "https://example.com/funnels/a-site-1.secure-clix.com",
+-   "https://example.com/funnels/b",
+  ]
+
+ ❯ src/server/features/handbook/collectors/site-crawl.test.ts:344:46
+    342|     const data = await pages.collect(lightboxCtx, { robots: collected.…
+    343|     if (data.status !== "ok") throw new Error(data.reason);
+    344|     expect(data.snapshots.map((s) => s.url)).toEqual([
+       |                                              ^
+    345|       `${ORIGIN}/`,
+    346|       `${ORIGIN}/funnels/a-site-1.secure-clix.com`,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  3 failed | 14 passed (17)
+   Start at  23:14:55
+   Duration  2.54s (transform 59%, import 37%, tests 4%)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/server/workflows/siteAuditWorkflowCrawl.test.ts > lightbox link targets > queues a same-origin page named only in an anchor's data-src, without storing it as a link
+AssertionError: expected { …(4) } to match object { discovered: [ { …(2) }, { …(2) } ] }
+(3 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "discovered": [
+-     {
+-       "depth": 1,
+-       "url": "https://example.com/funnels/a-site-1.secure-clix.com",
+-     },
+-     {
+-       "depth": 1,
+-       "url": "https://example.com/funnels/b",
+-     },
+-   ],
++   "discovered": [],
+  }
+
+ ❯ src/server/workflows/siteAuditWorkflowCrawl.test.ts:448:50
+    446|     await vi.runAllTimersAsync();
+--
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/server/lib/audit/discovery.test.ts > discoverUrls > reads /sitemap_index.xml when robots.txt names a sitemap that is gone
+AssertionError: expected [] to deeply equal [ 'https://example.com/orphan/' ]
+
+- Expected
++ Received
+
+- [
+-   "https://example.com/orphan/",
+- ]
++ []
+
+ ❯ src/server/lib/audit/discovery.test.ts:105:18
+    103|     const { urls } = await discoverUrls("https://example.com", 10);
+    104|
+    105|     expect(urls).toEqual(["https://example.com/orphan/"]);
+       |                  ^
+    106|   });
+    107| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 20 passed (22)
+   Start at  23:16:56
+   Duration  1.20s (tests 35%, transform 33%, import 32%, worker 1%)
+

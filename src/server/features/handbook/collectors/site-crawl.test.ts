@@ -303,3 +303,57 @@ describe("crawl time budget", () => {
     expect(most).toBe(1);
   });
 });
+
+// apexhm.com (B31 WO-001): funnel pages are linked as
+// `<a href="#" data-src="/funnels/x">` for every non-phone user agent, so a
+// crawl that follows `href` alone reads them only when the site's cache
+// happens to hold the phone copy.
+const page = (body: string) =>
+  `<html><head><title>T</title></head><body>${body}</body></html>`;
+
+describe("lightbox link targets", () => {
+  const site: Record<string, string> = {
+    "/": page(
+      `<a href="#" data-src="${ORIGIN}/funnels/a-site-1.secure-clix.com">Open</a>` +
+        `<a data-href="/funnels/b">Menu</a>` +
+        `<a href="#" data-src="/img/photo.jpg">Photo</a>` +
+        `<a href="#" data-src="https://other.com/x">Off-site</a>`,
+    ),
+  };
+  const lightboxCtx: CollectorContext = {
+    ...ctx,
+    fetch: async (url) => {
+      fetched.push(url);
+      return {
+        url,
+        finalUrl: url,
+        status: 200,
+        headers: [["content-type", "text/html"]],
+        body: site[new URL(url).pathname] ?? page("<p>hi</p>"),
+        truncated: false,
+        redirectChain: [],
+        timingMs: 1,
+      };
+    },
+  };
+
+  it("reads same-host pages named only in an anchor's data-src / data-href, without counting them as links", async () => {
+    fetched.length = 0;
+    const { pages } = createCrawlCollectors({
+      followLinks: true,
+      maxPages: 10,
+    });
+    const data = await pages.collect(lightboxCtx, { robots: collected.robots });
+    if (data.status !== "ok") throw new Error(data.reason);
+    expect(data.snapshots.map((s) => s.url)).toEqual([
+      `${ORIGIN}/`,
+      `${ORIGIN}/funnels/a-site-1.secure-clix.com`,
+      `${ORIGIN}/funnels/b`,
+    ]);
+    expect(data.snapshots[0]?.links.map((l) => l.href)).toEqual([
+      `${ORIGIN}/#`,
+      `${ORIGIN}/#`,
+      `${ORIGIN}/#`,
+    ]);
+  });
+});

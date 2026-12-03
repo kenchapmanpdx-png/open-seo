@@ -202,6 +202,70 @@ describe("crawl.url-inventory", () => {
   });
 });
 
+// apexhm.com (B31 WO-001): robots.txt names a 404; the sitemap lives elsewhere.
+describe("crawl.url-inventory declared sitemap is dead, another location works", () => {
+  it("reports the dead Sitemap: line with the working URL in the fix, and no 'No XML sitemap'", async () => {
+    const result = await urlInventoryCheck.run(
+      context({
+        sitemap: {
+          status: "ok",
+          sources: [
+            {
+              url: `${ORIGIN}/wp-sitemap.xml`,
+              status: 404,
+              kind: "invalid",
+              storageKey: null,
+              errors: ["HTTP 404"],
+            },
+            {
+              url: `${ORIGIN}/sitemap_index.xml`,
+              status: 200,
+              kind: "index",
+              storageKey: null,
+              errors: [],
+            },
+            {
+              url: `${ORIGIN}/page-sitemap.xml`,
+              status: 200,
+              kind: "urlset",
+              storageKey: null,
+              errors: [],
+            },
+          ],
+          urls: [
+            {
+              loc: `${ORIGIN}/`,
+              lastmod: null,
+              source: `${ORIGIN}/page-sitemap.xml`,
+            },
+          ],
+        },
+        robots: {
+          status: "ok",
+          hosts: [
+            {
+              host: "example.com",
+              status: 200,
+              storageKey: null,
+              groups: [],
+              sitemaps: [`${ORIGIN}/wp-sitemap.xml`],
+              parseWarnings: [],
+            },
+          ],
+          decisions: [],
+        },
+        pages: { status: "ok", snapshots: [snapshot("/")] },
+      }),
+    );
+    expect(result.findings.map((f) => [f.title, f.fix])).toEqual([
+      [
+        "robots.txt Sitemap: line does not resolve",
+        `Point the \`Sitemap:\` line in robots.txt at ${ORIGIN}/sitemap_index.xml (the sitemap found on this site).`,
+      ],
+    ]);
+  });
+});
+
 // WO-B21-003: aweandorderorganizing.com (https) lists its pages as http://
 // in the sitemap. One defect (wrong scheme) read as "redirects" + "missing".
 const http = (path: string) => `http://example.com${path}`;

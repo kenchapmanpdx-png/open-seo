@@ -4,7 +4,10 @@ import type {
   FindingDraft,
   ItemVerdict,
 } from "@/server/features/handbook/contracts/check";
-import type { RobotsHost } from "@/server/features/handbook/contracts/collectors";
+import type {
+  RobotsHost,
+  SitemapData,
+} from "@/server/features/handbook/contracts/collectors";
 import type { EvidenceKind } from "@/server/features/handbook/contracts/registry-types";
 
 /**
@@ -172,4 +175,26 @@ export function textValue(value: unknown): string | null {
   for (const v of Array.isArray(value) ? value : [value])
     if (typeof v === "string" && v.trim()) return v.trim();
   return null;
+}
+
+/**
+ * The sitemap file to cite as evidence: the first one that parsed (a dead
+ * declared location can precede it, B31 WO-001), else the first tried.
+ */
+export function readableSitemap(sitemap: SitemapData) {
+  return (
+    sitemap.sources.find((s) => s.kind !== "invalid") ?? sitemap.sources[0]
+  );
+}
+
+/** P3-19 fix: names the sitemap the run did find when robots.txt does not. */
+export function sitemapLineFix(sitemap: SitemapData, declared: number) {
+  const working = sitemap.sources.find((s) => s.kind !== "invalid")?.url;
+  if (!working)
+    return "Point a `Sitemap:` line in robots.txt at the live sitemap (index) URL.";
+  const lead =
+    declared === 0
+      ? "Add a `Sitemap:` line to robots.txt pointing"
+      : "Point the `Sitemap:` line in robots.txt";
+  return `${lead} at ${working} (the sitemap found on this site).`;
 }

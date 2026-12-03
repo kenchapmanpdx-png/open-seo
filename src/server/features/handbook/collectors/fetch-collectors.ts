@@ -1,5 +1,5 @@
-import { XMLParser } from "fast-xml-parser";
 import { sort } from "remeda";
+import { parseSitemapXml, salvageSitemapXml } from "./sitemap-xml";
 import { decide, parseRobots } from "@/server/features/handbook/engine/robots";
 import { siblingHosts } from "@/server/features/handbook/engine/safe-fetch";
 import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
@@ -128,12 +128,11 @@ export const robotsCollector: Collector<"robots"> = {
   },
 };
 
-const xml = new XMLParser({ ignoreAttributes: true, parseTagValue: false });
-
-function asArray(value: unknown): unknown[] {
-  if (value === undefined) return [];
-  return Array.isArray(value) ? value : [value];
-}
+const FALLBACK_SITEMAP_PATHS = [
+  "/sitemap.xml",
+  "/sitemap_index.xml",
+  "/wp-sitemap.xml",
+];
 
 export const sitemapCollector: Collector<"sitemap"> = {
   key: "sitemap",
@@ -143,15 +142,23 @@ export const sitemapCollector: Collector<"sitemap"> = {
       collected.robots?.status === "ok"
         ? collected.robots.hosts.flatMap((h) => h.sitemaps)
         : [];
-    const queue =
-      declared.length > 0
-        ? [...declared]
-        : [new URL("/sitemap.xml", ctx.origin).href];
+    // B31 WO-001: when the declared locations hold no sitemap, the usual
+    // ones are tried in turn (apexhm.com: robots.txt names a 404 while
+    // /sitemap_index.xml lists 25 pages linked nowhere). The first that
+    // answers with a sitemap wins; the misses before it are not recorded.
+    const fallbacks = FALLBACK_SITEMAP_PATHS.map(
+      (path) => new URL(path, ctx.origin).href,
+    ).filter((url) => !declared.includes(url));
+    const queue = [...declared];
+    const misses: SitemapData["sources"][number][] = [];
+    const found = () => sources.some((s) => s.kind !== "invalid");
     const sources: SitemapData["sources"][number][] = [];
     const urls: SitemapData["urls"][number][] = [];
     const seen = new Set<string>();
-    while (queue.length > 0 && sources.length < MAX_SITEMAPS) {
-      const url = queue.shift() ?? "";
+    for (;;) {
+      const fallback = queue.length === 0 && !found();
+      const url = queue.shift() ?? (fallback ? fallbacks.shift() : undefined);
+      if (url === undefined || sources.length >= MAX_SITEMAPS) break;
       if (seen.has(url)) continue;
       seen.add(url);
       // One retry on 5xx: a transient 503 on the sitemap drops every
@@ -165,7 +172,7 @@ export const sitemapCollector: Collector<"sitemap"> = {
         const error = res
           ? `HTTP ${res.status}`
           : "fetch failed or out of scope";
-        sources.push({
+        (fallback ? misses : sources).push({
           url,
           status: res?.status ?? 0,
           kind: "invalid",
@@ -202,15 +209,11 @@ export const sitemapCollector: Collector<"sitemap"> = {
         ...(res.truncated ? { truncated: true as const } : {}),
       });
     }
+    // No sitemap anywhere: every location tried is evidence for P3-12.
+    if (!found()) sources.push(...misses);
     return { status: "ok", sources, urls };
   },
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
-
-const textOf = (value: unknown) =>
-  typeof value === "string" ? value.trim() : null;
 
 const declaredBytes = (headers: ReadonlyArray<readonly [string, string]>) => {
   const value = headers.find(
@@ -219,72 +222,6 @@ const declaredBytes = (headers: ReadonlyArray<readonly [string, string]>) => {
   const n = Number(value);
   return value && Number.isFinite(n) ? n : null;
 };
-
-const XML_ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-};
-
-/**
- * WO-B28-002 #8: a sitemap past the fetch byte cap cannot be parsed as XML;
- * its `<loc>` values up to the cap are still read (the file is not broken,
- * the app stopped reading). Root by the first `<sitemapindex` / `<urlset`.
- */
-function salvageSitemapXml(body: string) {
-  const locs = [...body.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map((m) =>
-    m[1].replace(/&(amp|lt|gt|quot|apos);/g, (_, e: string) => XML_ENTITIES[e]),
-  );
-  const index = /<sitemapindex[\s>]/.test(body);
-  return {
-    kind: index ? ("index" as const) : ("urlset" as const),
-    entries: index ? [] : locs.map((loc) => ({ loc, lastmod: null })),
-    children: index ? locs : [],
-    errors: [] as string[],
-  };
-}
-
-/** `<urlset>` → entries; `<sitemapindex>` → child sitemap URLs. */
-function parseSitemapXml(body: string) {
-  const entries: { loc: string; lastmod: string | null }[] = [];
-  const children: string[] = [];
-  let doc: unknown;
-  try {
-    doc = xml.parse(body);
-  } catch (error) {
-    return {
-      kind: "invalid" as const,
-      entries,
-      children,
-      errors: [`XML parse error: ${String(error)}`],
-    };
-  }
-  const root = isRecord(doc) ? doc : {};
-  const index = root.sitemapindex;
-  const urlset = root.urlset;
-  if (isRecord(index)) {
-    for (const s of asArray(index.sitemap).filter(isRecord)) {
-      const loc = textOf(s.loc);
-      if (loc) children.push(loc);
-    }
-    return { kind: "index" as const, entries, children, errors: [] };
-  }
-  if (isRecord(urlset)) {
-    for (const u of asArray(urlset.url).filter(isRecord)) {
-      const loc = textOf(u.loc);
-      if (loc) entries.push({ loc, lastmod: textOf(u.lastmod) });
-    }
-    return { kind: "urlset" as const, entries, children, errors: [] };
-  }
-  return {
-    kind: "invalid" as const,
-    entries,
-    children,
-    errors: ["root element is neither <urlset> nor <sitemapindex>"],
-  };
-}
 
 const MD_MIRROR_BASE = 5;
 

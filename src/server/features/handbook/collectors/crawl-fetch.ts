@@ -1,5 +1,6 @@
 import { pageBlocks } from "../engine/boilerplate";
 import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
+import { lightboxTargets } from "@/server/features/handbook/engine/lightbox-targets";
 import { mainTextFacts } from "@/server/features/handbook/engine/minhash";
 import { scanAiAddressed } from "@/server/features/handbook/engine/ai-addressed";
 import { crawlFetch } from "@/server/features/handbook/engine/interstitial";
@@ -20,6 +21,8 @@ export type PageExtra = {
   blocks: string[];
   /** Answered only to the short app name (WO-B27-001). */
   shortName: boolean;
+  /** `<a data-src / data-href>` targets: discovery only (B31 WO-001). */
+  lightboxTargets: string[];
 };
 
 const HTML_TYPE = /text\/html|application\/xhtml/i;
@@ -75,6 +78,7 @@ export async function fetchPage(
       bytes: bytes.byteLength,
       blocks,
       shortName: res.shortName === true,
+      lightboxTargets: isHtml ? lightboxTargets(res.body, res.finalUrl) : [],
     },
   };
 }

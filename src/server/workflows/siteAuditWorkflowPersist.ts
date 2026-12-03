@@ -97,6 +97,17 @@ export async function persistCrawledPages(input: {
     if (targets.length > 0) {
       links.push({ pageId: page.id, url: page.url, targets });
     }
+    // Crawled like a link, so the page set does not depend on which device
+    // copy the site's cache served; not stored as a link.
+    for (const target of page.lightboxTargets ?? []) {
+      if (
+        discovered.size < MAX_DISCOVERED_PER_BATCH &&
+        !discovered.has(target) &&
+        shouldQueueCrawlLink(target, origin, robots, sitePlatform)
+      ) {
+        discovered.set(target, childDepth);
+      }
+    }
 
     // Redirect targets continue the same navigation path: same depth.
     if (

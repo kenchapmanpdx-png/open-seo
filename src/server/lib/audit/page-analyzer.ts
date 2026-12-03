@@ -34,6 +34,7 @@ const MAX_ANCHOR_CHARS = 200;
  * arrays saturate at the cap on such pathological pages.
  */
 const MAX_EXTRACTED_LINKS = 1_000;
+const MAX_LIGHTBOX_TARGETS = 100;
 const MAX_EXTRACTED_IMAGES = 1_000;
 // Common app entry points. Scripts alone also appear on ordinary HTML pages.
 const APP_ROOT_IDS = new Set(["root", "app", "__next", "__nuxt"]);
@@ -146,6 +147,7 @@ export function analyzeHtml(
 
   const images: Array<{ src: string | null; alt: string | null }> = [];
   const linksByTarget = new Map<string, PageLink>();
+  const lightboxTargets = new Set<string>();
   let openAnchor: OpenAnchor | null = null;
 
   // Visible text: prefer text inside an explicit <body>; when the document
@@ -189,6 +191,14 @@ export function analyzeHtml(
       canonical ??= attribs["href"] ?? null;
     } else if (attribs["rel"] === "alternate" && attribs["hreflang"]) {
       hreflangTags.push(attribs["hreflang"]);
+    }
+  };
+
+  const addLightboxTarget = (target: string | undefined) => {
+    if (!target || lightboxTargets.size >= MAX_LIGHTBOX_TARGETS) return;
+    const resolved = normalizeUrl(target, pageUrl);
+    if (resolved && isSameOrigin(resolved, pageUrl)) {
+      lightboxTargets.add(resolved);
     }
   };
 
@@ -268,6 +278,8 @@ export function analyzeHtml(
             // HTML forbids nested <a>; browsers implicitly close the open
             // one, and the tokenizer has no tree correction, so mirror that.
             closeAnchor();
+            addLightboxTarget(attribs["data-src"]);
+            addLightboxTarget(attribs["data-href"]);
             const href = attribs["href"];
             if (href && !SKIPPED_LINK_PROTOCOLS.test(href)) {
               openAnchor = {
@@ -353,6 +365,7 @@ export function analyzeHtml(
       images.length === 0,
     images,
     links: Array.from(linksByTarget.values()),
+    lightboxTargets: Array.from(lightboxTargets),
     hasStructuredData,
     hreflangTags,
   };
