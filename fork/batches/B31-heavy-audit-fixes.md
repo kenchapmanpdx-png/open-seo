@@ -2,11 +2,11 @@
 
 HOLD. Runs only after Ken says "run the list"; the chat then sets STATE (`current_batch: B31`, `status: not-started`, B31 row `todo`). Until then STATE keeps `status: done` and the B31 row `hold`.
 Source: Project chat audit 2026-12-02 (Project doc `claude/seo-app-v2-audit_2026-12-02_0230.md`). Repo state audited: `4c20ab11` (B30 done, tag `handbook-v3.18.0`).
-Inputs: this file, `fork/reports/B30.md`, `fork/reports/field-round-b30-2026-12-01.md`, `fork/reports/field-apexhm.com-2026-12-01.md`, `fork/FORK.md`, `fork/MAINTENANCE.md`.
+Inputs: this file, `fork/reports/B30.md`, `fork/reports/field-round-b30-2026-12-01.md`, `fork/reports/field-apexhm.com-2026-12-01.md`, `fork/FORK.md`, `fork/MAINTENANCE.md`. WO-001 / WO-013 cause and evidence: Project doc `claude/seo-app-v2-apexhm-skipped-pages-root-cause_2026-12-02_2230.md` (chat, 2026-12-02).
 
 ## Rules
 
-- HEAVY because of WO-012 (contract field). Every other WO stays deterministic and contract-free.
+- HEAVY because of WO-001 and WO-012 (contract fields). Every other WO stays deterministic and contract-free.
 - STATE protocol: never ask Ken; documented default + revert phrase in `fork/reports/B31.md` § Decisions.
 - B20 prevention: red test at the public entry point first (`fork/runs/b31/wo<NNN>-red.txt`) → class fix at one derivation point → guard. Each fix keeps its true case open.
 - Unaffiliated sites: read only, normal pacing, no contact.
@@ -20,7 +20,18 @@ Inputs: this file, `fork/reports/B30.md`, `fork/reports/field-round-b30-2026-12-
 ### WO-B31-001 — a site under the page limit is read in full, every run
 
 - Evidence: apexhm.com run `hb-ea597016` (B30 exit, Quick 50, site 38–39 pages) did not read `/funnels/jlodge-purchase-…` or `/funnels/jlodge-refinance-…` (both linked from the home page) and read `/funnels/jlodge-arm-…` instead. The B30 report names "crawl order variance in the upstream crawler" without a cause. SUPP-03, SUPP-06, P2-04, P5-09, P5-15 and P7-08 counts moved with the page set.
-- Done when: cause named from the two stored runs (page lists, home raw HTML links, crawl stage rows); class fix at one point; guard = BadGEO seed (home links ≥ 3 `noindex, nofollow` pages absent from the sitemap) read in full on two reruns; an under-limit run that leaves a discovered same-host HTML URL unread names it on the run page.
+- Cause (found 2026-12-02 by the chat; stored audit rows via the local MCP `get_audit_pages`, live probes; not crawl order: 39 < 50, nothing capped):
+  - The site renders its LeadPops funnel links by User-Agent. Smartphone UA → `<a href="https://apexhm.com/funnels/jlodge-…">`. Every other UA tested (`OpenSEO-Audit/1.0`, `Mozilla/5.0 (compatible; OpenSEO-Handbook/1.0; …)`, desktop Chrome, desktop Googlebot) → `<a href="#" data-fancybox-iframe="1" data-type="iframe" data-src="…/funnels/jlodge-…">` (header "FREE Tools" items: `data-src`, no `href`).
+  - Varnish caches one copy per URL for up to 1 h (`cache-control: max-age=3600`, `x-cache: Mortgage HIT/MISS`) and sends `Vary: Accept-Encoding` only: every client gets the copy of whoever filled the cache.
+  - Both crawlers follow `href` only, so a run reads a funnel page only when a page linking it was cached as the smartphone copy at crawl time. `hb-6e24de68` (2026-11-28): `/` smartphone copy (internal links 29 = 20 + 9 funnels; 9 funnels at depth 1), every other page desktop (20). `hb-ea597016` (2026-12-01): `/` desktop (20); `/adjustable-rate-mortgage/` smartphone (28 = 20 + 8 funnels incl. `arm`; funnels at depth 2). Live 2026-12-02, cache misses: smartphone `/` 29, desktop `/` 20, smartphone ARM 28, desktop ARM 20. Screaming Frog 2026-11-28 (same hour as `hb-6e24de68`): the same 9 funnels, every inlink from `/`.
+  - `jlodge-arm` is linked only from `/adjustable-rate-mortgage/` (the B30 report's "all three linked from the live home page" was wrong). The site has 19 funnel pages (7 in the header menu on every page + 12 page CTAs: `/` purchase + refinance, `/buy/` purchase, `/refinance/` refinance, 15-year, 30-year, ARM, FHA, VA, USDA, jumbo, 203k, HARP, reverse); all 200, `noindex, nofollow`. Per run: 10 (`hb-6e24de68`) and 11 (`hb-ea597016`) funnels unread; 9 (the 15-year … reverse CTAs) read by no run.
+  - Second gap, same site: robots.txt `Sitemap: https://apexhm.com/wp-sitemap.xml` answers 404; Yoast serves `/sitemap_index.xml` (5 child sitemaps, 55 `<loc>`). Handbook `sitemapCollector` reads only declared locations (`/sitemap.xml` only when none is declared), so the run said "No XML sitemap" (false; P3-19 "Sitemap: line does not resolve" is true) and never read 25 indexable, 200, self-canonical pages listed only there: `/test/`, `/thrive-test/`, `/homepage-2/`, `/sample-blog-post/`, `/landing-page-{1,2,3,4,5,7,8}/`, `/local-pros-in-{encinitas,la-jolla,solana-beach,del-mar,downtown-san-diego}/`, `/quick-quote/`, `/secure-application/`, `/about-jaxon-lodge/`, `/reviews/`, `/team-members-archive/`, `/testimonials/{hellen-lee,marcus-blifford,jason-petterson}/`, `/./blog/`.
+  - Site on 2026-12-02: 73 HTML pages = 29 linked + 19 funnels + 25 sitemap-only. Read: `hb-6e24de68` 38, `hb-ea597016` 37, Screaming Frog 38.
+- Fix (Handbook side; no upstream edit; contract minor bump + ADR):
+  - (a) `engine/html-facts.ts` records `data-src` / `data-href` of every `<a>` (with or without `href`); `site-crawl.ts` discovers same-host, page-like targets (no static-asset extension) as a new `DiscoveredBy` value `lightbox`. Never added to `links`: inlink counts, orphan and link checks unchanged. Result: the same URL set whichever copy the cache serves.
+  - (b) `sitemapCollector`: when no declared location yields `<urlset>` / `<sitemapindex>`, try `/sitemap.xml`, `/sitemap_index.xml`, `/wp-sitemap.xml` (each once, same 5xx retry); a working fallback is the sitemap (scope, in-sitemap, orphans); its source is marked `fallback`. P3-12 "No XML sitemap" only when every location fails; P3-19 names the working URL in its fix ("point the `Sitemap:` line at <url>").
+  - (c) Run page: an under-limit run that leaves a discovered same-host HTML URL unread names it (URL + reason).
+- Done when: red tests first at the public entry points (`fork/runs/b31/wo001-red.txt`); BadGEO seed: home links `/lightbox-only/` only through `<a href="#" data-src="/lightbox-only/">`, read on two reruns with identical page sets; collector guard: declared sitemap 404 + `/sitemap_index.xml` 200 → its URLs read, no P3-12, P3-19 names `/sitemap_index.xml`; apexhm.com Whole site rerun reads every live page on two reruns (73 on 2026-12-02; rebuild the expected list at run time from the live sitemap index + funnel `href` / `data-src`).
 - Revert phrase: none (defect).
 
 ### WO-B31-002 — hygiene findings never in Must / Should
@@ -88,9 +99,16 @@ Inputs: this file, `fork/reports/B30.md`, `fork/reports/field-round-b30-2026-12-
 - Evidence: SUPP rules get no item-status row (ADR-020), so "N resource URLs checked (cap 300)" is never stored (nwpersonaltraining.com).
 - Done when: additive coverage field (contract minor bump + ADR); the run page shows the cap note when the cap was hit.
 
+### WO-B31-013 — same URL, different HTML by device, cache not told (SUPP-33)
+
+- Evidence: apexhm.com, cache misses forced with a unique query string, 2026-12-02: smartphone UA vs desktop UA → internal `<a href>` links 29 vs 20 on `/`, 28 vs 20 on `/adjustable-rate-mortgage/`; `Vary: Accept-Encoding` only. The shared cache then serves whichever copy came first to every client (Googlebot Smartphone included) for up to 1 h, so what Google indexes depends on who filled the cache. Root cause of WO-001's run-to-run drift on the site side.
+- Rule: Google Search Central, "Mobile site and mobile-first indexing best practices" (last updated 2025-12-10): dynamic serving "relies on user-agent sniffing and the Vary: user-agent HTTP response header"; Google indexes the smartphone crawl. Handbook candidate SUPP-33 (old Project).
+- Done when: probe `/` + 2 template samples, each fetched twice with a unique query param (`?hb-device=<run8>-d` with the Handbook UA, `-m` with a smartphone browser UA; ≤ 6 requests per run); finding when the same-host `<a href>` sets differ and the plain URL's `Vary` lacks `User-Agent`; evidence = both link counts, the differing URLs (≤ 10), the `Vary` value; S3; nothing when a probe fails or the sets match; registry + tags; unit guard at the check entry point (BadGEO cannot vary by UA); apexhm opens it on `/` and `/adjustable-rate-mortgage/`.
+- Revert phrase: "no device probe".
+
 ### WO-B31-090 — exit
 
-- Session checks; BadGEO 0 / 0, GoodGEO 0; goldens Δ listed; in-app apexhm.com rerun reads every page; `fork/reports/B31.md` with Decisions (revert phrases); tag `handbook-v3.19.0`; copies to `seo-app-exchange/from-code/`.
+- Session checks; BadGEO 0 / 0, GoodGEO 0; goldens Δ listed; in-app apexhm.com Whole site rerun ×2 reads every live page (WO-001) and opens SUPP-33 (WO-013); `fork/reports/B31.md` with Decisions (revert phrases); tag `handbook-v3.19.0`; copies to `seo-app-exchange/from-code/`.
 
 ## Not in this batch
 
@@ -100,6 +118,9 @@ Inputs: this file, `fork/reports/B30.md`, `fork/reports/field-round-b30-2026-12-
 
 ## Residual weaknesses
 
-- SUPPORTED: WO-001's cause is unknown until the stored runs are compared; it may sit in upstream crawler code (then a hook-sized fix or ESCALATE).
+- Resolved 2026-12-02 (was SUPPORTED: "WO-001's cause is unknown until the stored runs are compared; it may sit in upstream crawler code (then a hook-sized fix or ESCALATE)"): cause found, site side + `href`-only discovery + declared-only sitemap; fix is Handbook-side, no upstream edit.
+- SUPPORTED: Site Audit (basic crawl) keeps upstream discovery (`href` + robots / `/sitemap.xml` only); on such sites its page count stays below Check a site's. Changing it is an upstream edit → ask Ken.
+- SUPPORTED: both crawlers read as desktop-class agents; Google indexes with a smartphone agent. On a dynamic-serving site the link graph the app judges is the desktop copy; WO-013 names such sites.
+- SPECULATIVE: `<a data-src>` on other sites may point at images or video in a lightbox; the page-like filter and the HTML content-type check drop them at the cost of a few fetches within the limit.
 - SPECULATIVE: the Anthropic endpoint may refuse temperature 0 for Sonnet 5.5 (WO-004 records it).
 - SPECULATIVE: separating AI findings (WO-003) may make Ken read them less; they stay one click away.

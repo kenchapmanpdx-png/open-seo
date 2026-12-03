@@ -32,6 +32,7 @@ Screaming Frog 23.1 export read in place (`seo-app-exchange/issues_reports/`, no
 ## Other changes vs the old run
 
 - Pages read 38 → 37 (audit 39 → 38): the upstream crawler did not reach `/funnels/jlodge-purchase-…` and `/funnels/jlodge-refinance-…` this time and found `/funnels/jlodge-arm-…` instead (all three linked from the live home page). Crawl order variance in the upstream crawler; B30 changed no crawl code. Counts that follow page count dropped by 1 (P4-08, P4-12, P7-02…P7-05, P8-01, P8-04).
+  - Corrected 2026-12-02 (chat): not crawl order, and `jlodge-arm` is linked only from `/adjustable-rate-mortgage/`. The site sends funnel links as `href` to smartphone user agents and as `data-src` lightbox links (no crawlable `href`) to every other agent, behind a Varnish cache that does not vary by User-Agent; a run reads only the funnels linked from pages cached as the smartphone copy at crawl time (2026-11-28: `/`; 2026-12-01: `/adjustable-rate-mortgage/`). The site has 19 funnels (the runs read 9 and 8) and 25 pages listed only in `/sitemap_index.xml` (robots.txt points to a 404 sitemap) that no run read: 73 pages, 37–38 read. Fix: B31 WO-001, WO-013.
 - P5-04 (LLM) 4 → 6 pages; it now names the `{STATE ABB}` placeholder (§3.2: TRUE).
 - SUPP-03 4 → 5 pages, SUPP-06 9 → 8, P2-04 9 → 8, P5-09 / P5-15 / P7-08 3 → 2: LLM / page-set variance; no rule change.
 
