@@ -2,13 +2,13 @@
 
 autonomy: AUTOPILOT (AUTOPILOT = unattended, BLUEPRINT §1.7; INTERACTIVE = Ken typed the command in a live session)
 mode: SINGLE (SINGLE = Opus 5.5 for every batch; SPLIT = fallback, BLUEPRINT §1.0)
-status: done (not-started | in-progress | needs-ken | done)
-needs_ken: ALL BATCHES DONE (B30 last). Items for Ken: § needs_ken detail below.
-current_batch: B30
-batch_file: fork/batches/B30-light-field-test-4.md + fork/batches/B30-addendum-run-the-list.md (addendum wins)
+status: not-started (not-started | in-progress | needs-ken | done)
+needs_ken: none for B31. Standing items for Ken: § needs_ken detail below.
+current_batch: B31
+batch_file: fork/batches/B31-heavy-audit-fixes.md
 required_model: Opus 5.5 (SINGLE)
 current_run: 123
-next_action: none — build complete (B30 last batch, status done). B31 (audit fixes, `fork/batches/B31-heavy-audit-fixes.md`) is written and on `hold` until Ken says "run the list"; the chat then sets `current_batch: B31` and `status: not-started`. Remaining: BLOCKED-KEN items in `needs_ken`; field round §3.4 live pass (60 + 93 app-only findings) open row for the next field round; monthly LIGHT loop M1 (upstream sync) next due 2026-12-26 (BLUEPRINT §9).
+next_action: B31 from the top (Ken go 2026-12-03 00:12 MST). WO-001 is already built by the chat (see the batch file: BUILT + "Left for the autopilot"): run its leftovers (BadGEO seed, apexhm.com Whole site rerun ×2, BASELINE counts), then WO-002 … WO-013, WO-090. After B31: `status: done`; monthly LIGHT loop M1 (upstream sync) next due 2026-12-26 (BLUEPRINT §9).
 contracts_version: 1.13.0 (B30 run 120: ADR-044 ProbeFailure + OutboundData.links[].failure, LinkProbe split to contracts/link-probe.ts; sidecars need rebuild; 1.12.0 B28 run 114: ADR-042 K3 POST /tls request / response, collector `certificate` (SUPP-28, wiring run 115); sidecar 1.4.0; B19 run 89: ADR-033 K3 abortUrls / mainWords / aborted robots, RenderData js.mainWords + js.robotsBlocked; 1.10.0 B17 run 84: ADR-032 PageSnapshot `redirectChain` + `doctype`, SUPP-21…26; 1.9.0 B15 run 82: ADR-031 collectors `linkTargets` + `resources`, `LinkProbe`, SUPP-20; 1.8.0 B14 run 76: ADR-029 report categoryScores + finding categories; 1.7.0 B11 run 55: scaled content + copy quality additions, ADR-022…024; 1.6.0 B10 run 53: closed B9 escalations — SafeFetch ttfbMs + request headers, bot-fetch excerpt, noJs opacity count, PageMarkup.firstAnswerNosnippet, EVIDENCE_RETAIN_RUNS 2; no K3 change; 1.5.1 B8 R2 follow-up: additive B9 inputs, render-data split, no K3 change; 1.5.0 B8 R2: K2/K3 full-read additions, K14 PageProfile, K15 SiteFactMap, SUPP registry, report depth/coverage/escalations; 1.4.0 B5 R3: integration contracts K9–K13, ADR-013…017; B5 R3: integration contracts K9–K13, ADR-013…017; 1.3.0 B5 R1: loose K8 MCP outputs, `CheckContext.fetchOffsite`, render forms, axe sampleTexts, Lighthouse renderBlocking; 1.2.0 B3 R2; 1.1.0 B3 R1; 1.0.0 frozen at end of B1)
 extra_site: https://bluetreefunding.com (third golden from B8 R3)
 levers: L1=off L2=off (B1 R5 probe decides; SPLIT only)
@@ -55,7 +55,7 @@ Optional BLOCKED-KEN items (do not block B8–B11):
 4. Missing credential or access (run `bash fork/scripts/preflight.sh`; never read `.env*`) → mark only the dependent WOs/steps `BLOCKED-KEN` and continue everything else.
 5. End of run scope or ~70% context: commit (every run must produce ≥1 commit; it is the autopilot progress signal), update this file (run log, next_action; table rows with single-space cells — the Run log and `fork/queue.md` sit inside prettier-ignore blocks, so prettier does not pad them). AUTOPILOT → exit. INTERACTIVE → keep going (auto-compact handles context).
 6. Batch exit gate met → write `fork/reports/{batch}.md`, set next batch below, commit + push. SINGLE → continue into the next batch in table order (B15 → B17 → B16 → B18 → B19 → B20 → B21 → B22 → B23 → B24 → B25 → B26 → B27 → B28 → B29 → B30 → B31), skipping any batch with status `hold`; none left → `status: done`, exit. SPLIT → `status: needs-ken`, `needs_ken: switch model to …`, exit.
-7. Last batch in the sequence with a batch file and not on `hold` (B30 until Ken lifts B31's hold) complete → `status: done`; `needs_ken:` stays one short line (under 300 characters; `start-build.sh` reads it); § needs_ken detail lists every `BLOCKED-KEN` item left in `fork/queue.md`, optional keys and decisions, one bullet each; commit + push.
+7. Last batch in the sequence with a batch file and not on `hold` (B31; Ken lifted its hold 2026-12-03) complete → `status: done`; `needs_ken:` stays one short line (under 300 characters; `start-build.sh` reads it); § needs_ken detail lists every `BLOCKED-KEN` item left in `fork/queue.md`, optional keys and decisions, one bullet each; commit + push.
 8. `status: needs-ken` only when no remaining work in the current or any later batch can proceed without Ken.
 9. Ken switches to SPLIT (weekly usage low) → follow SPLIT rules from the next run. Weekly limit fully reached → autopilot stops; resume later with the same command.
 
@@ -93,7 +93,7 @@ Optional BLOCKED-KEN items (do not block B8–B11):
 | B28   | fork/batches/B28-heavy-coverage-scope.md         | HEAVY         | done   |
 | B29   | fork/batches/B29-light-limit-cleanup.md          | LIGHT         | done   |
 | B30   | fork/batches/B30-light-field-test-4.md           | HEAVY         | done   |
-| B31   | fork/batches/B31-heavy-audit-fixes.md            | HEAVY         | hold   |
+| B31   | fork/batches/B31-heavy-audit-fixes.md            | HEAVY         | todo   |
 
 ## Run log
 
