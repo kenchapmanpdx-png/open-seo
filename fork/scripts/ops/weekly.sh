@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Weekly ops summary without a session (WO-B31-007, MAINTENANCE M5). No LLM.
-# Writes $OPS_EXCHANGE_DIR/ops-weekly-<date>.md (default ~/seo-app-exchange/from-code/):
+# Writes $OPS_EXCHANGE_DIR/ops-weekly-<date>.md (default /mnt/c/Users/$USER/seo-app-exchange/from-code/):
 # `ops status`, 7-day watchdog level changes and restart counts, self-test,
 # backup age, disk and database size; appends one M5 row to the MAINTENANCE loop log.
 # Run by openseo-weekly.timer (Sunday 08:00, after the 05:10 self-test).
@@ -9,7 +9,10 @@ set -uo pipefail
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 1
 
 OPS_DIR=fork/runs/_ops
-OUT_DIR="${OPS_EXCHANGE_DIR:-$HOME/seo-app-exchange/from-code}"
+# Ken's exchange folder lives on the Windows side; $HOME is the fallback.
+EXCHANGE=/mnt/c/Users/$USER/seo-app-exchange
+[ -d "$EXCHANGE" ] || EXCHANGE=$HOME/seo-app-exchange
+OUT_DIR="${OPS_EXCHANGE_DIR:-$EXCHANGE/from-code}"
 DATE=$(date +%F)
 OUT="$OUT_DIR/ops-weekly-$DATE.md"
 SINCE=$(date -u -d '7 days ago' +%FT%TZ)

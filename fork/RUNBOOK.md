@@ -128,7 +128,7 @@ A run started by a new shell does not know the running sidecar's token: rotate a
 
 ## Weekly ops summary (B31 WO-B31-007)
 
-- `openseo-weekly.timer` (Sunday 08:00, after the self-test) runs `fork/scripts/ops/weekly.sh` (no LLM, no session): `ops status`, 7-day watchdog level changes, restart counts, self-test, backup age, disk and database size → `$OPS_EXCHANGE_DIR/ops-weekly-<date>.md` (default `~/seo-app-exchange/from-code/`) + one M5 row in `fork/MAINTENANCE.md` (commit it with the next session). By hand: `bash fork/scripts/run-local.sh ops weekly`. Install the timer once: `bash fork/scripts/run-local.sh ops units`.
+- `openseo-weekly.timer` (Sunday 08:00, after the self-test) runs `fork/scripts/ops/weekly.sh` (no LLM, no session): `ops status`, 7-day watchdog level changes, restart counts, self-test, backup age, disk and database size → `$OPS_EXCHANGE_DIR/ops-weekly-<date>.md` (default `/mnt/c/Users/$USER/seo-app-exchange/from-code/`, else `~/seo-app-exchange/from-code/`) + one M5 row in `fork/MAINTENANCE.md` (commit it with the next session). By hand: `bash fork/scripts/run-local.sh ops weekly`. Install the timer once: `bash fork/scripts/run-local.sh ops units`.
 - Alert email check after adding `RESEND_API_KEY` + `HEALTH_ALERT_EMAIL` to `.env.local`: `bash fork/scripts/run-local.sh ops notify-test` (one test toast + email through the W8 path; prints only `toast exit N, email HTTP NNN`). Revert phrase "no weekly summary".
 
 ## Weekly self-test (B13 WO-B13-016)
