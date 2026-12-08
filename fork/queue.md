@@ -322,6 +322,6 @@ Status: `todo` · `doing` · `done` · `ESCALATE` · `BLOCKED-KEN`. HEAVY writes
 | WO-B31-010 | B31 | own images on unrendered pages are size-checked (held 6.2) | — | done (run 125) |  | revert "rendered pages only" |
 | WO-B31-011 | B31 | antiquecandleco.com readings not yet attributed (held 6.3, 6.4) | — | done (runs 123–124) | SUPP-17 sets: F24/F25/F67/F68/F72 TRUE, F26 FALSE fixed (median ≥ 50 %), F69/F70 FALSE (facet form text, open rule); P3-20 S2 FALSE fixed (origin + path); P2-05 88 → 464 TRUE (WO-B30-006 100 KB line) | field-round3-live §SUPP-17 / P3-20 / P2-05 |
 | WO-B31-012 | B31 | SUPP-20 resource cap note stored (held 6.5; contract minor) | — | done (run 125) | contracts 1.14.0, ADR-045; sidecars need rebuild |  |  |
-| WO-B31-013 | B31 | same URL, different HTML by device, cache not told (SUPP-33) | WO-B31-001 | todo |  | revert "no device probe" |
+| WO-B31-013 | B31 | same URL, different HTML by device, cache not told (SUPP-33) | WO-B31-001 | done (run 125) |  | revert "no device probe" |
 | WO-B31-090 | B31 | Exit | WO-B31-001…013 | todo |  | tag handbook-v3.19.0 |
 <!-- prettier-ignore-end -->

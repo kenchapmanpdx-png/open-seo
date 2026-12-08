@@ -1,0 +1,5 @@
+     × opens when the link sets differ and Vary lacks User-Agent 3ms
+     × passes when Vary names User-Agent, the sets match, or a probe failed 0ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected undefined to be 'OPEN' // Object.is equality
+AssertionError: expected undefined to be 'PASS' // Object.is equality

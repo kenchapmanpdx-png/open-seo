@@ -303,6 +303,15 @@ export const SUPP_REGISTRY = z.array(suppEntrySchema).parse([
     effect: "SEO",
     evidence: ["rawHtml"],
   },
+  {
+    id: "SUPP-33",
+    title: "Same URL serves different HTML by device without Vary: User-Agent",
+    refs: [2],
+    class: "deterministic",
+    severityDefault: "S3",
+    effect: "SEO",
+    evidence: ["header"],
+  },
 ]);
 
 export const SUPP_BY_ID: ReadonlyMap<string, (typeof SUPP_REGISTRY)[number]> =

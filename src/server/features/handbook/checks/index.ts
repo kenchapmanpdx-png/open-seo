@@ -9,6 +9,7 @@ import { canonicalFormCheck } from "./canonical-form";
 import { crawlCoverageCheck } from "./crawl-coverage";
 import { duplicatesCheck } from "./duplicates";
 import { headDeclarationsCheck } from "./head-declarations";
+import { deviceVaryCheck } from "./supp-device";
 import { headTagsCheck } from "./head-tags";
 import { interstitialCheck } from "./interstitial";
 import { aiBotPolicyCheck } from "./ai-bot-policy";
@@ -91,6 +92,7 @@ export const HANDBOOK_CHECKS: readonly HandbookCheck[] = [
   sitemapLastmodCheck,
   headTagsCheck,
   headDeclarationsCheck,
+  deviceVaryCheck,
   socialMetaCheck,
   pageStructureCheck,
   outboundLinksCheck,

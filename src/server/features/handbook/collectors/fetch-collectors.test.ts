@@ -213,6 +213,56 @@ describe("variants collector section probes", () => {
   });
 });
 
+// WO-B31-013: apexhm.com served more links to a smartphone, Vary: Accept-Encoding only.
+describe("variants device probe (SUPP-33)", () => {
+  it("fetches / as desktop and smartphone with a unique query and counts same-host links", async () => {
+    const calls: Array<{ url: string; ua?: string }> = [];
+    const ctx: CollectorContext = {
+      runId: "abcd1234-xyz",
+      origin: ORIGIN,
+      fetch: async (url, init) => {
+        calls.push({ url, ua: init?.userAgent });
+        const mobile = /Mobile/.test(init?.userAgent ?? "");
+        const body = url.includes("hb-device")
+          ? `<a href="/a">a</a>${mobile ? '<a href="/b">b</a>' : ""}<a href="https://other.test/x">x</a>`
+          : "";
+        return {
+          url,
+          finalUrl: url,
+          status: url.includes("hb-device") ? 200 : 404,
+          headers: [["vary", "Accept-Encoding"]],
+          body,
+          truncated: false,
+          redirectChain: [],
+          timingMs: 1,
+        };
+      },
+      fetchOffsite: () => Promise.reject(new Error("unused")),
+      storeBody: async (kind, url) => `${kind}:${url}`,
+      log: () => {},
+    };
+    const result = await variantsCollector.collect(ctx, {
+      pages: { status: "ok", snapshots: [] },
+    });
+    if (result.status !== "ok") throw new Error("not ok");
+    expect(result.device).toEqual([
+      {
+        url: `${ORIGIN}/`,
+        vary: "Accept-Encoding",
+        desktopLinks: 1,
+        mobileLinks: 2,
+        differing: [`${ORIGIN}/b`],
+      },
+    ]);
+    expect(
+      calls.filter((c) => c.url.includes("hb-device")).map((c) => c.url),
+    ).toEqual([
+      `${ORIGIN}/?hb-device=abcd1234-d`,
+      `${ORIGIN}/?hb-device=abcd1234-m`,
+    ]);
+  });
+});
+
 // apexhm.com (B31 WO-001): robots.txt names /wp-sitemap.xml (404) while the
 // SEO plugin serves /sitemap_index.xml; 25 pages listed only there were
 // never read and "No XML sitemap" was reported.
