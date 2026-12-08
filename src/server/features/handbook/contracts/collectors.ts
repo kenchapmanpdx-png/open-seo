@@ -25,6 +25,7 @@ export const COLLECTOR_KEYS = [
 ] as const;
 export type CollectorKey = (typeof COLLECTOR_KEYS)[number];
 
+import type { DeviceProbeRow } from "./device-probe";
 import type * as Sidecar from "./render-data";
 import type { CrawlScope, UnreadCoverage } from "./exports";
 import type { AiAddressedText } from "./ai-addressed";
@@ -388,20 +389,8 @@ export type VariantsData = {
     title: string | null;
     words: number;
   }>;
-  /**
-   * Device probe (WO-B31-013, SUPP-33): `/` and up to 2 template samples,
-   * each fetched with a unique query string as the Handbook agent and as a
-   * smartphone browser. Link counts are same-host `<a href>` URLs; null =
-   * that fetch failed. `differing` = up to 10 URLs in one set only. `vary` =
-   * the plain URL's `Vary` header. Additive, not K3; 1.14.0
-   */
-  device?: ReadonlyArray<{
-    url: string;
-    vary: string | null;
-    desktopLinks: number | null;
-    mobileLinks: number | null;
-    differing: readonly string[];
-  }>;
+  /** Device probe, desktop vs smartphone link counts + plain-URL Vary (WO-B31-013, SUPP-33). 1.14.0 */
+  device?: readonly DeviceProbeRow[];
 };
 
 export const BOT_USER_AGENTS = {

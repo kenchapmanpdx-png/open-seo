@@ -46,6 +46,11 @@ export function fixFindings(report: ReportJson): Finding[] {
  * Findings by priority group, then the AI review section. Within a group:
  * open rows first, then most pages first; done rows sink.
  */
+// WO-B22-001, WO-B31-002: findings with no stated search or AI effect fold
+// into a collapsed "Housekeeping" section at every severity (revert phrase
+// "hygiene can be Should"); grade and CSV are unchanged.
+const folds = (f: Finding) => f.effect === "hygiene";
+
 export function buildFixGroups(
   findings: Finding[],
   filter: CategoryFilter,
@@ -61,10 +66,6 @@ export function buildFixGroups(
         Number(done.has(a.code)) - Number(done.has(b.code)) ||
         b.urls.length - a.urls.length,
     );
-  // WO-B22-001, WO-B31-002: findings with no stated search or AI effect fold
-  // into a collapsed "Housekeeping" section at every severity (revert phrase
-  // "hygiene can be Should"); grade and CSV are unchanged.
-  const folds = (f: Finding) => f.effect === "hygiene";
   const group = (
     key: string,
     label: string,

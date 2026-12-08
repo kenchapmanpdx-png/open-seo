@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CollectorContext } from "@/server/features/handbook/contracts/collectors";
+import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
 import { probeMediaSizes, withMediaSizes } from "./media-sizes";
 
 type Reply = { status: number; headers: [string, string][] };
@@ -77,6 +78,9 @@ describe("probeMediaSizes", () => {
   });
 });
 
+const img = (src: string) =>
+  extractHtmlFacts(`<img src="${src}">`, "https://example.com/").images[0];
+
 describe("withMediaSizes (WO-B31-010)", () => {
   it("also sizes the site's own <img> on pages the render did not read", async () => {
     const { ctx: c, fetchOffsite } = ctx({
@@ -102,7 +106,6 @@ describe("withMediaSizes (WO-B31-010)", () => {
         },
       ],
     };
-    const img = (src: string) => ({ src, dataSrc: null }) as never;
     const out = await withMediaSizes(c, render, [
       {
         url: "https://example.com/",

@@ -21,7 +21,7 @@ const collected = (found: number, checked: number): Partial<CollectedData> => ({
       url: `https://a.test/${i}.js`,
       kind: "js" as const,
       sourceUrls: [],
-      probe: { status: 200 } as never,
+      probe: null,
     })),
   },
 });

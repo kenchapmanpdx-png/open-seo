@@ -35,7 +35,7 @@ const completion = () =>
 async function judgeModel(baseURL: string | undefined, modelId?: string) {
   const bodies: string[] = [];
   vi.stubGlobal("fetch", async (_url: unknown, init?: RequestInit) => {
-    bodies.push(String(init?.body));
+    bodies.push(typeof init?.body === "string" ? init.body : "");
     return completion();
   });
   const judge = createHandbookJudge({

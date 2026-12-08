@@ -1,4 +1,5 @@
 import type { HandbookCheck } from "@/server/features/handbook/contracts/check";
+import type { VariantsData } from "@/server/features/handbook/contracts/collectors";
 import { createResult } from "./support";
 
 /**
@@ -13,6 +14,11 @@ import { createResult } from "./support";
  * Revert phrase "no device probe".
  */
 const ITEMS = ["SUPP-33"];
+
+type Device = NonNullable<VariantsData["device"]>[number];
+
+const line = (d: Device) =>
+  `${d.url} — smartphone ${d.mobileLinks ?? "?"} links, desktop ${d.desktopLinks ?? "?"}; Vary: ${d.vary ?? "(none)"}`;
 
 export const deviceVaryCheck: HandbookCheck = {
   id: "supp.device-vary",
@@ -34,8 +40,6 @@ export const deviceVaryCheck: HandbookCheck = {
         d.differing.length > 0 &&
         !/\buser-agent\b/i.test(d.vary ?? ""),
     );
-    const line = (d: (typeof device)[number]) =>
-      `${d.url} — smartphone ${d.mobileLinks ?? "?"} links, desktop ${d.desktopLinks ?? "?"}; Vary: ${d.vary ?? "(none)"}`;
     if (split.length === 0) {
       out.pass(
         "SUPP-33",
