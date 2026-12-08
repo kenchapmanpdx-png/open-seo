@@ -138,6 +138,12 @@ export const unrenderedSchema = z
   .array(z.object({ url: z.string(), reason: z.string() }))
   .readonly();
 
+/** WO-B31-012 (ADR-045): SUPP-20 resource URLs found vs checked when the cap was hit. 1.14.0 */
+export const resourcesCapSchema = z.object({
+  found: z.number().int().nonnegative(),
+  checked: z.number().int().nonnegative(),
+});
+
 export type CrawlScope = z.infer<typeof crawlScopeSchema>;
 
 export const reportJsonSchema = z.object({
@@ -168,6 +174,8 @@ export const reportJsonSchema = z.object({
         scope: crawlScopeSchema.optional(),
         /** WO-B27-090: live pages not rendered, with the reason (ADR-041). */
         unrendered: unrenderedSchema.optional(),
+        /** WO-B31-012: SUPP-20 resource cap hit (ADR-045). 1.14.0 */
+        resourcesCap: resourcesCapSchema.optional(),
       })
       .optional(),
   }),

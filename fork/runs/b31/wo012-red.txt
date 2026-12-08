@@ -1,0 +1,5 @@
+     × is stored with the coverage and shown on the run page when the cap was hit 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+- Expected:
++ Received:
+      Tests  1 failed | 1 passed (2)

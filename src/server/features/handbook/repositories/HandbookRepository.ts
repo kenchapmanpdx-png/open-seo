@@ -125,9 +125,9 @@ async function finishRun(input: {
 
 /** WO-B27-090 (ADR-040): the report-only coverage extras, or null when none. */
 function coverageExtraJson(coverage: Coverage): string | null {
-  const { shortName, scope, unrendered } = coverage;
-  if (!shortName && !scope && !unrendered?.length) return null;
-  return JSON.stringify({ shortName, scope, unrendered });
+  const { shortName, scope, unrendered, resourcesCap } = coverage;
+  if (!shortName && !scope && !unrendered?.length && !resourcesCap) return null;
+  return JSON.stringify({ shortName, scope, unrendered, resourcesCap });
 }
 
 const LIVE_RUN_STATUSES: RunStatus[] = ["queued", "running"];

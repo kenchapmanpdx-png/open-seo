@@ -520,6 +520,8 @@ export type Coverage = {
   scope?: CrawlScope;
   /** Live pages the render did not read, with the reason (WO-B27-090). Additive, not K3; 1.11.0 kept (ADR-041) */
   unrendered?: ReadonlyArray<{ url: string; reason: string }>;
+  /** SUPP-20 resource URLs found vs checked when the 300 cap was hit (WO-B31-012). Additive, not K3; 1.14.0 (ADR-045) */
+  resourcesCap?: { found: number; checked: number };
 };
 
 export type CollectedData = {

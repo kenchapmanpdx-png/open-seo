@@ -45,5 +45,7 @@
  * `certificate` (SUPP-28);
  * 1.13.0, B30: dead-link failure kind (ADR-044) — `ProbeFailure`, optional
  * `OutboundData.links[].failure` (P5-13 nxdomain = dead). No K3 change.
+ * 1.14.0, B31: SUPP-20 resource cap note (ADR-045) — optional
+ * `Coverage.resourcesCap` / report `run.coverage.resourcesCap`. No K3 change.
  */
-export const CONTRACTS_VERSION = "1.13.0";
+export const CONTRACTS_VERSION = "1.14.0";

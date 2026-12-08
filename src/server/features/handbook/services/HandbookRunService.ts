@@ -85,7 +85,8 @@ import type { SerpDeps } from "@/server/features/handbook/llm/serp-originality-c
 import type { OpenRouterAccess } from "@/server/lib/openrouter";
 import { HandbookRepository } from "@/server/features/handbook/repositories/HandbookRepository";
 import { collectRunUnit } from "@/server/features/handbook/engine/map-stage";
-import { runCoverage, runScope } from "./runScope";
+import { runCoverage } from "./runCoverage";
+import { runScope } from "./runScope";
 import {
   COPY_QUALITY_ENV,
   copyQualityEnvOn,

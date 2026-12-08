@@ -21,6 +21,7 @@ export function capNotes(
     shortName?: true;
     scope?: CrawlScope;
     unrendered?: ReadonlyArray<{ url: string; reason: string }>;
+    resourcesCap?: { found: number; checked: number };
   },
 ): string[] {
   const read = run.coverageRead ?? 0;
@@ -30,6 +31,12 @@ export function capNotes(
   // WO-B27-090: pages read but not rendered, by reason, with the URLs.
   if (coverage?.unrendered?.length)
     notes.push(unrenderedNote(coverage.unrendered));
+  // WO-B31-012 (ADR-045): SUPP-20 has no item row, so its cap is noted here.
+  const cap = coverage?.resourcesCap;
+  if (cap)
+    notes.push(
+      `Broken-file check (images, CSS, scripts) stopped at its cap: ${cap.checked} of ${cap.found} resource URLs checked, most-used first; the other ${cap.found - cap.checked} were not checked.`,
+    );
   // WO-B27-003 / 004: runs that stored their scope quote its one limit.
   if (coverage?.scope)
     return [

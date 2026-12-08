@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   crawlScopeSchema,
   unrenderedSchema,
+  resourcesCapSchema,
   REPORT_JSON_VERSION,
   reportJsonSchema,
   type ReportJson,
@@ -30,6 +31,7 @@ const coverageExtraSchema = z.object({
   shortName: z.literal(true).optional(),
   scope: crawlScopeSchema.optional(),
   unrendered: unrenderedSchema.optional(),
+  resourcesCap: resourcesCapSchema.optional(),
 });
 export function coverageExtra(json: string | null) {
   if (!json) return {};
