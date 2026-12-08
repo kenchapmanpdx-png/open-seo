@@ -67,6 +67,29 @@ function stripUnsupportedKeywords(schema: unknown): unknown {
   );
 }
 
+/**
+ * WO-B31-005: the model id in the form the API base URL expects. Anthropic's
+ * endpoint takes `claude-sonnet-5-5`, OpenRouter takes
+ * `anthropic/claude-sonnet-5.5`; a default or env id in the other form is
+ * converted, so a lost `HANDBOOK_LLM_MODEL` line cannot leave every AI item
+ * BLOCKED. Other ids pass through.
+ */
+function handbookModelId(access: OpenRouterAccess, modelId: string): string {
+  const host =
+    "apiKey" in access && access.baseURL
+      ? new URL(access.baseURL).hostname
+      : "openrouter.ai";
+  if (/(^|\.)anthropic\.com$/.test(host)) {
+    const m = /^anthropic\/(claude-[a-z]+-\d+)\.(\d+)$/.exec(modelId);
+    return m ? `${m[1]}-${m[2]}` : modelId;
+  }
+  if (/(^|\.)openrouter\.ai$/.test(host)) {
+    const m = /^(claude-[a-z]+-\d+)-(\d+)$/.exec(modelId);
+    return m ? `anthropic/${m[1]}.${m[2]}` : modelId;
+  }
+  return modelId;
+}
+
 /** USD per million tokens for `modelId` (unknown ids budget high). */
 function modelPrice(modelId: string): ModelPrice {
   return PRICES[modelId] ?? FALLBACK_PRICE;
@@ -114,7 +137,10 @@ export function createHandbookJudge(options: {
   log: (call: LlmCallLog) => Promise<void>;
   cache?: VerdictCache;
 }): Judge {
-  const modelId = options.modelId || DEFAULT_MODEL;
+  const modelId = handbookModelId(
+    options.access,
+    options.modelId || DEFAULT_MODEL,
+  );
   return createJudge({
     model: createHandbookModel(options.access, modelId),
     modelId,
@@ -135,7 +161,10 @@ export function createHandbookMapper(options: {
   cache: ProfileCache;
   log?: (event: string, fields: Record<string, unknown>) => void;
 }): PageMapper {
-  const modelId = options.modelId || LLM_EXTRACT_DEFAULT_MODEL;
+  const modelId = handbookModelId(
+    options.access,
+    options.modelId || LLM_EXTRACT_DEFAULT_MODEL,
+  );
   return createPageMapper({
     // Extraction needs no thinking; off, a probe page's output fell 1 321 → 577 tokens (B9 run 43).
     // Only Haiku accepts `{type: "disabled"}`; Sonnet 5.5 rejects it (WO-B9-025), so other models get their default.
@@ -161,7 +190,10 @@ export function createHandbookQueryDeriver(options: {
   budget: SerpBudget;
   log?: (event: string, fields: Record<string, unknown>) => void;
 }): QueryDeriver {
-  const modelId = options.modelId || DEFAULT_MODEL;
+  const modelId = handbookModelId(
+    options.access,
+    options.modelId || DEFAULT_MODEL,
+  );
   return createQueryDeriver({
     model: createHandbookModel(options.access, modelId),
     price: modelPrice(modelId),
@@ -181,7 +213,10 @@ export function createHandbookSerpJudge(options: {
   mapper: PageMapper | null;
   log?: (event: string, fields: Record<string, unknown>) => void;
 }): SerpJudge {
-  const modelId = options.modelId || DEFAULT_MODEL;
+  const modelId = handbookModelId(
+    options.access,
+    options.modelId || DEFAULT_MODEL,
+  );
   return createSerpJudge({
     model: createHandbookModel(options.access, modelId),
     price: modelPrice(modelId),

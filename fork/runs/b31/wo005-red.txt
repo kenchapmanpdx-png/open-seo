@@ -1,0 +1,8 @@
+     × sends the Anthropic id to api.anthropic.com when no model is set 25ms
+     × sends the OpenRouter id to OpenRouter for an Anthropic-style env id 2ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+Expected: "claude-sonnet-5-5"
+Received: "anthropic/claude-sonnet-5.5"
+Expected: "anthropic/claude-haiku-5.5"
+Received: "claude-haiku-5-5"
+      Tests  2 failed (2)

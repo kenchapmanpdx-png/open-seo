@@ -25,6 +25,11 @@ check "SUPABASE_DB_URL is the Session pooler (pooler.supabase.com:5432, IPv4)" "
 echo "== keys in .env.local (optional: missing → those features BLOCKED-KEN)"
 for k in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_MAPS_API_KEY OPENAI_API_KEY ANTHROPIC_API_KEY GEMINI_API_KEY PERPLEXITY_API_KEY BING_WEBMASTER_API_KEY REPORTS_DOMAIN; do check "$k" "haskey $k" OPT; done
 
+echo "== AI model (WO-B31-005; ids are not secrets)"
+llm_host=$(grep -E '^OPENROUTER_BASE_URL=' .env.local | sed -E 's#^[^=]+=["'"'"']?https?://([^/:"'"'"']+).*#\1#')
+llm_model=$(grep -E '^HANDBOOK_LLM_MODEL=' .env.local | sed -E 's#^[^=]+=["'"'"']?([^"'"'"']*).*#\1#')
+echo "INFO  judge model ${llm_model:-default (anthropic/claude-sonnet-5.5)} via ${llm_host:-openrouter.ai} (id converted to the endpoint's form at run time)"
+
 echo "== reachability (no secrets printed)"
 check "Supabase pooler host resolves" "getent hosts \"\$(grep -E '^SUPABASE_DB_URL=' .env.local | sed -E 's#.*@([^:/]+).*#\\1#')\"" MISS
 check "Supabase transaction pooler reachable (:6543)" "timeout 3 bash -c \"exec 3<>/dev/tcp/\$(grep -E '^SUPABASE_DB_URL=' .env.local | sed -E 's#.*@([^:/]+).*#\\1#')/6543\"" OPT
