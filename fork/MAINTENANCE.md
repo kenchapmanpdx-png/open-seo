@@ -94,8 +94,7 @@ Reads only; changes nothing unless a step says so. Database, systemd, Docker and
 2. Watchdog log summary for the last 7 days: `fork/runs/_ops/watchdog.log` (one line per pass and action; `fork/runs/_ops/status.json` holds the latest report, `watchdog-state.json` the restart counts). List level changes and actions (`W1`–`W9`); count restarts per target (app, sidecar). More than 3 in a week → queue row with the times. App errors: `bash fork/scripts/run-local.sh ops logs <since> <until>`.
 3. Self-test: `fork/runs/_ops/selftest.json`. `ok: true` and `at` within 8 days; else read `fork/runs/_ops/job-selftest*.log`, add a queue row with the failing part (BadGEO, audit, Handbook, grade, provisional).
 4. Stuck rows: health `audits.stale` > 0 → name the audit ids in the queue row (Ken's data; never delete a row in this loop).
-5. Follow-up: `fork/scripts/start-build.sh` should call `fork/scripts/ops/sidecar-up.sh` for the production sidecar instead of its own steps 1–5 (B13 did not edit `start-build.sh`). Do it in the next HEAVY session that may edit that script; remove this step afterwards.
-6. Log the run below (date, M5, levels seen, rows added).
+5. Log the run below (date, M5, levels seen, rows added).
 
 ## M6 — External audit export (each new Semrush / other tool export, HEAVY)
 

@@ -19,10 +19,9 @@ export const getBing = createServerFn({ method: "POST" })
   .validator(z.object({ projectId }))
   .handler(async ({ context }) => {
     const scope = scopeOf(context);
-    const [page, summary] = await Promise.all([
-      BingService.getPage(scope),
-      BingService.getSummary(scope),
-    ]);
+    // In sequence: one pooled client per request (WO-B31-006 d).
+    const page = await BingService.getPage(scope);
+    const summary = await BingService.getSummary(scope);
     return { ...page, summary };
   });
 

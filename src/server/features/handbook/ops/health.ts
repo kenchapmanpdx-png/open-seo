@@ -53,6 +53,8 @@ export type ForkHealth = {
       ok: boolean;
       ms: number | null;
       serverConns: number | null;
+      /** WO-B31-006 c: database size (Postgres only), for the watchdog. */
+      sizeMb: number | null;
       error: string | null;
     };
     sidecar: { ok: boolean; version: string | null; reason: string | null };
@@ -118,15 +120,36 @@ async function serverConns(): Promise<number | null> {
   return rows[0]?.n ?? null;
 }
 
+/** Postgres only: size of the current database in MB. */
+async function dbSizeMb(): Promise<number | null> {
+  if ((await getOptionalEnvValue("DATABASE_PROVIDER")) !== "postgres") {
+    return null;
+  }
+  const rows = await db
+    .select({
+      mb: sql<number>`(pg_database_size(current_database()) / 1048576)::int`,
+    })
+    .from(projects)
+    .limit(1);
+  return rows[0]?.mb ?? null;
+}
+
 async function checkDb(): Promise<ForkHealth["checks"]["db"]> {
   const started = Date.now();
   try {
     await within(db.select({ id: projects.id }).from(projects).limit(1));
     const ms = Date.now() - started;
     const conns = await soft("serverConns", serverConns(), null);
-    return { ok: true, ms, serverConns: conns, error: null };
+    const sizeMb = await soft("dbSize", dbSizeMb(), null);
+    return { ok: true, ms, serverConns: conns, sizeMb, error: null };
   } catch (error) {
-    return { ok: false, ms: null, serverConns: null, error: errorText(error) };
+    return {
+      ok: false,
+      ms: null,
+      serverConns: null,
+      sizeMb: null,
+      error: errorText(error),
+    };
   }
 }
 

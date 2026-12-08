@@ -16,10 +16,9 @@ export const getAiTraffic = createServerFn({ method: "POST" })
       projectId: context.projectId,
       organizationId: context.organizationId,
     };
-    const [sites, summary] = await Promise.all([
-      AiTrafficService.listSites(scope),
-      AiTrafficService.getSummary(scope),
-    ]);
+    // In sequence: one pooled client per request (WO-B31-006 d).
+    const sites = await AiTrafficService.listSites(scope);
+    const summary = await AiTrafficService.getSummary(scope);
     return { available: AiTrafficService.isAvailable(), sites, summary };
   });
 

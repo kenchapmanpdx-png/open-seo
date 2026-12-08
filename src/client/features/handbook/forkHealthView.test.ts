@@ -10,7 +10,7 @@ const health = (
   checkedAt: "2026-11-20T00:00:00Z",
   testMode: false,
   checks: {
-    db: { ok: true, ms: 5, serverConns: 3, error: null },
+    db: { ok: true, ms: 5, serverConns: 3, sizeMb: null, error: null },
     sidecar: { ok: true, version: "1.7.0", reason: null },
     llm: { configured: true },
     cron: { state: "ok", lastTickAt: null, ageSec: 10 },
@@ -22,7 +22,13 @@ const health = (
   ...extra,
 });
 const dbDown = {
-  db: { ok: false, ms: null, serverConns: null, error: "timeout after 5 s" },
+  db: {
+    ok: false,
+    ms: null,
+    serverConns: null,
+    sizeMb: null,
+    error: "timeout after 5 s",
+  },
 };
 const sidecarDown = {
   sidecar: { ok: false, version: null, reason: "sidecar unreachable" },

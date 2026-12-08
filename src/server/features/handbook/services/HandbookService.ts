@@ -126,22 +126,22 @@ async function storedArtifact<T>(
 
 async function withSections(rows: ReportRows): Promise<ReportJson> {
   const { projectId, id, depth } = rows.run;
-  const [copyQuality, scaledContent] = await Promise.all([
-    storedArtifact(
-      projectId,
-      id,
-      COPY_QUALITY_EVIDENCE_ITEM,
-      copyQualitySchema,
-    ),
+  // In sequence: both read evidence rows on the request's one client (WO-B31-006 d).
+  const copyQuality = await storedArtifact(
+    projectId,
+    id,
+    COPY_QUALITY_EVIDENCE_ITEM,
+    copyQualitySchema,
+  );
+  const scaledContent =
     depth === "full"
-      ? storedArtifact(
+      ? await storedArtifact(
           projectId,
           id,
           SCALED_CONTENT_EVIDENCE_ITEM,
           scaledContentSchema,
         )
-      : null,
-  ]);
+      : null;
   return {
     ...buildReport(rows),
     ...(scaledContent ? { scaledContent } : {}),

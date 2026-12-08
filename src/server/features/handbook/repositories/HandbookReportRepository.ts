@@ -25,70 +25,70 @@ export async function getReportRows(projectId: string, runId: string) {
     eq(handbookRuns.id, runId),
     eq(handbookRuns.projectId, projectId),
   );
-  const [siteProfile, items, findings, findingItems, findingUrls, evidence] =
-    await Promise.all([
-      db
-        .select(getTableColumns(handbookSiteProfiles))
-        .from(handbookSiteProfiles)
-        .innerJoin(
-          handbookRuns,
-          eq(handbookRuns.id, handbookSiteProfiles.runId),
-        )
-        .where(inRun)
-        .orderBy(handbookSiteProfiles.spCode),
-      HandbookRepository.listItemStatuses(projectId, runId),
-      db
-        .select(getTableColumns(handbookFindings))
-        .from(handbookFindings)
-        .innerJoin(handbookRuns, eq(handbookRuns.id, handbookFindings.runId))
-        .where(inRun)
-        .orderBy(handbookFindings.code),
-      db
-        .select(getTableColumns(handbookFindingItems))
-        .from(handbookFindingItems)
-        .innerJoin(
-          handbookFindings,
-          eq(handbookFindings.id, handbookFindingItems.findingId),
-        )
-        .innerJoin(handbookRuns, eq(handbookRuns.id, handbookFindings.runId))
-        .where(inRun),
-      db
-        .select(getTableColumns(handbookFindingUrls))
-        .from(handbookFindingUrls)
-        .innerJoin(
-          handbookFindings,
-          eq(handbookFindings.id, handbookFindingUrls.findingId),
-        )
-        .innerJoin(handbookRuns, eq(handbookRuns.id, handbookFindings.runId))
-        .where(inRun),
-      HandbookRepository.listEvidence(projectId, runId, 2_000),
-    ]);
+  // WO-B31-006 d (WO-B13-F01): one query at a time. Parallel queries on the
+  // request's single pooled client stalled past 5 s; in sequence they take < 1 s.
+  const siteProfile = await db
+    .select(getTableColumns(handbookSiteProfiles))
+    .from(handbookSiteProfiles)
+    .innerJoin(handbookRuns, eq(handbookRuns.id, handbookSiteProfiles.runId))
+    .where(inRun)
+    .orderBy(handbookSiteProfiles.spCode);
+  const items = await HandbookRepository.listItemStatuses(projectId, runId);
+  const findings = await db
+    .select(getTableColumns(handbookFindings))
+    .from(handbookFindings)
+    .innerJoin(handbookRuns, eq(handbookRuns.id, handbookFindings.runId))
+    .where(inRun)
+    .orderBy(handbookFindings.code);
+  const findingItems = await db
+    .select(getTableColumns(handbookFindingItems))
+    .from(handbookFindingItems)
+    .innerJoin(
+      handbookFindings,
+      eq(handbookFindings.id, handbookFindingItems.findingId),
+    )
+    .innerJoin(handbookRuns, eq(handbookRuns.id, handbookFindings.runId))
+    .where(inRun);
+  const findingUrls = await db
+    .select(getTableColumns(handbookFindingUrls))
+    .from(handbookFindingUrls)
+    .innerJoin(
+      handbookFindings,
+      eq(handbookFindings.id, handbookFindingUrls.findingId),
+    )
+    .innerJoin(handbookRuns, eq(handbookRuns.id, handbookFindings.runId))
+    .where(inRun);
+  const evidence = await HandbookRepository.listEvidence(
+    projectId,
+    runId,
+    2_000,
+  );
   // ACCURACY #0: the upstream crawl's pages vs the pages this run read.
   // The audit is the run's own (same project, joined through the run row).
-  const [crawled, read] = run.auditId
-    ? await Promise.all([
-        db
-          .select({
-            url: auditPages.url,
-            status: auditPages.statusCode,
-            redirectUrl: auditPages.redirectUrl,
-          })
-          .from(auditPages)
-          .innerJoin(handbookRuns, eq(handbookRuns.auditId, auditPages.auditId))
-          .where(inRun),
-        db
-          .select({
-            url: handbookPageSnapshots.url,
-            finalUrl: handbookPageSnapshots.finalUrl,
-          })
-          .from(handbookPageSnapshots)
-          .innerJoin(
-            handbookRuns,
-            eq(handbookRuns.id, handbookPageSnapshots.runId),
-          )
-          .where(inRun),
-      ])
-    : [[], []];
+  const crawled = run.auditId
+    ? await db
+        .select({
+          url: auditPages.url,
+          status: auditPages.statusCode,
+          redirectUrl: auditPages.redirectUrl,
+        })
+        .from(auditPages)
+        .innerJoin(handbookRuns, eq(handbookRuns.auditId, auditPages.auditId))
+        .where(inRun)
+    : [];
+  const read = run.auditId
+    ? await db
+        .select({
+          url: handbookPageSnapshots.url,
+          finalUrl: handbookPageSnapshots.finalUrl,
+        })
+        .from(handbookPageSnapshots)
+        .innerJoin(
+          handbookRuns,
+          eq(handbookRuns.id, handbookPageSnapshots.runId),
+        )
+        .where(inRun)
+    : [];
   return {
     crawled,
     read,

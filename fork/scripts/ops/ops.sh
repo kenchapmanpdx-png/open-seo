@@ -111,7 +111,7 @@ cmd_status() {
   echo "health_http=${health:-000}"
   if [ "$health" = 200 ]; then
     curl -s -m 5 "$APP_URL/api/fork-health" |
-      node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const h=JSON.parse(s);console.log("health_ok="+h.ok);for(const[k,v]of Object.entries(h.checks??{}))if(v&&v.ok===false)console.log("health_fail="+k)}catch{console.log("health_ok=unparsable")}})'
+      node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const h=JSON.parse(s);console.log("health_ok="+h.ok);console.log("db_size_mb="+(h.checks?.db?.sizeMb??"unknown")+" limit_mb="+(process.env.HANDBOOK_DB_LIMIT_MB||500));for(const[k,v]of Object.entries(h.checks??{}))if(v&&v.ok===false)console.log("health_fail="+k)}catch{console.log("health_ok=unparsable")}})'
   fi
   if [ -f "$OPS_DIR/status.json" ]; then
     node -e 'try{const s=require(process.argv[1]);console.log("watchdog_level="+s.level+" at="+s.at)}catch{}' "$PWD/$OPS_DIR/status.json"

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Start or resume the unattended build. Safe to run again at any time.
 #   cd ~/open-seo && git pull --ff-only && bash fork/scripts/start-build.sh
-# Steps: Docker reachable -> sidecar token in .env.local -> sidecar (+ BadGEO test sidecar on 4778) rebuilt + started with that
-#        token -> health, contracts version and token check -> clear a "restart sidecar"
-#        needs-ken in fork/STATE.md -> autopilot.
+# Steps: production sidecar through fork/scripts/ops/sidecar-up.sh --build (Docker, token in
+#        .env.local, rebuild, health, contracts version, token check) -> BadGEO test sidecar on
+#        4778 -> app restart -> clear a "restart sidecar" needs-ken in fork/STATE.md -> autopilot.
 # Never prints the token and never exports it to the build. `--check` = do everything except
 # launch the autopilot.
 set -u
@@ -21,7 +21,6 @@ TMP_ENV=.env.sidecar                # gitignored (.env.*); deleted right after u
 COMPOSE=fork/sidecar/compose.yaml
 COMPOSE_BADGEO=fork/sidecar/compose.badgeo.yaml   # test-only sidecar on 4778 (WO-B12-004)
 BASE="${SIDECAR_URL:-http://127.0.0.1:4777}"
-VERSION_FILE=src/server/features/handbook/contracts/version.ts
 
 # A token exported in the calling shell would win over .env.local, both for Compose and for
 # every CLI run the build makes. The build must only ever see the .env.local value.
@@ -36,62 +35,22 @@ trap 'rm -f "$TMP_ENV"' EXIT
 [ -f "$ENV_FILE" ] || die "$ENV_FILE not found in $(pwd)."
 [ -f "$COMPOSE" ] || die "$COMPOSE not found."
 
-# 1. Docker
-command -v docker >/dev/null 2>&1 || die "The docker command was not found. Open Docker Desktop, then run this again."
-waited=0
-until docker info >/dev/null 2>&1; do
-  [ "$waited" -eq 0 ] && say "waiting for Docker (open Docker Desktop if it is closed)"
-  waited=$((waited + 5))
-  [ "$waited" -ge "$WAIT_DOCKER" ] && die "Docker is not running. Open Docker Desktop, wait until it shows running, then run this again."
-  sleep 5
-done
+# 1-5. Production sidecar (4777): Docker, token, build, health + contracts, token check.
+# One start path for the build, `ops sidecar start` and the watchdog (WO-B31-006 a).
+say "building and starting the sidecar"
+WAIT_DOCKER="$WAIT_DOCKER" WAIT_HEALTH="$WAIT_HEALTH" SIDECAR_URL="$BASE" \
+  bash fork/scripts/ops/sidecar-up.sh --build || die "The sidecar did not start. The reason is on the line above."
 hash -r
 case "$(command -v docker)" in
   /mnt/*) say "docker = Windows CLI (Ubuntu integration is off in Docker Desktop; that is fine)" ;;
   *) say "docker = $(command -v docker)" ;;
 esac
 
-# 2. Token (kept in .env.local; value never shown)
-if ! grep -qE '^HANDBOOK_SIDECAR_TOKEN=.{16,}' "$ENV_FILE"; then
-  tok=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
-  [ "${#tok}" -eq 48 ] || die "Could not generate a sidecar token."
-  sed -i '/^HANDBOOK_SIDECAR_TOKEN=/d' "$ENV_FILE"
-  printf '\nHANDBOOK_SIDECAR_TOKEN=%s\n' "$tok" >>"$ENV_FILE"
-  unset tok
-  say "sidecar token created in $ENV_FILE"
-fi
-
-# 3. Sidecar: build from the current code, start with the .env.local token
+# BadGEO test sidecar (4778), same image and .env.local token.
 (umask 077 && grep -m1 '^HANDBOOK_SIDECAR_TOKEN=' "$ENV_FILE" | tr -d '\r' >"$TMP_ENV")
-say "building and starting the sidecar"
-docker compose --env-file "$TMP_ENV" -f "$COMPOSE" -f "$COMPOSE_BADGEO" up -d --build || die "The sidecar did not start. Docker's message is above."
+docker compose --env-file "$TMP_ENV" -f "$COMPOSE" -f "$COMPOSE_BADGEO" up -d sidecar-badgeo >/dev/null 2>&1 ||
+  say "warning: BadGEO test sidecar (4778) did not start; BadGEO --sidecar runs will fail"
 rm -f "$TMP_ENV"
-
-# 4. Health + contracts version
-want=$(grep -oE 'CONTRACTS_VERSION = "[^"]+"' "$VERSION_FILE" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-waited=0
-while :; do
-  health=$(curl -s --max-time 5 "$BASE/health" || true)
-  case "$health" in
-    *'"ok":true'*)
-      if [ -z "$want" ]; then break; fi
-      case "$health" in *"\"contractsVersion\":\"$want\""*) break ;; esac
-      ;;
-  esac
-  waited=$((waited + 3))
-  [ "$waited" -ge "$WAIT_HEALTH" ] && die "The sidecar is not healthy on contracts ${want:-?}. Last answer: ${health:-none}"
-  sleep 3
-done
-
-# 5. The running sidecar accepts the .env.local token (401 = it was started with another one)
-code=$(grep -m1 '^HANDBOOK_SIDECAR_TOKEN=' "$ENV_FILE" | tr -d '\r"' | sed -E 's/^HANDBOOK_SIDECAR_TOKEN=//' |
-  { IFS= read -r t; printf 'header = "Authorization: Bearer %s"\n' "$t"; } |
-  curl -s --max-time 5 -o /dev/null -w '%{http_code}' -K - "$BASE/token-check" || true)
-case "$code" in
-  401) die "The sidecar is running with a different token than $ENV_FILE. Run: docker compose -f $COMPOSE down ; then run this again." ;;
-  "" | 000) die "No answer from the sidecar token check." ;;
-esac
-say "sidecar ok (contracts ${want:-unknown}, token matches)"
 # The BadGEO test sidecar only warns: real audits do not need it.
 waited=0
 until curl -s --max-time 5 http://127.0.0.1:4778/health | grep -q '"ok":true'; do

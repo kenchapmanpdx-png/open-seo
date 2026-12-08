@@ -31,6 +31,8 @@ const POOLER_SOCKET_LIMIT = 120; // client cap 200 (E5)
 const APP_UP_FOR_CRON_S = 15 * 60;
 const BACKUP_MAX_H = 36;
 const DISK_MIN_GB = 5;
+const DB_WARN_SHARE = 0.8; // WO-B31-006 c: of HANDBOOK_DB_LIMIT_MB
+const DB_LIMIT_MB_DEFAULT = 500; // Supabase free plan
 const SELFTEST_MAX_AGE_MS = 8 * 24 * HOUR_MS;
 export const P1_RE =
   /EMAXCONN|max client|MaxClientsInSessionMode|too many clients|remaining connection slots/i;
@@ -109,6 +111,9 @@ export function decide(prev, probe, now) {
     const c = health.checks;
     next.dbFail = c.db.ok ? 0 : prev.dbFail + 1;
     if (!c.db.ok) warns.push(`database check failing: ${c.db.error ?? "?"}`);
+    const limitMb = probe.dbLimitMb ?? DB_LIMIT_MB_DEFAULT;
+    if (c.db.sizeMb != null && c.db.sizeMb >= DB_WARN_SHARE * limitMb)
+      warns.push(`database ${c.db.sizeMb} MB of ${limitMb} MB`);
     if (next.dbFail >= 3 && ping.ok && next.pingConnFail < 2 && !restartApp) {
       restartApp = "W2a app database check failing, own ping ok";
       beatExempt = true;
@@ -550,6 +555,7 @@ async function main() {
     appUpSec: appUpSec(),
     backupAgeH: backupAgeH(),
     diskFreeGb: diskFreeGb(),
+    dbLimitMb: Number(process.env.HANDBOOK_DB_LIMIT_MB) || DB_LIMIT_MB_DEFAULT,
     buildFailed: existsSync(join(OPS_DIR, "build-failed")),
     poolerSockets: sockets,
     deep,

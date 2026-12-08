@@ -252,6 +252,34 @@ const cases = [
     ["notify", "post-health"],
   ],
   [
+    "W9 database at 80 % of HANDBOOK_DB_LIMIT_MB: warn only (WO-B31-006)",
+    state(),
+    probe({
+      dbLimitMb: 500,
+      health: health({
+        checks: {
+          db: { ok: true, ms: 5, serverConns: 3, sizeMb: 400, error: null },
+        },
+      }),
+    }),
+    "warn",
+    ["notify", "post-health"],
+  ],
+  [
+    "W9 database under 80 %: ok",
+    state(),
+    probe({
+      dbLimitMb: 500,
+      health: health({
+        checks: {
+          db: { ok: true, ms: 5, serverConns: 3, sizeMb: 399, error: null },
+        },
+      }),
+    }),
+    "ok",
+    ["post-health"],
+  ],
+  [
     "W9 build failed: warn only",
     state(),
     probe({ buildFailed: true }),

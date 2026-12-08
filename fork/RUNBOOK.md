@@ -94,6 +94,7 @@ Saving into the app's own Reports (private) is the run page's "Save client repor
 - Nightly 03:30 (`openseo-backup.timer`, catches up after downtime): `pg_dump --format=custom` to `~/openseo-backups/YYYY-MM-DD.dump`; keeps the 14 newest + 8 newest Sunday dumps. Without a local `pg_dump` it uses the `postgres:17-alpine` image. Preview: `bash fork/scripts/backup.sh --dry-run`.
 - Evidence bodies stay in Supabase Storage (not in the dump).
 - Restore drill (into a scratch database, never production): start one with `docker run -d --name openseo-restore -e POSTGRES_PASSWORD=drill -p 127.0.0.1:55432:5432 postgres:17-alpine`, then `docker run --rm --network host -v ~/openseo-backups:/b postgres:17-alpine pg_restore --no-owner --dbname=postgres://postgres:drill@127.0.0.1:55432/postgres /b/<date>.dump`; check row counts of `handbook_run` and `projects`; `docker rm -f openseo-restore`.
+- Drill record (WO-B31-006 b): 2026-12-08, dump `2026-12-08.dump` (25 MB) restored in 16 s; `handbook_run` 101 = live 101, `projects` 27 = live 27; 270 ignored errors are Supabase roles / schemas (`storage`, `auth`) absent from plain Postgres. Database size 277 MB (watch: `ops status` `db_size_mb`, watchdog warns at 80 % of `HANDBOOK_DB_LIMIT_MB`, default 500).
 
 ## Rotate the sidecar token
 

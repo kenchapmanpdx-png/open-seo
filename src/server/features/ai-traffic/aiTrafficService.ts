@@ -78,11 +78,23 @@ export const AiTrafficService = {
     await assertProject(scope);
     const from = new Date(now.getTime() - (WINDOW_DAYS - 1) * 86_400_000);
     const fromDay = from.toISOString().slice(0, 10);
-    const [daily, topPaths, discarded] = await Promise.all([
-      sumDaily(scope.projectId, scope.organizationId, fromDay),
-      topAiPaths(scope.projectId, scope.organizationId, fromDay, TOP_PATHS),
-      sumDiscards(scope.projectId, scope.organizationId, fromDay),
-    ]);
+    // In sequence: one pooled client per request (WO-B31-006 d).
+    const daily = await sumDaily(
+      scope.projectId,
+      scope.organizationId,
+      fromDay,
+    );
+    const topPaths = await topAiPaths(
+      scope.projectId,
+      scope.organizationId,
+      fromDay,
+      TOP_PATHS,
+    );
+    const discarded = await sumDiscards(
+      scope.projectId,
+      scope.organizationId,
+      fromDay,
+    );
     const rows = (kind: string) =>
       daily
         .filter((row) => row.kind === kind)

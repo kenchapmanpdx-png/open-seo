@@ -78,16 +78,14 @@ export const BingService = {
           .slice(0, 10)
       : "9999-12-31";
     const fromDay = dayBefore(now, TRAFFIC_DAYS);
-    const [traffic, queries, pages, issues, aiDays, grounding, lastImport] =
-      await Promise.all([
-        listDailyTraffic(site.id, fromDay),
-        topQueries(site.id, fromWeek, TOP_ROWS),
-        topPages(site.id, fromWeek, TOP_ROWS),
-        listCrawlIssues(site.id, CRAWL_ISSUE_ROWS),
-        listAiCitationDays(site.id, fromDay),
-        topGroundingQueries(site.id, fromDay, TOP_ROWS),
-        lastAiImportAt(site.id),
-      ]);
+    // In sequence: one pooled client per request (WO-B31-006 d).
+    const traffic = await listDailyTraffic(site.id, fromDay);
+    const queries = await topQueries(site.id, fromWeek, TOP_ROWS);
+    const pages = await topPages(site.id, fromWeek, TOP_ROWS);
+    const issues = await listCrawlIssues(site.id, CRAWL_ISSUE_ROWS);
+    const aiDays = await listAiCitationDays(site.id, fromDay);
+    const grounding = await topGroundingQueries(site.id, fromDay, TOP_ROWS);
+    const lastImport = await lastAiImportAt(site.id);
     const labelled = issues.map((issue) => ({
       ...issue,
       blocking: isBlockingCrawlIssue(issue.issueType),
@@ -128,12 +126,11 @@ export const BingService = {
     };
     if (!site) return empty;
     const fromDay = dayBefore(now, SUMMARY_DAYS);
-    const [traffic, issues, aiDays, lastImport] = await Promise.all([
-      listDailyTraffic(site.id, fromDay),
-      listCrawlIssues(site.id, CRAWL_ISSUE_ROWS),
-      listAiCitationDays(site.id, fromDay),
-      lastAiImportAt(site.id),
-    ]);
+    // In sequence: one pooled client per request (WO-B31-006 d).
+    const traffic = await listDailyTraffic(site.id, fromDay);
+    const issues = await listCrawlIssues(site.id, CRAWL_ISSUE_ROWS);
+    const aiDays = await listAiCitationDays(site.id, fromDay);
+    const lastImport = await lastAiImportAt(site.id);
     return {
       ...empty,
       siteUrl: site.siteUrl,
