@@ -1,0 +1,14 @@
+model claude-sonnet-5-5 · 11 case(s) × 2 pass(es)
+same why-HUB: pass → pass
+same why-PASS-MATRIX: pass → pass
+same why-F02: fail → fail
+same why-F19: fail → fail
+same why-PASS-02: pass → pass
+FLIP why-F14: unsure → fail
+same why-F16: fail → fail
+same why-F18: fail → fail
+same why-F10: fail → fail
+same why-F09: fail → fail
+same why-F15: fail → fail
+flips 1 / 11 · spent $0.458
+probe 2026-12-08 temperature 0 → AI_APICallError: `temperature` is deprecated for this model (claude-sonnet-5-5, api.anthropic.com); default kept
