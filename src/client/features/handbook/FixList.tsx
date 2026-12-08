@@ -196,32 +196,66 @@ export function FixList({
           description={noFindingsText(report)}
         />
       ) : (
-        groups.map((group) => (
-          <section key={group.key} className="space-y-3">
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <span
-                aria-hidden
-                className={`size-2.5 rounded-full ${GROUP_MARKER[group.key]}`}
-              />
-              <HelpLabel
-                label={`${group.label} (${group.rows.length})`}
-                helpText={group.help}
-              />
-            </h3>
-            {group.rows.map(renderRow)}
-            {group.housekeeping.length ? (
-              <details className="space-y-3">
-                <summary className="cursor-pointer text-sm text-muted-foreground">
-                  Housekeeping: no direct search or AI effect (
-                  {group.housekeeping.length})
+        groups.map((group) =>
+          // WO-B31-003: the AI review section is collapsed and hidden when empty.
+          group.key === "ai" ? (
+            group.findings.length ? (
+              <details key={group.key} className="space-y-3">
+                <summary className="cursor-pointer">
+                  <h3 className="inline-flex items-center gap-2 text-sm font-semibold">
+                    <span
+                      aria-hidden
+                      className={`size-2.5 rounded-full ${GROUP_MARKER[group.key]}`}
+                    />
+                    <HelpLabel
+                      label={`${group.label} (${group.findings.length})`}
+                      helpText={group.help}
+                    />
+                  </h3>
                 </summary>
                 <div className="mt-3 space-y-3">
-                  {group.housekeeping.map(renderRow)}
+                  {group.rows.map(renderRow)}
+                  {group.housekeeping.length ? (
+                    <details className="space-y-3">
+                      <summary className="cursor-pointer text-sm text-muted-foreground">
+                        Housekeeping: no direct search or AI effect (
+                        {group.housekeeping.length})
+                      </summary>
+                      <div className="mt-3 space-y-3">
+                        {group.housekeeping.map(renderRow)}
+                      </div>
+                    </details>
+                  ) : null}
                 </div>
               </details>
-            ) : null}
-          </section>
-        ))
+            ) : null
+          ) : (
+            <section key={group.key} className="space-y-3">
+              <h3 className="flex items-center gap-2 text-sm font-semibold">
+                <span
+                  aria-hidden
+                  className={`size-2.5 rounded-full ${GROUP_MARKER[group.key]}`}
+                />
+                <HelpLabel
+                  label={`${group.label} (${group.rows.length})`}
+                  helpText={group.help}
+                />
+              </h3>
+              {group.rows.map(renderRow)}
+              {group.housekeeping.length ? (
+                <details className="space-y-3">
+                  <summary className="cursor-pointer text-sm text-muted-foreground">
+                    Housekeeping: no direct search or AI effect (
+                    {group.housekeeping.length})
+                  </summary>
+                  <div className="mt-3 space-y-3">
+                    {group.housekeeping.map(renderRow)}
+                  </div>
+                </details>
+              ) : null}
+            </section>
+          ),
+        )
       )}
       {blockedCount ? (
         <section className="space-y-2">
@@ -326,4 +360,5 @@ const GROUP_MARKER: Record<string, string> = {
   must: "bg-destructive",
   should: "bg-warning",
   nice: "bg-muted-foreground/50",
+  ai: "bg-primary/50",
 };

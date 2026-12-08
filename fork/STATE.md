@@ -2,7 +2,7 @@
 
 autonomy: AUTOPILOT (AUTOPILOT = unattended, BLUEPRINT §1.7; INTERACTIVE = Ken typed the command in a live session)
 mode: SINGLE (SINGLE = Opus 5.5 for every batch; SPLIT = fallback, BLUEPRINT §1.0)
-status: not-started (not-started | in-progress | needs-ken | done)
+status: in-progress (not-started | in-progress | needs-ken | done)
 needs_ken: none for B31. Standing items for Ken: § needs_ken detail below.
 current_batch: B31
 batch_file: fork/batches/B31-heavy-audit-fixes.md

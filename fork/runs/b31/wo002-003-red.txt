@@ -1,0 +1,10 @@
+     × groups by severity, most pages first, done last; AI-judged in their own group 6ms
+     × folds hygiene findings at every severity; totals unchanged 1ms
+     × skips hygiene and AI-judged findings (WO-B31-002, WO-B31-003) 0ms
+     × writes the spec columns and escapes commas, quotes and newlines 2ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/client/features/handbook/fixList.test.ts > buildFixGroups > groups by severity, most pages first, done last; AI-judged in their own group
+ FAIL  src/client/features/handbook/fixList.test.ts > housekeeping fold (WO-B22-001, WO-B31-002) > folds hygiene findings at every severity; totals unchanged
+ FAIL  src/client/features/handbook/fixList.test.ts > topFixes > skips hygiene and AI-judged findings (WO-B31-002, WO-B31-003)
+ FAIL  src/client/features/handbook/fixList.test.ts > fixListCsv > writes the spec columns and escapes commas, quotes and newlines
+      Tests  4 failed | 14 passed (18)

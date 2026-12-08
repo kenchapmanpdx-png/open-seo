@@ -310,4 +310,18 @@ Status: `todo` · `doing` · `done` · `ESCALATE` · `BLOCKED-KEN`. HEAVY writes
 | WO-B30-006 | B30 | Oversized own images: 100 kB transfer line for the site's own images (existing rule or new low-severity one); FROG_MAP "Images: Over 100 kB" mapped | WO-B30-004 | done (run 120) |  | revert "no image size check" |
 | WO-B30-090 | B30 | Exit | WO-B30-001…006 | done | fd482bd8 | run 121: apexhm.com + antiquecandleco.com reruns, field round; tag handbook-v3.18.0 |
 | WO-B30-007 | B30 (field round) | SUPP-27: a nofollow link to a URL whose canonical is another page (search-tracking variant) is not "reached only through nofollow" (antiquecandleco.com `/products/safety-matchbox?_pos=…`) | WO-B30-090 | done (run 122) | `crawl.supp-nofollow` skips a target whose canonical is another URL (own url / finalUrl match kept); red `fork/runs/b30/wo007-supp27-red.txt`; BadGEO `/about/` self-canonical, true case kept | red test first (B20); fork/reports/field-round-b30-2026-12-01.md §3.5 |
+| WO-B31-001 | B31 | a site under the page limit is read in full, every run (lightbox `data-src` targets, sitemap fallback locations) | WO-B30-090 | built (chat 2026-12-03); leftovers run 125 |  | BadGEO seed, apexhm ×2, BASELINE |
+| WO-B31-002 | B31 | hygiene findings never in Must / Should | — | todo |  | revert "hygiene can be Should" |
+| WO-B31-003 | B31 | AI-judged findings in their own section | — | todo |  | revert "AI findings back in the fix list" |
+| WO-B31-004 | B31 | AI verdicts repeat on an unchanged site (was WO-B17-012) | WO-B31-005 | todo |  | revert "default temperature" |
+| WO-B31-005 | B31 | judge model id follows the API base URL | — | todo |  |  |
+| WO-B31-006 | B31 | ops gaps (sidecar-up in start-build, restore drill, db size watch, Promise.all over db) | — | todo |  | closes WO-B13-F01 |
+| WO-B31-007 | B31 | weekly ops summary without a session + ops notify-test | WO-B31-006 | todo |  | revert "no weekly summary" |
+| WO-B31-008 | B31 | field-test ledger and convergence current (Frog import) | — | todo |  |  |
+| WO-B31-009 | B31 | live pass of round-3 app-only findings (held 6.1) | — | todo |  | covered by run 123 field round 3 live |
+| WO-B31-010 | B31 | own images on unrendered pages are size-checked (held 6.2) | — | todo |  | revert "rendered pages only" |
+| WO-B31-011 | B31 | antiquecandleco.com readings not yet attributed (held 6.3, 6.4) | — | todo |  |  |
+| WO-B31-012 | B31 | SUPP-20 resource cap note stored (held 6.5; contract minor) | — | todo |  |  |
+| WO-B31-013 | B31 | same URL, different HTML by device, cache not told (SUPP-33) | WO-B31-001 | todo |  | revert "no device probe" |
+| WO-B31-090 | B31 | Exit | WO-B31-001…013 | todo |  | tag handbook-v3.19.0 |
 <!-- prettier-ignore-end -->

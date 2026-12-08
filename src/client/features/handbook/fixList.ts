@@ -23,14 +23,28 @@ const FIX_GROUPS = [
   { key: "nice", severities: ["S3", "S4"] },
 ] as const;
 
+/**
+ * WO-B31-003: AI-judged findings sit in their own section after Nice to have;
+ * Must / Should / Nice hold black-and-white findings only. Grade unchanged
+ * (LLM findings never cap, ADR-019). Revert phrase "AI findings back in the
+ * fix list".
+ */
+const AI_GROUP = {
+  key: "ai",
+  label: "AI review (judgment, not pass / fail)",
+  help: "An AI model judged these from the page text. They are opinions to look at, not rule failures, and do not change the grade.",
+} as const;
+
+const isAi = (f: Finding) => f.source === "llm";
+
 /** Scored findings plus the unscored additional ones (both are fixes). */
 export function fixFindings(report: ReportJson): Finding[] {
   return [...report.findings, ...(report.additionalFindings ?? [])];
 }
 
 /**
- * Findings by priority group. Within a group: open rows first, then
- * deterministic before AI-judged, then most pages first; done rows sink.
+ * Findings by priority group, then the AI review section. Within a group:
+ * open rows first, then most pages first; done rows sink.
  */
 export function buildFixGroups(
   findings: Finding[],
@@ -40,24 +54,28 @@ export function buildFixGroups(
   const visible = findings.filter(
     (f) => filter === "all" || (f.categories ?? []).includes(filter),
   );
-  return FIX_GROUPS.map((group) => {
-    const sorted = sort(
-      visible.filter((f) =>
-        (group.severities as readonly string[]).includes(f.severity),
-      ),
+  const ordered = (list: Finding[]) =>
+    sort(
+      list,
       (a, b) =>
         Number(done.has(a.code)) - Number(done.has(b.code)) ||
-        Number(a.source === "llm") - Number(b.source === "llm") ||
         b.urls.length - a.urls.length,
     );
-    // WO-B22-001: S3 / S4 findings with no stated search or AI effect fold
-    // into a collapsed "Housekeeping" section; S1 / S2 never fold.
-    const folds = (f: Finding) =>
-      group.key === "nice" && f.effect === "hygiene";
+  // WO-B22-001, WO-B31-002: findings with no stated search or AI effect fold
+  // into a collapsed "Housekeeping" section at every severity (revert phrase
+  // "hygiene can be Should"); grade and CSV are unchanged.
+  const folds = (f: Finding) => f.effect === "hygiene";
+  const group = (
+    key: string,
+    label: string,
+    help: string,
+    members: Finding[],
+  ) => {
+    const sorted = ordered(members);
     return {
-      key: group.key,
-      label: SEVERITY_LABELS[group.severities[0]].label,
-      help: SEVERITY_LABELS[group.severities[0]].help,
+      key,
+      label,
+      help,
       /** One per finding: the CSV and the counts behind the grade. */
       findings: sorted,
       /** What the list shows: same-title findings as one row (WO-B16-004). */
@@ -68,7 +86,22 @@ export function buildFixGroups(
       /** Folded rows, shown collapsed under the group. */
       housekeeping: mergeSameTitle(sorted.filter(folds), done),
     };
-  });
+  };
+  return [
+    ...FIX_GROUPS.map((g) =>
+      group(
+        g.key,
+        SEVERITY_LABELS[g.severities[0]].label,
+        SEVERITY_LABELS[g.severities[0]].help,
+        visible.filter(
+          (f) =>
+            !isAi(f) &&
+            (g.severities as readonly string[]).includes(f.severity),
+        ),
+      ),
+    ),
+    group(AI_GROUP.key, AI_GROUP.label, AI_GROUP.help, visible.filter(isAi)),
+  ];
 }
 
 /**
@@ -98,7 +131,10 @@ function mergeSameTitle(
 
 const TOP_FIXES = 5;
 
-/** Dashboard card (WO-B14-006): first open Must, then Should rows, ≤ 5. */
+/**
+ * Dashboard card (WO-B14-006): first open Must, then Should rows, ≤ 5.
+ * Deterministic, non-hygiene rows only (WO-B31-002, WO-B31-003).
+ */
 export function topFixes(findings: Finding[], done: ReadonlySet<string>) {
   const [must, should] = buildFixGroups(findings, "all", done);
   return [...must.rows, ...should.rows]
@@ -281,6 +317,7 @@ export function fixListCsv(findings: Finding[]): string {
       group.label,
       (f.categories ?? []).join(" "),
       f.effect ?? "",
+      f.source,
       f.title,
       f.fix,
       f.urls.length,
@@ -292,6 +329,7 @@ export function fixListCsv(findings: Finding[]): string {
       "priority",
       "categories",
       "effect",
+      "source",
       "title",
       "how_to_fix",
       "pages_count",

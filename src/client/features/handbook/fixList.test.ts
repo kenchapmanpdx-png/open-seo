@@ -41,7 +41,7 @@ const urls = (n: number) =>
   Array.from({ length: n }, (_, i) => `https://a.test/${i}`);
 
 describe("buildFixGroups", () => {
-  it("groups by severity and orders deterministic, then most pages, done last", () => {
+  it("groups by severity, most pages first, done last; AI-judged in their own group", () => {
     const findings = [
       finding({ code: "F01", severity: "S1", urls: urls(1) }),
       finding({ code: "F02", severity: "S1", urls: urls(9), source: "llm" }),
@@ -51,9 +51,10 @@ describe("buildFixGroups", () => {
       finding({ code: "F06", severity: "S4" }),
     ];
     expect(codes(buildFixGroups(findings, "all", new Set(["F04"])))).toEqual({
-      must: ["F03", "F01", "F02", "F04"],
+      must: ["F03", "F01", "F04"],
       should: [],
       nice: ["F05", "F06"],
+      ai: ["F02"],
     });
   });
 
@@ -72,8 +73,8 @@ describe("buildFixGroups", () => {
 const rowCodes = (rows: { findings: Finding[] }[]) =>
   rows.map((r) => r.findings[0].code);
 
-describe("housekeeping fold (WO-B22-001)", () => {
-  it("folds only hygiene S3 / S4 findings; totals unchanged", () => {
+describe("housekeeping fold (WO-B22-001, WO-B31-002)", () => {
+  it("folds hygiene findings at every severity; totals unchanged", () => {
     const findings = [
       finding({ code: "H3", severity: "S3", effect: "hygiene", title: "a" }),
       finding({ code: "H4", severity: "S4", effect: "hygiene", title: "b" }),
@@ -81,8 +82,9 @@ describe("housekeeping fold (WO-B22-001)", () => {
       finding({ code: "H2", severity: "S2", effect: "hygiene", title: "d" }),
     ];
     const [, should, nice] = buildFixGroups(findings, "all", new Set());
-    expect(rowCodes(should.rows)).toEqual(["H2"]);
-    expect(should.housekeeping).toEqual([]);
+    expect(should.rows).toEqual([]);
+    expect(rowCodes(should.housekeeping)).toEqual(["H2"]);
+    expect(should.findings).toHaveLength(1);
     expect(rowCodes(nice.rows)).toEqual(["M3"]);
     expect(rowCodes(nice.housekeeping)).toEqual(["H3", "H4"]);
     expect(nice.findings).toHaveLength(3);
@@ -104,6 +106,17 @@ describe("topFixes", () => {
       topFixes(findings, new Set(["S1b"])).map((r) => r.findings[0].code),
     ).toEqual(["S1a", "S1c", "S2a", "S2b", "S2c"]);
   });
+
+  it("skips hygiene and AI-judged findings (WO-B31-002, WO-B31-003)", () => {
+    const findings = [
+      finding({ code: "H", severity: "S1", effect: "hygiene", title: "H" }),
+      finding({ code: "A", severity: "S1", source: "llm", title: "A" }),
+      finding({ code: "D", severity: "S2", title: "D" }),
+    ];
+    expect(
+      topFixes(findings, new Set()).map((r) => r.findings[0].code),
+    ).toEqual(["D"]);
+  });
 });
 
 describe("fixListCsv", () => {
@@ -123,20 +136,22 @@ describe("fixListCsv", () => {
       "priority",
       "categories",
       "effect",
+      "source",
       "title",
       "how_to_fix",
       "pages_count",
       "pages",
     ]);
-    expect(row.slice(0, 6)).toEqual([
+    expect(row.slice(0, 7)).toEqual([
       "Must fix",
       "SEO GEO",
       "both",
+      "deterministic",
       'Say "hi", world',
       "Line one\nline two",
       "60",
     ]);
-    expect(row[6].split(" ")).toHaveLength(50);
+    expect(row[7].split(" ")).toHaveLength(50);
   });
 });
 
