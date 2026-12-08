@@ -316,7 +316,7 @@ Status: `todo` · `doing` · `done` · `ESCALATE` · `BLOCKED-KEN`. HEAVY writes
 | WO-B31-004 | B31 | AI verdicts repeat on an unchanged site (was WO-B17-012) | WO-B31-005 | done (run 125) | flips 1 / 11; temperature 0 refused (deprecated) |  | revert "default temperature" |
 | WO-B31-005 | B31 | judge model id follows the API base URL | — | done (run 125) |  |  |
 | WO-B31-006 | B31 | ops gaps (sidecar-up in start-build, restore drill, db size watch, Promise.all over db) | — | done (run 125) |  | closes WO-B13-F01 |
-| WO-B31-007 | B31 | weekly ops summary without a session + ops notify-test | WO-B31-006 | todo |  | revert "no weekly summary" |
+| WO-B31-007 | B31 | weekly ops summary without a session + ops notify-test | WO-B31-006 | done (run 125) |  | revert "no weekly summary" |
 | WO-B31-008 | B31 | field-test ledger and convergence current (Frog import) | — | todo |  |  |
 | WO-B31-009 | B31 | live pass of round-3 app-only findings (held 6.1) | — | todo |  | covered by run 123 field round 3 live |
 | WO-B31-010 | B31 | own images on unrendered pages are size-checked (held 6.2) | — | todo |  | revert "rendered pages only" |

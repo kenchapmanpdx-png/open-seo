@@ -1,0 +1,9 @@
+[Unit]
+Description=OpenSEO weekly ops summary, Sunday 08:00 (after the self-test)
+
+[Timer]
+OnCalendar=Sun *-*-* 08:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,9 @@
+[Unit]
+Description=OpenSEO weekly ops summary (WO-B31-007; no LLM)
+After=openseo-app.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+TimeoutStartSec=10min
+ExecStart=/usr/bin/env bash fork/scripts/ops/weekly.sh

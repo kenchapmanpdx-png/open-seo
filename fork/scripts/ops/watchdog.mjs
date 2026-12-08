@@ -475,6 +475,7 @@ async function notify(level, note) {
     }
   }
   log(`W8 notify level=${level}: toast ${toast}, email ${email}`);
+  return { toast, email };
 }
 
 async function postHealth(report) {
@@ -603,9 +604,20 @@ async function main() {
   });
 }
 
+/** `ops notify-test` (WO-B31-007): one test toast + email through W8; prints only the results. */
+async function notifyTest() {
+  const { toast, email } = await notify(
+    "test",
+    "Test message from ops notify-test. No action needed.",
+  );
+  console.log(`notify-test: toast ${toast}, email ${email}`);
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  main().catch((error) => {
-    log(`watchdog crashed: ${error instanceof Error ? error.stack : error}`);
-    process.exit(1);
-  });
+  (process.argv.includes("--notify-test") ? notifyTest() : main()).catch(
+    (error) => {
+      log(`watchdog crashed: ${error instanceof Error ? error.stack : error}`);
+      process.exit(1);
+    },
+  );
 }
