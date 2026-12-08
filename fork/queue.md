@@ -324,4 +324,12 @@ Status: `todo` · `doing` · `done` · `ESCALATE` · `BLOCKED-KEN`. HEAVY writes
 | WO-B31-012 | B31 | SUPP-20 resource cap note stored (held 6.5; contract minor) | — | done (run 125) | contracts 1.14.0, ADR-045; sidecars need rebuild |  |  |
 | WO-B31-013 | B31 | same URL, different HTML by device, cache not told (SUPP-33) | WO-B31-001 | done (run 125) |  | revert "no device probe" |
 | WO-B31-090 | B31 | Exit | WO-B31-001…013 | done (run 125) |  | tag handbook-v3.19.0 |
+| WO-HELD-W1 | held | P4-02 LLM judge skips noindex / admin pages (whyracingevents W05 FALSE) | — | todo (held) |  | fix-list 2026-12-08_1624 |
+| WO-HELD-W2 | held | P5-17 name match accepts shared-surname pairs ("Karissa &amp; Rod Schoene") (W37 FALSE) | — | todo (held) |  | fix-list 2026-12-08_1624 |
+| WO-HELD-W3 | held | P8-04 counts `title` as an icon link's accessible name (W13 PARTIAL) | — | todo (held) |  | fix-list 2026-12-08_1624 |
+| WO-HELD-W4 | held | P7-05 treats `rel=preload as=style onload` CSS as non-blocking (W39 PARTIAL) | — | todo (held) |  | fix-list 2026-12-08_1624 |
+| WO-HELD-W5 | held | P5-14 first-screen actions read after API-rendered buttons settle (W35 PARTIAL on /) | — | todo (held) |  | fix-list 2026-12-08_1624 |
+| WO-HELD-W6 | held | P2-06 / P6-05 counts exceed page count (10/8, 12/11); "page shows a time" on pages with none; items overlap (W02/W03/W07/W08) | — | todo (held) |  | fix-list 2026-12-08_1624 |
+| WO-HELD-W7 | held | P3-03 /index.html with canonical to / downgraded (W21 PARTIAL) | — | todo (held) |  | fix-list 2026-12-08_1624 |
+| WO-HELD-W8 | held | P3-16 fix text skips X-Robots-Tag when already sent (W25 PARTIAL) | — | todo (held) |  | fix-list 2026-12-08_1624 |
 <!-- prettier-ignore-end -->
