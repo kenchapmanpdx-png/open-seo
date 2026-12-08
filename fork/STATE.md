@@ -2,13 +2,13 @@
 
 autonomy: AUTOPILOT (AUTOPILOT = unattended, BLUEPRINT §1.7; INTERACTIVE = Ken typed the command in a live session)
 mode: SINGLE (SINGLE = Opus 5.5 for every batch; SPLIT = fallback, BLUEPRINT §1.0)
-status: in-progress (not-started | in-progress | needs-ken | done)
-needs_ken: none for B31. Standing items for Ken: § needs_ken detail below.
+status: done (not-started | in-progress | needs-ken | done)
+needs_ken: B31 done (run 125); WO-B31-008 BLOCKED-KEN: save the wellnessforzebras.com / evolvedmechanical.com / antiquecandleco.com Semrush exports to fork/fixtures/external/. Standing items: § needs_ken detail below.
 current_batch: B31
 batch_file: fork/batches/B31-heavy-audit-fixes.md
 required_model: Opus 5.5 (SINGLE)
-current_run: 123
-next_action: B31 from the top (Ken go 2026-12-03 00:12 MST). WO-001 is already built by the chat (see the batch file: BUILT + "Left for the autopilot"): run its leftovers (BadGEO seed, apexhm.com Whole site rerun ×2, BASELINE counts), then WO-002 … WO-013, WO-090. After B31: `status: done`; monthly LIGHT loop M1 (upstream sync) next due 2026-12-26 (BLUEPRINT §9).
+current_run: 125
+next_action: B31 done (tag handbook-v3.19.0). Next: monthly loop M1 due 2026-12-26; next field round after B31 (3 matched sites on handbook-v3.19.0, Screaming Frog as second opinion, M6).
 contracts_version: 1.14.0 (B31 run 125: ADR-045 Coverage.resourcesCap (SUPP-20 cap note), sidecars need rebuild; 1.13.0 B30 run 120: ADR-044 ProbeFailure + OutboundData.links[].failure, LinkProbe split to contracts/link-probe.ts; sidecars need rebuild; 1.12.0 B28 run 114: ADR-042 K3 POST /tls request / response, collector `certificate` (SUPP-28, wiring run 115); sidecar 1.4.0; B19 run 89: ADR-033 K3 abortUrls / mainWords / aborted robots, RenderData js.mainWords + js.robotsBlocked; 1.10.0 B17 run 84: ADR-032 PageSnapshot `redirectChain` + `doctype`, SUPP-21…26; 1.9.0 B15 run 82: ADR-031 collectors `linkTargets` + `resources`, `LinkProbe`, SUPP-20; 1.8.0 B14 run 76: ADR-029 report categoryScores + finding categories; 1.7.0 B11 run 55: scaled content + copy quality additions, ADR-022…024; 1.6.0 B10 run 53: closed B9 escalations — SafeFetch ttfbMs + request headers, bot-fetch excerpt, noJs opacity count, PageMarkup.firstAnswerNosnippet, EVIDENCE_RETAIN_RUNS 2; no K3 change; 1.5.1 B8 R2 follow-up: additive B9 inputs, render-data split, no K3 change; 1.5.0 B8 R2: K2/K3 full-read additions, K14 PageProfile, K15 SiteFactMap, SUPP registry, report depth/coverage/escalations; 1.4.0 B5 R3: integration contracts K9–K13, ADR-013…017; B5 R3: integration contracts K9–K13, ADR-013…017; 1.3.0 B5 R1: loose K8 MCP outputs, `CheckContext.fetchOffsite`, render forms, axe sampleTexts, Lighthouse renderBlocking; 1.2.0 B3 R2; 1.1.0 B3 R1; 1.0.0 frozen at end of B1)
 extra_site: https://bluetreefunding.com (third golden from B8 R3)
 levers: L1=off L2=off (B1 R5 probe decides; SPLIT only)
@@ -37,6 +37,8 @@ Moved verbatim from the `needs_ken:` line on 2026-12-02 (the line passed 2 000 c
   - B20 handbook wording (fork/reports/B20.md § Exit).
 - Look C is live.
 - Closed 2026-11-25: K1 Windows autostart installed (`install-autostart.ps1` printed `unchanged`; reboot test passed 2026-11-25); `wip/b16-run81`, `ken/rebase-v0.1.31`, `ken/rebase-v0.1.31-m1` deleted
+- B31 revert phrases (`fork/reports/B31.md` § Decisions): "hygiene can be Should", "AI findings back in the fix list", "default temperature" (temperature 0 refused by the API; default kept), "no weekly summary", "rendered pages only", "no device probe".
+- B31 WO-008: Semrush exports for wellnessforzebras.com, evolvedmechanical.com, antiquecandleco.com were never saved to `fork/fixtures/external/`; save the 3 CSVs, then rerun `field-test.ts --convergence`.
 - B30 revert phrases (`fork/reports/B30.md` § Decisions): "read the last robots tag", "999 is dead", "root probe only", "unreachable is not dead", "no image size check", "one line per page", "judge variants as their canonical".
 
 Optional BLOCKED-KEN items (do not block B8–B11):
@@ -93,7 +95,7 @@ Optional BLOCKED-KEN items (do not block B8–B11):
 | B28   | fork/batches/B28-heavy-coverage-scope.md         | HEAVY         | done   |
 | B29   | fork/batches/B29-light-limit-cleanup.md          | LIGHT         | done   |
 | B30   | fork/batches/B30-light-field-test-4.md           | HEAVY         | done   |
-| B31   | fork/batches/B31-heavy-audit-fixes.md            | HEAVY         | todo   |
+| B31   | fork/batches/B31-heavy-audit-fixes.md            | HEAVY         | done   |
 
 ## Run log
 
@@ -114,6 +116,7 @@ Runs 1–112: `fork/reports/run-log-r001-r112.md`. Keep about the 10 newest runs
 | 122 | 2026-12-01 | Opus 5.5 | B30 follow-up WO-B30-007: SUPP-27 `crawl.supp-nofollow` skips a target whose canonical is another URL (antiquecandleco.com `?_pos=` variant false S2); red test first (`fork/runs/b30/wo007-supp27-red.txt`), BadGEO true case kept (self-canonical `/about/`); session checks green (types, lint, 3059 tests, map suite 32); status done |
 | 123 | 2026-12-02 | Opus 5.5 (interactive) | Field round 3 live check (B30 field round §3.4): all 153 findings of hb-da7825ff (antiquecandleco.com) and hb-34633162 (evolvedmechanical.com, kept: short-name fallback works) checked live: 105 TRUE · 17 FALSE · 15 PARTIAL · 16 PLAUSIBLE. 17 class fixes, red first (fork/runs/r3live/): P6-04 WebPage chain, P6-14 visible player, SUPP-16 whitespace + collapsed text cap + question match, SUPP-12 network failure = not confirmed, P5-08 odd-format page, P5-02 title, P3-20 origin+path, P6-15 real time on example date, SUPP-17 median ≥ 50 %, normalizeUrl escape case, P3-12 non-HTML loc / old / cart route, P6-13 duplicate Product node, P7-02 hero choice, SUPP-03 letter words, SUPP-05 -N beside original + testing. 10 open rows (contract / sidecar / rule decisions). antiquecandleco.com now Cloudflare-challenges the full UA. Checks: types 0, lint 0, tests 3,074, map 32, BadGEO 0/0, GoodGEO 0 | report fork/reports/field-round3-live-2026-12-02.md; open rows for the next batch |
 | 124 | 2026-12-03 | Opus 5.5 (interactive) | Field round 3 verify: app rebuilt on 55c65752 (build feca4e9d); in-app reruns PASS: antiquecandleco.com hb-e173c0d5 (494 pages, 93 → 83 findings, no fallback needed) and evolvedmechanical.com hb-6151962e (106 pages, 60, short-name fallback). The fixed false readings are gone; the 57-page SUPP-17 set is now inside the P3-12 cluster (same on pre-fix code, re-derived from stored HTML); P7-02 hero still picks a menu-drawer banner on /pages/* (open R3V-01, contract); SUPP-02 review redirector (open R3V-02). Report fork/reports/field-round3-verify-2026-12-03.md; tool fork/scripts/raw-dl.mts |
+| 125 | 2026-12-08 | Opus 5.5 (interactive) | B31 run 125: WO-001 leftovers (BadGEO seed /lightbox-only/ read on 2 reruns, identical page sets, 0/0; apexhm in-app ×2 hb-233e0f23 / hb-0476cea8 read 82 each, every live sitemap URL, no "No XML sitemap", P3-19 fix names /sitemap_index.xml; SUPP-02 run difference = site serves device copies through one cache); WO-002/003 fix-list hygiene + AI section; WO-004 flips 1/11, temperature 0 refused; WO-005 model id per base URL; WO-006 ops gaps (closes WO-B13-F01); WO-007 weekly summary; WO-008 partial (Semrush exports BLOCKED-KEN); WO-010 own images on unrendered pages (Untitled-2.jpg named); WO-012 SUPP-20 cap note (contracts 1.14.0, ADR-045); WO-013 SUPP-33 device probe (apexhm / and /buy/). Sidecars + app rebuilt at HEAD. BadGEO 117 0/0 (blocked 5), GoodGEO 0, contract 0, goldens Δ 0 by construction. types 0 · lint 0 · tests 466/3097 · sidecar 4/14 · ops 43 · map 6/32. fork/reports/B31.md | B31 done, tag handbook-v3.19.0; next: M1 2026-12-26 |
 <!-- prettier-ignore-end -->
 
 ## Batch history

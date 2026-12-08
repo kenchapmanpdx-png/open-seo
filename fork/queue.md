@@ -310,7 +310,7 @@ Status: `todo` · `doing` · `done` · `ESCALATE` · `BLOCKED-KEN`. HEAVY writes
 | WO-B30-006 | B30 | Oversized own images: 100 kB transfer line for the site's own images (existing rule or new low-severity one); FROG_MAP "Images: Over 100 kB" mapped | WO-B30-004 | done (run 120) |  | revert "no image size check" |
 | WO-B30-090 | B30 | Exit | WO-B30-001…006 | done | fd482bd8 | run 121: apexhm.com + antiquecandleco.com reruns, field round; tag handbook-v3.18.0 |
 | WO-B30-007 | B30 (field round) | SUPP-27: a nofollow link to a URL whose canonical is another page (search-tracking variant) is not "reached only through nofollow" (antiquecandleco.com `/products/safety-matchbox?_pos=…`) | WO-B30-090 | done (run 122) | `crawl.supp-nofollow` skips a target whose canonical is another URL (own url / finalUrl match kept); red `fork/runs/b30/wo007-supp27-red.txt`; BadGEO `/about/` self-canonical, true case kept | red test first (B20); fork/reports/field-round-b30-2026-12-01.md §3.5 |
-| WO-B31-001 | B31 | a site under the page limit is read in full, every run (lightbox `data-src` targets, sitemap fallback locations) | WO-B30-090 | built (chat 2026-12-03); leftovers run 125 |  | BadGEO seed, apexhm ×2, BASELINE |
+| WO-B31-001 | B31 | a site under the page limit is read in full, every run (lightbox `data-src` targets, sitemap fallback locations) | WO-B30-090 | done (run 125) |  | BadGEO seed, apexhm ×2, BASELINE |
 | WO-B31-002 | B31 | hygiene findings never in Must / Should | — | done (run 125) |  | revert "hygiene can be Should" |
 | WO-B31-003 | B31 | AI-judged findings in their own section | — | done (run 125) |  | revert "AI findings back in the fix list" |
 | WO-B31-004 | B31 | AI verdicts repeat on an unchanged site (was WO-B17-012) | WO-B31-005 | done (run 125) | flips 1 / 11; temperature 0 refused (deprecated) |  | revert "default temperature" |
@@ -323,5 +323,5 @@ Status: `todo` · `doing` · `done` · `ESCALATE` · `BLOCKED-KEN`. HEAVY writes
 | WO-B31-011 | B31 | antiquecandleco.com readings not yet attributed (held 6.3, 6.4) | — | done (runs 123–124) | SUPP-17 sets: F24/F25/F67/F68/F72 TRUE, F26 FALSE fixed (median ≥ 50 %), F69/F70 FALSE (facet form text, open rule); P3-20 S2 FALSE fixed (origin + path); P2-05 88 → 464 TRUE (WO-B30-006 100 KB line) | field-round3-live §SUPP-17 / P3-20 / P2-05 |
 | WO-B31-012 | B31 | SUPP-20 resource cap note stored (held 6.5; contract minor) | — | done (run 125) | contracts 1.14.0, ADR-045; sidecars need rebuild |  |  |
 | WO-B31-013 | B31 | same URL, different HTML by device, cache not told (SUPP-33) | WO-B31-001 | done (run 125) |  | revert "no device probe" |
-| WO-B31-090 | B31 | Exit | WO-B31-001…013 | todo |  | tag handbook-v3.19.0 |
+| WO-B31-090 | B31 | Exit | WO-B31-001…013 | done (run 125) |  | tag handbook-v3.19.0 |
 <!-- prettier-ignore-end -->
