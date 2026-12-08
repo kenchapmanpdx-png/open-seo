@@ -126,7 +126,7 @@ Rules [Ken 2026-11-23, B20 WO-B20-015 g]:
 "Done" for the field-test loop. `pnpm exec tsx fork/scripts/field-test.ts --convergence` writes `fork/reports/convergence.md` from the Rounds table in `fork/FIELD-TESTS.md` and each comparison's verdict table; never edit it by hand. Every batch report quotes its rounds table, misses by class and rounds left.
 
 - **Round**: ≥ 3 field tests with matched scope (size gate above) on one release tag, listed in the Rounds table. A round with fewer matched sites neither counts nor resets.
-- **Ranking-relevant miss**: a Semrush-only row whose verdict is `fixed` or names a WO, or a first-pass miss in the Rounds table's "Recorded misses", mapped to an item whose effect (`registry-effect.json`, WO-B22-001) is not `hygiene`.
+- **Ranking-relevant miss**: a tool-only row (Semrush, Ahrefs, Screaming Frog …) whose verdict is `fixed` or names a WO, or a first-pass miss in the Rounds table's "Recorded misses", mapped to an item whose effect (`registry-effect.json`, WO-B22-001) is not `hygiene`.
 - **Error**: any check error in the run named by the report's `Run:` line (`golden-score` exit-1 rule); a run not on this computer counts as unknown, not clean.
 - **Unexplained finding**: an app-only row without a verdict, or whose note records no live check (live / manual / fetch / browser).
 - **Done** = two consecutive valid rounds, each with 0 ranking-relevant misses, 0 errors and 0 unexplained findings, and a matched site with ≥ 100 sitemap URLs in one of them. A round with a miss resets the streak; the fix goes through the prevention rule and the same sites rerun in the next round.

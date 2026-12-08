@@ -317,7 +317,7 @@ Status: `todo` · `doing` · `done` · `ESCALATE` · `BLOCKED-KEN`. HEAVY writes
 | WO-B31-005 | B31 | judge model id follows the API base URL | — | done (run 125) |  |  |
 | WO-B31-006 | B31 | ops gaps (sidecar-up in start-build, restore drill, db size watch, Promise.all over db) | — | done (run 125) |  | closes WO-B13-F01 |
 | WO-B31-007 | B31 | weekly ops summary without a session + ops notify-test | WO-B31-006 | done (run 125) |  | revert "no weekly summary" |
-| WO-B31-008 | B31 | field-test ledger and convergence current (Frog import) | — | todo |  |  |
+| WO-B31-008 | B31 | field-test ledger and convergence current (Frog import) | — | partial (run 125) | apexhm Frog comparison closed (75 rows, 0 open), R3 round row, M6 wording tool-agnostic, convergence regenerated | BLOCKED-KEN: wellnessforzebras / evolvedmechanical / antiquecandleco Semrush exports were never saved to `fork/fixtures/external/` (chat connector pulls); save the 3 CSVs, then `field-test.ts <site> --external … --run …` |
 | WO-B31-009 | B31 | live pass of round-3 app-only findings (held 6.1) | — | todo |  | covered by run 123 field round 3 live |
 | WO-B31-010 | B31 | own images on unrendered pages are size-checked (held 6.2) | — | todo |  | revert "rendered pages only" |
 | WO-B31-011 | B31 | antiquecandleco.com readings not yet attributed (held 6.3, 6.4) | — | todo |  |  |
