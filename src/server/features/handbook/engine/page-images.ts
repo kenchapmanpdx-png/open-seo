@@ -54,3 +54,25 @@ export function readImage(
     fetchpriority: attrs.fetchpriority ?? null,
   };
 }
+
+/** Platform CDNs that serve a site's own uploads (Shopify, Squarespace, Wix, Jetpack, Webflow). */
+const PLATFORM_IMAGE_CDN =
+  /^(cdn\.shopify\.com|images\.squarespace-cdn\.com|static\.wixstatic\.com|i[0-3]\.wp\.com|[\w-]+\.website-files\.com)$/i;
+
+/**
+ * The site's own image (WO-B30-006): served from the site's host, one of its
+ * subdomains, or the platform CDN that holds the site's uploads.
+ */
+export function isOwnImage(origin: string, url: string): boolean {
+  let host: string;
+  let site: string;
+  try {
+    host = new URL(url).hostname;
+    site = new URL(origin).hostname.replace(/^www\./, "");
+  } catch {
+    return false;
+  }
+  return (
+    host === site || host.endsWith(`.${site}`) || PLATFORM_IMAGE_CDN.test(host)
+  );
+}

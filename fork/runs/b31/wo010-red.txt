@@ -1,0 +1,6 @@
+     × also sizes the site's own <img> on pages the render did not read 4ms
+     × names an own image over 100 KB sized by the probe on an unrendered page 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'PASS' to be 'OPEN' // Object.is equality
+AssertionError: expected [] to deeply equal [ { …(3) } ]
+      Tests  2 failed | 12 passed (14)

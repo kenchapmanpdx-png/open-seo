@@ -1,4 +1,8 @@
-import type { CollectorContext } from "@/server/features/handbook/contracts/collectors";
+import type {
+  CollectorContext,
+  PageSnapshot,
+} from "@/server/features/handbook/contracts/collectors";
+import { imageUrl, isOwnImage } from "../engine/page-images";
 import type { RenderData } from "@/server/features/handbook/contracts/render-data";
 
 /**
@@ -12,8 +16,12 @@ import type { RenderData } from "@/server/features/handbook/contracts/render-dat
  * noted.
  * Each page's `pageWeightBytes` then adds the declared size of media that
  * loads with it (contract: Σ transferBytes + loading media).
+ * WO-B31-010: the site's own `<img>` on crawled pages the render did not
+ * read are sized the same way (deduplicated, cap 100), so P2-05 can name an
+ * oversized image that sits only on an unrendered page.
  */
 const MAX_URLS = 200;
+const MAX_UNRENDERED_IMAGES = 100;
 const WORKERS = 4;
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -96,12 +104,37 @@ export async function probeMediaSizes(
   return out;
 }
 
+/** Own `<img>` URLs on crawled pages the render did not read (WO-B31-010). */
+function unrenderedImages(
+  origin: string,
+  render: RenderData,
+  snapshots: ReadonlyArray<Pick<PageSnapshot, "url" | "images">>,
+): string[] {
+  const rendered = new Set(render.pages.map((p) => p.url));
+  const seen = new Set(
+    render.pages.flatMap((p) => p.js.requests.map((q) => q.url)),
+  );
+  const out = new Set<string>();
+  for (const snap of snapshots) {
+    if (rendered.has(snap.url)) continue;
+    for (const img of snap.images) {
+      const src = imageUrl(img);
+      if (src && !seen.has(src) && isOwnImage(origin, src)) out.add(src);
+    }
+  }
+  return [...out].slice(0, MAX_UNRENDERED_IMAGES);
+}
+
 /** Render data with `mediaSizes` and media bytes added to page weight. */
 export async function withMediaSizes(
   ctx: CollectorContext,
   render: RenderData,
+  snapshots: ReadonlyArray<Pick<PageSnapshot, "url" | "images">> = [],
 ): Promise<RenderData> {
-  const mediaSizes = await probeMediaSizes(ctx, targets(render));
+  const mediaSizes = await probeMediaSizes(ctx, [
+    ...targets(render),
+    ...unrenderedImages(ctx.origin, render, snapshots),
+  ]);
   const bytes = new Map(mediaSizes.map((m) => [m.url, m.bytes]));
   return {
     ...render,

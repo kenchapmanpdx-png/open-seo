@@ -50,7 +50,15 @@ export async function collectRunStage(
   if (out.render?.status === "ok")
     out.render = {
       status: "ok",
-      ...(await withMediaSizes(ctx, out.render)),
+      ...(await withMediaSizes(
+        ctx,
+        out.render,
+        out.pages?.status === "ok"
+          ? out.pages.snapshots
+          : prior.pages?.status === "ok"
+            ? prior.pages.snapshots
+            : [],
+      )),
     };
   return out;
 }

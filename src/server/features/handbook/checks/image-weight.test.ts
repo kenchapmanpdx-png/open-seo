@@ -158,3 +158,39 @@ describe("perf.image-weight", () => {
     );
   });
 });
+
+// WO-B31-010: apexhm.com Untitled-2.jpg (182 KB) sat only on an unrendered
+// team-member page, so P2-05 never measured it.
+describe("own images on unrendered pages (WO-B31-010)", () => {
+  it("names an own image over 100 KB sized by the probe on an unrendered page", async () => {
+    const team = snapshot("/team/karley/");
+    const html = `<img src="${url}img/Untitled-2.jpg"><img src="https://cdn.other.test/x.jpg">`;
+    const result = await imageWeightCheck.run(
+      context({
+        pages: {
+          status: "ok",
+          snapshots: [
+            { ...team, images: extractHtmlFacts(html, team.url).images },
+          ],
+        },
+        render: {
+          status: "ok",
+          pages: [pageOf("", [["small.jpg", 20_000]])],
+          mediaSizes: [
+            { url: `${url}img/Untitled-2.jpg`, bytes: 182_318, method: "head" },
+            {
+              url: "https://cdn.other.test/x.jpg",
+              bytes: 900_000,
+              method: "head",
+            },
+          ],
+        },
+      }),
+    );
+    expect(statusOf(result, "P2-05")).toBe("OPEN");
+    expect(result.findings[0].detail).toContain(
+      `${url}img/Untitled-2.jpg — 182 KB (> 100 KB) on ${team.url}`,
+    );
+    expect(result.findings[0].detail).not.toContain("cdn.other.test");
+  });
+});

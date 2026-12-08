@@ -1,8 +1,11 @@
 import { sort } from "remeda";
 import type { HandbookCheck } from "@/server/features/handbook/contracts/check";
 import type { PageSnapshot } from "@/server/features/handbook/contracts/collectors";
-import { imageUrl } from "@/server/features/handbook/engine/page-images";
-import { createResult, normalizeUrl, originUrl, parseUrl } from "./support";
+import {
+  imageUrl,
+  isOwnImage,
+} from "@/server/features/handbook/engine/page-images";
+import { createResult, normalizeUrl } from "./support";
 
 /**
  * Image weight from render requests (P2-05, FULL-READ §3.7). Each image the
@@ -21,9 +24,6 @@ const ITEMS = ["P2-05"];
 const OWN_IMAGE_BYTES = 100_000;
 const PAGE_IMAGE_BYTES = 3_000_000;
 const MAX_LIST = 10;
-/** Platform CDNs that serve a site's own uploads (Shopify, Squarespace, Wix, Jetpack, Webflow). */
-const PLATFORM_IMAGE_CDN =
-  /^(cdn\.shopify\.com|images\.squarespace-cdn\.com|static\.wixstatic\.com|i[0-3]\.wp\.com|[\w-]+\.website-files\.com)$/i;
 
 const kb = (bytes: number) => `${Math.round(bytes / 1000)} KB`;
 
@@ -54,15 +54,7 @@ export const imageWeightCheck: HandbookCheck = {
         s,
       ]),
     );
-    const site = originUrl(ctx.origin).hostname.replace(/^www\./, "");
-    const own = (url: string) => {
-      const host = parseUrl(url)?.hostname ?? "";
-      return (
-        host === site ||
-        host.endsWith(`.${site}`) ||
-        PLATFORM_IMAGE_CDN.test(host)
-      );
-    };
+    const own = (url: string) => isOwnImage(ctx.origin, url);
     const mediaBytes = new Map(
       (render.mediaSizes ?? []).map((m) => [m.url, m.bytes]),
     );
@@ -70,6 +62,8 @@ export const imageWeightCheck: HandbookCheck = {
     type Image = {
       page: string;
       key: string;
+      /** Rendered page, or the fetched HTML of an unrendered one (WO-B31-010). */
+      kind: "renderedDom" | "rawHtml";
       url: string;
       bytes: number;
       why: string;
@@ -96,6 +90,7 @@ export const imageWeightCheck: HandbookCheck = {
         oversized.push({
           page: page.url,
           key: page.js.renderedKey,
+          kind: "renderedDom",
           url: q.url,
           bytes,
           why:
@@ -111,6 +106,34 @@ export const imageWeightCheck: HandbookCheck = {
           bytes: total,
           count,
         });
+    }
+
+    // WO-B31-010: own <img> on pages the render did not read, sized by the
+    // media probe (HEAD / ranged GET at render time). Revert phrase
+    // "rendered pages only".
+    const rendered = new Set(render.pages.map((p) => normalizeUrl(p.url)));
+    for (const snap of snaps.values()) {
+      if (rendered.has(normalizeUrl(snap.url))) continue;
+      for (const img of snap.images) {
+        const src = imageUrl(img);
+        const bytes = src === null ? null : (mediaBytes.get(src) ?? null);
+        if (src === null || bytes === null) continue;
+        if (bytes <= OWN_IMAGE_BYTES || !own(src)) continue;
+        if (oversized.some((o) => o.page === snap.url && o.url === src))
+          continue;
+        const limit = budget(snap, src);
+        oversized.push({
+          page: snap.url,
+          key: snap.rawKey ?? "",
+          kind: "rawHtml",
+          url: src,
+          bytes,
+          why:
+            limit !== null && bytes > 2 * limit
+              ? `> 100 KB; > 2× its ${kb(limit)} width×height budget`
+              : "> 100 KB",
+        });
+      }
     }
 
     if (render.pages.length === 0) {
@@ -169,7 +192,7 @@ export const imageWeightCheck: HandbookCheck = {
       evidenceRefs: [
         ...top.map((i) =>
           out.evidence(
-            "renderedDom",
+            i.kind,
             i.page,
             `${kb(i.bytes)} image ${i.url} (${i.why})`,
             i.key,

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CollectorContext } from "@/server/features/handbook/contracts/collectors";
-import { probeMediaSizes } from "./media-sizes";
+import { probeMediaSizes, withMediaSizes } from "./media-sizes";
 
 type Reply = { status: number; headers: [string, string][] };
 
@@ -74,5 +74,55 @@ describe("probeMediaSizes", () => {
     );
     expect(await probeMediaSizes(c, [...urls, urls[0]])).toHaveLength(200);
     expect(fetchOffsite).toHaveBeenCalledTimes(200);
+  });
+});
+
+describe("withMediaSizes (WO-B31-010)", () => {
+  it("also sizes the site's own <img> on pages the render did not read", async () => {
+    const { ctx: c, fetchOffsite } = ctx({
+      status: 200,
+      headers: [["content-length", "182318"]],
+    });
+    const render = {
+      pages: [
+        {
+          url: "https://example.com/",
+          js: {
+            finalUrl: "https://example.com/",
+            status: 200,
+            renderedKey: "k",
+            words: 1,
+            requests: [],
+            opacityZeroWords: 0,
+            firstScreenActions: [],
+          },
+          noJs: { status: 200, nojsKey: "n", words: 1 },
+          firstScreenKey: null,
+          consoleErrors: [],
+        },
+      ],
+    };
+    const img = (src: string) => ({ src, dataSrc: null }) as never;
+    const out = await withMediaSizes(c, render, [
+      {
+        url: "https://example.com/",
+        images: [img("https://example.com/img/home.jpg")],
+      },
+      {
+        url: "https://example.com/team/",
+        images: [
+          img("https://example.com/img/Untitled-2.jpg"),
+          img("https://cdn.other.test/x.jpg"),
+        ],
+      },
+    ]);
+    expect(out.mediaSizes).toEqual([
+      {
+        url: "https://example.com/img/Untitled-2.jpg",
+        bytes: 182_318,
+        method: "head",
+      },
+    ]);
+    expect(fetchOffsite).toHaveBeenCalledTimes(1);
   });
 });
