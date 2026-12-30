@@ -1,10 +1,12 @@
-import { type Browser, type Page, type Request } from "@playwright/test";
+import { type Browser, type Request } from "@playwright/test";
 import type { z } from "zod";
 import type {
   renderRequestSchema,
   RenderResponse,
 } from "../../src/server/features/handbook/contracts/sidecar";
+import { analyzePage, settleAnimations } from "./axe";
 import { classifyRequest, VIDEO_EMBED, type AbortReason } from "./classify";
+import { scrollToEnd, VIEWPORTS } from "./page";
 
 /**
  * Playwright render engine for the sidecar: a fresh context per
@@ -14,32 +16,6 @@ import { classifyRequest, VIDEO_EMBED, type AbortReason } from "./classify";
  * the first viewport and video / video-iframe layout facts.
  */
 type RenderRequest = z.output<typeof renderRequestSchema>;
-
-export const VIEWPORTS = {
-  mobile: {
-    viewport: { width: 412, height: 915 },
-    deviceScaleFactor: 2.625,
-    isMobile: true,
-    hasTouch: true,
-  },
-  desktop: {
-    viewport: { width: 1350, height: 940 },
-    deviceScaleFactor: 1,
-    isMobile: false,
-    hasTouch: false,
-  },
-} as const;
-
-/** Scroll in viewport steps so lazy content and observers fire. */
-export async function scrollToEnd(page: Page) {
-  await page.evaluate(async () => {
-    for (let y = 0; y < document.body.scrollHeight && y < 50_000; ) {
-      y += window.innerHeight;
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 150));
-    }
-  });
-}
 
 /**
  * Runs in the page: words under opacity:0, first-viewport actions, media elements.
@@ -138,6 +114,9 @@ function inspectPage(embedPattern: string) {
   return { opacityZeroWords, mainWords, firstScreenActions, mediaElements };
 }
 
+/** Longest axe run inside a render; past it the page is left to `/axe`. */
+const AXE_WAIT_MS = 25_000;
+
 /** Longest wait for request sizes after load + scroll (WO-B27-090). */
 const SIZES_WAIT_MS = 3_000;
 
@@ -199,7 +178,13 @@ export async function render(
       }),
     );
     const inspected = await page.evaluate(inspectPage, VIDEO_EMBED.source);
+    // Before the scroll: afterwards the viewport shows the end of the page.
+    const firstScreen =
+      req.screenshot === "firstScreen" ? await page.screenshot() : null;
     if (req.scrollToEnd) await scrollToEnd(page);
+    // Scroll-started animations settle while the request sizes come in.
+    const settled =
+      req.axe && req.javascript ? settleAnimations(page) : undefined;
     // Resource Timing after scroll: bytes over the wire (0 when cross-origin
     // without Timing-Allow-Origin → fall back to Playwright sizes) + protocol.
     const timing = new Map(
@@ -233,29 +218,47 @@ export async function render(
         return s ? s.responseBodySize + s.responseHeadersSize : null;
       }),
     );
-    const screenshot =
-      req.screenshot === "none"
-        ? null
-        : (
-            await page.screenshot({ fullPage: req.screenshot === "fullPage" })
-          ).toString("base64");
+    const picture =
+      firstScreen ??
+      (req.screenshot === "fullPage"
+        ? await page.screenshot({ fullPage: true })
+        : null);
+    const screenshot = picture?.toString("base64") ?? null;
     const html = await page.content();
-    return {
+    // Everything the checks read is taken here; axe runs last, and nothing
+    // that happens while it runs gets into these facts.
+    const facts = {
       finalUrl: page.url(),
       status: response?.status() ?? null,
       html,
       screenshotPng: screenshot,
-      consoleErrors,
-      requests: log.map((r, i) => ({
-        url: r.url(),
-        resourceType: r.resourceType(),
-        status: statusOf.get(r) ?? null,
-        beforeLoad: beforeLoad.has(r.url()),
-        transferBytes: sizes[i],
-        aborted: abortedOf.get(r) ?? null,
-        protocol: timing.get(r.url())?.protocol ?? null,
-      })),
+      consoleErrors: [...consoleErrors],
+      requests: sizes.map((transferBytes, i) => {
+        const r = log[i];
+        return {
+          url: r.url(),
+          resourceType: r.resourceType(),
+          status: statusOf.get(r) ?? null,
+          beforeLoad: beforeLoad.has(r.url()),
+          transferBytes,
+          aborted: abortedOf.get(r) ?? null,
+          protocol: timing.get(r.url())?.protocol ?? null,
+        };
+      }),
       ...inspected,
+    };
+    const axe =
+      settled !== undefined
+        ? await Promise.race([
+            settled.then(() => analyzePage(page)).catch(() => null),
+            new Promise<null>((r) =>
+              setTimeout(() => r(null), AXE_WAIT_MS).unref(),
+            ),
+          ])
+        : undefined;
+    return {
+      ...facts,
+      ...(axe === undefined ? {} : { axe }),
       timingMs: Date.now() - started,
     };
   } finally {

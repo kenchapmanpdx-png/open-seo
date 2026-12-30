@@ -35,7 +35,8 @@ type Pair = {
   templateKey: string | null;
   raw: number;
   rendered: number;
-  noJs: number;
+  /** Words of the browser's JS-off view; null = not opened, the server HTML stands in. */
+  noJs: number | null;
   opacityZero: number;
   /** Denominator of `opacityZero`: same-walker main words (WO-B19-006), else rendered words. */
   opacityBase: number;
@@ -48,13 +49,17 @@ const formsOf = (p: Pair) => ({
   rendered: p.render.js.forms,
 });
 
+const jsOff = (p: Pair) =>
+  p.noJs === null
+    ? "browser JS off not opened"
+    : `browser JS off ${p.noJs} words`;
 const numbers = (p: Pair) =>
-  `raw (JS off, server HTML) ${p.raw} words · rendered ${p.rendered} words · browser JS off ${p.noJs} words`;
+  `raw (JS off, server HTML) ${p.raw} words · rendered ${p.rendered} words · ${jsOff(p)}`;
 
 const mostlyHidden = (p: Pair) =>
   p.opacityZero > MOSTLY_HIDDEN * Math.max(p.opacityBase, 1);
 const opacityLine = (p: Pair) =>
-  `${p.url} — ${p.opacityZero} of ${p.opacityBase} ${p.render.js.mainWords === undefined ? "rendered" : "main-content"} words at opacity:0 after load (before scroll) · browser JS off ${p.noJs} words`;
+  `${p.url} — ${p.opacityZero} of ${p.opacityBase} ${p.render.js.mainWords === undefined ? "rendered" : "main-content"} words at opacity:0 after load (before scroll) · ${jsOff(p)}`;
 
 export const renderParityCheck: HandbookCheck = {
   id: "render.parity",
@@ -83,7 +88,7 @@ export const renderParityCheck: HandbookCheck = {
           templateKey: templateOf.get(normalizeUrl(r.url)) ?? null,
           raw: snap.wordsRaw,
           rendered: r.js.words,
-          noJs: r.noJs.words,
+          noJs: r.noJs.opacityZeroWords === undefined ? null : r.noJs.words,
           opacityZero: r.js.opacityZeroWords,
           opacityBase: r.js.mainWords ?? r.js.words,
           snap,

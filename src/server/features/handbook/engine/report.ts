@@ -14,6 +14,7 @@ import {
   renderReviewMd,
   renderStatusMd,
 } from "../export/markdown";
+import { coverageGaps } from "./coverage-gaps";
 import { collectEscalations } from "./escalations";
 import { buildScaledContent } from "./scaled-summary";
 import { scoreItems } from "./scoring";
@@ -67,6 +68,7 @@ export function buildReportJson(input: {
   const findings = all.filter((f) => !isSuppOnly(f.itemIds));
   const additionalFindings = all.filter((f) => isSuppOnly(f.itemIds));
   const s1Open = findings.filter((f) => f.severity === "S1");
+  const gaps = coverageGaps(result.collected, result.aiGaps);
   const report: ReportJson = {
     reportVersion: REPORT_JSON_VERSION,
     contractsVersion: CONTRACTS_VERSION,
@@ -83,7 +85,12 @@ export function buildReportJson(input: {
       depth: input.depth ?? "quick",
       ...(result.collected.pages.status === "ok" &&
       result.collected.pages.coverage
-        ? { coverage: result.collected.pages.coverage }
+        ? {
+            coverage: {
+              ...result.collected.pages.coverage,
+              ...(gaps.length > 0 ? { gaps } : {}),
+            },
+          }
         : {}),
     },
     score: null,

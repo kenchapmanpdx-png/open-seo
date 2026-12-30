@@ -7,6 +7,9 @@ import {
 } from "@/server/features/handbook/contracts/evidence-store";
 
 const GZIP_TYPE = "application/gzip";
+/** Longest wait for one storage call; without it a hung call held the step for its whole 30 minutes. */
+const STORAGE_TIMEOUT_MS = 30_000;
+const limit = () => AbortSignal.timeout(STORAGE_TIMEOUT_MS);
 const GZIP_HEADERS = {
   "content-encoding": "gzip",
   // Supabase Storage user metadata (base64 JSON).
@@ -61,11 +64,16 @@ export function createSupabaseEvidenceStore(config: {
         name: EVIDENCE_BUCKET,
         public: false,
       }),
+      signal: limit(),
     }).then(async (res) => {
       // 409/400 "already exists" is fine.
       if (!res.ok && res.status !== 409 && res.status !== 400) {
         throw new Error(`evidence bucket create failed: HTTP ${res.status}`);
       }
+    });
+    // A failed try is not remembered: the next upload asks again.
+    bucketReady.catch(() => {
+      bucketReady = null;
     });
     return bucketReady;
   };
@@ -77,6 +85,7 @@ export function createSupabaseEvidenceStore(config: {
       method: "POST",
       headers: { ...auth, "content-type": "application/json" },
       body: JSON.stringify({ prefix, limit: 1000 }),
+      signal: limit(),
     });
     if (!res.ok) return [];
     const body: unknown = await res.json();
@@ -105,6 +114,7 @@ export function createSupabaseEvidenceStore(config: {
               ...(compress ? GZIP_HEADERS : {}),
             },
             body: new Uint8Array(body),
+            signal: limit(),
           }),
         );
       let res = await upload();
@@ -121,10 +131,23 @@ export function createSupabaseEvidenceStore(config: {
       };
     },
     async get(key) {
-      const res = await fetch(objectUrl(key), { headers: auth });
-      if (res.status === 404 || res.status === 400) return null;
+      // The body is read inside the retried call: a connection cut halfway
+      // through it is asked again like any other dropped answer.
+      let bytes = new Uint8Array();
+      const res = await fetchWithRetry(async () => {
+        const answer = await fetch(objectUrl(key), {
+          headers: auth,
+          signal: limit(),
+        });
+        if (answer.ok) bytes = new Uint8Array(await answer.arrayBuffer());
+        return answer;
+      });
+      if (res.status === 404) return null;
+      // Storage answers 400 `not_found` for a missing object; any other 400
+      // is a failed read, not an empty one.
+      if (res.status === 400 && /not.?found/i.test(await res.clone().text()))
+        return null;
       if (!res.ok) throw new Error(`evidence read failed: HTTP ${res.status}`);
-      const bytes = new Uint8Array(await res.arrayBuffer());
       // Storage may or may not replay Content-Encoding; the magic bytes decide.
       return res.headers.get("content-type") !== GZIP_TYPE && isGzip(bytes)
         ? gunzip(bytes)

@@ -127,7 +127,7 @@ describe("sidecar render collector", () => {
     vi.useRealTimers();
     expect(result).toEqual({
       status: "unavailable",
-      reason: "render HTTP 429 (no-JS 429)",
+      reason: "render HTTP 429",
     });
   });
 });
@@ -248,10 +248,16 @@ describe("render depth", () => {
     );
   });
 
-  it("quick keeps at most 16 template samples", async () => {
+  it("quick keeps at most 16 template samples and leaves axe to its own scrolled visit", async () => {
     const result = await render.collect(ctx, site);
     if (result.status !== "ok") throw new Error(result.reason);
     expect(result.pages).toHaveLength(16);
+    const bodies = fetchMock.mock.calls.map(([, init]) =>
+      z
+        .object({ scrollToEnd: z.boolean(), axe: z.boolean().optional() })
+        .parse(JSON.parse(z.string().parse(init?.body))),
+    );
+    expect(bodies.some((b) => b.axe && !b.scrollToEnd)).toBe(false);
   });
 });
 

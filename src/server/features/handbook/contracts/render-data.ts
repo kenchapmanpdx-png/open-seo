@@ -81,6 +81,8 @@ export type RenderData = {
     };
     firstScreenKey: string | null;
     consoleErrors: readonly string[];
+    /** axe facts read on this page load; absent = the axe unit reads the page itself. */
+    axe?: AxeData["pages"][number];
   }>;
   /**
    * Size of each media URL seen on rendered pages, from HEAD or a 1-byte
@@ -122,6 +124,8 @@ export type AxeData = {
       sampleTexts?: readonly string[];
     }>;
   }>;
+  /** Pages axe did not read, with the reason; absent = none. 1.15.0 (ADR-046) */
+  missed?: ReadonlyArray<{ url: string; reason: string }>;
 };
 
 export type LighthouseData = {
@@ -144,6 +148,8 @@ export type LighthouseData = {
       wastedBytes: number;
     }>;
   }>;
+  /** Pages whose run failed, with the reason; absent = none. 1.15.0 (ADR-046) */
+  missed?: ReadonlyArray<{ url: string; reason: string }>;
   /**
    * CrUX field data (p75), url = null for the origin record. Absent when no
    * CrUX key is configured; a row with all-null metrics = no CrUX data. 1.5.1

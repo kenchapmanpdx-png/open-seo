@@ -6,6 +6,8 @@ import type {
 } from "@/server/features/handbook/contracts/collectors";
 import { withCruxField } from "../collectors/crux";
 import { withMediaSizes } from "../collectors/media-sizes";
+import { pastDeadline } from "../collectors/limiter";
+import { UNIT_MAX_MS } from "../collectors/sidecar-call";
 import { crawlSecondPass } from "../collectors/site-crawl";
 import { handbookExcluded } from "./exclude";
 import type { RunInput } from "./runner";
@@ -20,11 +22,13 @@ import { collectStage, type StageName } from "./stages";
  */
 export async function collectRunStage(
   input: RunInput,
-  ctx: CollectorContext,
+  runCtx: CollectorContext,
   stage: StageName,
   prior: Partial<CollectedData>,
   batch = 0,
 ): Promise<Partial<CollectedData>> {
+  // One time budget for everything the unit does, however many passes it takes.
+  const ctx = { ...runCtx, deadline: Date.now() + UNIT_MAX_MS };
   const produced = await collectStage(
     input.collectors,
     ctx,
@@ -42,10 +46,17 @@ export async function collectRunStage(
       },
     };
   if (stage !== "render") return produced;
-  const out = {
-    ...produced,
-    ...(await renderDiscoveredPass(input, ctx, { ...prior, ...produced })),
-  };
+  // Pages found only in the browser can lead to more of them, and one pass
+  // renders at most one batch: repeat until nothing new was rendered.
+  const out: Partial<CollectedData> = { ...produced };
+  for (;;) {
+    const before = renderedPages(out);
+    Object.assign(
+      out,
+      await renderDiscoveredPass(input, ctx, { ...prior, ...out }),
+    );
+    if (renderedPages(out) === before || pastDeadline(ctx)) break;
+  }
   // Media sizes once every rendered page is in (HEAD only, FULL-READ §3.12).
   if (out.render?.status === "ok")
     out.render = {
@@ -58,10 +69,15 @@ export async function collectRunStage(
           : prior.pages?.status === "ok"
             ? prior.pages.snapshots
             : [],
+        // A later batch still renders pages: their own images are sized then.
+        prior.render?.status === "ok" ? (prior.render.mediaSizes ?? []) : [],
       )),
     };
   return out;
 }
+
+const renderedPages = (data: Partial<CollectedData>) =>
+  data.render?.status === "ok" ? data.render.pages.length : 0;
 
 const isRenderCollector = (
   c: Collector<CollectorKey>,
@@ -93,16 +109,35 @@ async function renderDiscoveredPass(
   if (jsonld?.status === "ok")
     out.jsonld = { ...jsonld, pages: [...jsonld.pages, ...pass.jsonld] };
   const renderer = input.collectors.find(isRenderCollector);
-  if (renderer && pass.snapshots.length > 0) {
+  const found = [...pages.snapshots, ...pass.snapshots].filter(
+    (s) => s.discoveredBy === "render",
+  );
+  const rendered = new Set(render.pages.map((p) => p.url));
+  if (renderer && found.some((s) => !rendered.has(s.url))) {
     // Empty templates: `full` renders every new live page; `quick` (template
     // samples only) reads "no template samples" and renders nothing more.
     const more = await renderer.collect(ctx, {
       ...collected,
-      pages: { status: "ok", snapshots: pass.snapshots },
+      pages: { status: "ok", snapshots: found },
       templates: { status: "ok", templates: [] },
     });
-    if (more.status === "ok")
-      out.render = { ...render, pages: [...render.pages, ...more.pages] };
+    // `more` re-emits the pages rendered before it (renderBatch), so the list
+    // is merged by URL; appending it doubled every page on each batch that
+    // found a new one.
+    if (more.status === "ok") {
+      const byUrl = new Map(
+        [...render.pages, ...more.pages].map((p) => [p.url, p]),
+      );
+      const left = [...(render.unrendered ?? []), ...(more.unrendered ?? [])];
+      const unrendered = [...new Map(left.map((u) => [u.url, u])).values()];
+      const open = unrendered.filter((u) => !byUrl.has(u.url));
+      const { unrendered: _before, ...rest } = render;
+      out.render = {
+        ...rest,
+        pages: [...byUrl.values()],
+        ...(open.length > 0 ? { unrendered: open } : {}),
+      };
+    }
   }
   return out;
 }

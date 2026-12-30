@@ -26,7 +26,14 @@ import { ITEM_SCORE } from "@/server/features/handbook/contracts/scoring";
 import { pagesRead, type RunBudget } from "../llm/budget";
 import { LlmBudgetError } from "../llm/judge";
 import type { PageMapper } from "../llm/map";
-import { collectRunUnit, stageFactMap, stageProfiles } from "./map-stage";
+import { cappedFetch } from "./capped-fetch";
+import type { CoverageGap } from "@/server/features/handbook/contracts/exports";
+import {
+  collectRunUnit,
+  stageAiGaps,
+  stageFactMap,
+  stageProfiles,
+} from "./map-stage";
 import { checkerReproduction } from "./checker-reproduction";
 import {
   missingInput,
@@ -143,6 +150,8 @@ export type RunResult = {
   checkerErrors: string[];
   /** Map-stage profiles the checks read; feeds "Answer-engine readiness". */
   pageProfiles?: readonly PageProfile[];
+  /** What the AI step could not read, for the coverage note (ADR-046). */
+  aiGaps?: readonly CoverageGap[];
   /** Copy quality section (ADR-023); only when the option is on. */
   copyQuality?: CopyQuality;
   /** SUPP-18 counts for the scaled-content summary; only when the option is on. */
@@ -242,7 +251,7 @@ export async function evaluateRun(
       ...(siteFactMap ? { siteFactMap } : {}),
       ...(serp ? { serpOriginality: serp } : {}),
       ...(check.class === "LLM" && input.judge ? { judge: input.judge } : {}),
-      fetchOffsite: cappedFetch(runtime.fetchOffsite, CHECK_OFFSITE_FETCHES),
+      fetchOffsite: cappedFetch(runtime.fetchOffsite),
     };
     if (check.appliesTo && !check.appliesTo(ctx))
       return {
@@ -363,21 +372,9 @@ export async function evaluateRun(
     evidence,
     checkerErrors,
     ...(pageProfiles ? { pageProfiles } : {}),
+    aiGaps: stageAiGaps(partial),
     ...(copy ? { copyQuality: copy.section } : {}),
     ...(supp18 ? { supp18 } : {}),
-  };
-}
-
-/** Off-site fetches one check may make (P5-03 reads a few cited sources). */
-const CHECK_OFFSITE_FETCHES = 10;
-
-/** A SafeFetch that throws after `limit` calls (contracts 1.3.0). */
-function cappedFetch(fetch: SafeFetch, limit: number): SafeFetch {
-  let used = 0;
-  return async (...args) => {
-    if (++used > limit)
-      throw new Error(`off-site fetch limit (${limit}) reached for this check`);
-    return fetch(...args);
   };
 }
 

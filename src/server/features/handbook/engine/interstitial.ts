@@ -204,35 +204,68 @@ export async function crawlFetch(
   return res;
 }
 
+/** Wait before the one re-fetch of a page that gave no answer or 502 / 503 / 504. */
+const DROPPED_RETRY_MS = 3000;
+const DROPPED = new Set([502, 503, 504]);
+/** A bot-check page answered 503 is not a drop: `crawlFetch` asks that one again itself. */
+const wasDropped = (r: SafeFetchResult | null) =>
+  !r ||
+  (DROPPED.has(r.status) &&
+    detectInterstitial(r.body, r.headers, r.finalUrl) === null);
+
 /**
  * A page the site answered 429 is fetched again after its `Retry-After`
  * (capped, else 10 s), up to twice (run 97: salonvata.com answered 6 → 28 of
  * 79 crawled pages with 429 once the crawl read 4 pages at a time; each was
- * left unread).
+ * left unread). A page that gave no answer or 502 / 503 / 504 is fetched
+ * once more, as the link probes do (ADR-035 (c)); no answer then keeps the
+ * one it gave before.
  */
-function throttledFetch(
+async function throttledFetch(
   ctx: CollectorContext,
   url: string,
   onThrottled: () => void,
 ) {
-  return withRetry(() => tryFetch(ctx, url), {
-    tries: 3,
-    retryable: (r) => r?.status === 429,
-    wait: (_next, last) => {
-      onThrottled();
-      ctx.log("handbook.crawl.throttled", { url });
-      return sleep(last ? retryAfterMs(last) : 0);
+  let blocked = false;
+  let dropped = 0;
+  let answer: SafeFetchResult | null = null;
+  const final = await withRetry(
+    async () => {
+      const res = await tryFetch(ctx, url, () => {
+        blocked = true;
+      });
+      answer = res ?? answer;
+      return res;
     },
-  });
+    {
+      tries: 3,
+      retryable: (r) =>
+        r?.status === 429 || (!blocked && wasDropped(r) && ++dropped === 1),
+      wait: (_next, last) => {
+        if (last?.status !== 429) {
+          ctx.log("handbook.crawl.dropped", { url, status: last?.status });
+          return sleep(DROPPED_RETRY_MS);
+        }
+        onThrottled();
+        ctx.log("handbook.crawl.throttled", { url });
+        return sleep(retryAfterMs(last));
+      },
+    },
+  );
+  return final ?? answer;
 }
 
-async function tryFetch(ctx: CollectorContext, url: string) {
+async function tryFetch(
+  ctx: CollectorContext,
+  url: string,
+  /** The fetch was refused by our own safety rules: asking again changes nothing. */
+  onBlocked: () => void,
+) {
   try {
     return await ctx.fetch(url);
   } catch (error) {
-    if (!(error instanceof SafeFetchBlockedError)) {
-      ctx.log("handbook.crawl.fetch_failed", { url, error: String(error) });
-    }
+    if (error instanceof SafeFetchBlockedError) onBlocked();
+    else ctx.log("handbook.crawl.fetch_failed", { url, error: String(error) });
     return null;
   }
 }

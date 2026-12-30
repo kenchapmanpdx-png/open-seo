@@ -51,6 +51,13 @@ stay in the log, so tag detection (P7-04) still sees them. `mediaElements`
 lists every `<video>` and video iframe with first-screen and reserved-size
 flags.
 
+`/render` with `axe: true` (1.5.0, ADR-046) also runs axe on the same page
+load, after every other fact was taken; `/axe` stays for pages where that gave
+no result and for quick runs. The first-screen picture is taken before the
+scroll. `/axe` blocks the same analytics and media requests as `/render`. A
+Chromium that crashed is started again by the next task (`browser.ts`).
+`/lighthouse` runs the performance category only.
+
 ## Tests
 
 The root Vitest config only includes `src/**` and `scripts/**`, so run the

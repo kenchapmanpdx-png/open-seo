@@ -4,7 +4,8 @@ import type {
   axeRequestSchema,
   AxeResponse,
 } from "../../src/server/features/handbook/contracts/sidecar";
-import { scrollToEnd, VIEWPORTS } from "./render";
+import { classifyRequest } from "./classify";
+import { scrollToEnd, VIEWPORTS } from "./page";
 
 /**
  * axe-core via @axe-core/playwright after a full-page scroll (handbook §8:
@@ -30,47 +31,63 @@ const SETTLE_MS = 3_000;
  * colour and reports low contrast that the page does not have at rest.
  * Infinite animations never finish; the cap ends the wait.
  */
-async function settleAnimations(page: Page) {
+export async function settleAnimations(page: Page) {
   await page
     .waitForFunction(
       () =>
-        document
-          .getAnimations()
-          .every((a) => a.playState === "finished" || a.playState === "idle"),
+        document.getAnimations().every(
+          (a) =>
+            a.playState === "finished" ||
+            a.playState === "idle" ||
+            // An endless animation (ticker, spinner) never settles: waiting
+            // for it only burned the whole cap on every page.
+            a.effect?.getComputedTiming().iterations === Infinity,
+        ),
       undefined,
       { timeout: SETTLE_MS, polling: 100 },
     )
     .catch(() => undefined);
 }
 
+/** axe on a page that is already loaded, scrolled and settled. */
+export async function analyzePage(page: Page) {
+  const mod: unknown = await import(AXE_MODULE);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- runtime-only sidecar dependency, not installed at the repo root
+  const { default: AxeBuilder } = mod as { default: AxeBuilderCtor };
+  const result = await new AxeBuilder({ page }).analyze();
+  return {
+    axeVersion: result.testEngine.version,
+    violations: result.violations.map((v) => ({
+      id: v.id,
+      impact: v.impact ?? null,
+      help: v.help,
+      helpUrl: v.helpUrl,
+      nodes: v.nodes.map((n) => ({
+        target: n.target.map(String),
+        html: n.html.slice(0, 1000),
+      })),
+    })),
+  };
+}
+
 export async function runAxe(
   browser: Browser,
   req: z.output<typeof axeRequestSchema>,
 ): Promise<AxeResponse> {
-  const mod: unknown = await import(AXE_MODULE);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- runtime-only sidecar dependency, not installed at the repo root
-  const { default: AxeBuilder } = mod as { default: AxeBuilderCtor };
   const context = await browser.newContext(VIEWPORTS[req.viewport]);
   try {
     const page = await context.newPage();
+    // Like the render: an audit never fires the site's own tags (ADR-021).
+    await page.route("**/*", (route) => {
+      const request = route.request();
+      return classifyRequest(request.url(), request.resourceType(), true)
+        ? route.abort("blockedbyclient")
+        : route.continue();
+    });
     await page.goto(req.url, { waitUntil: "load", timeout: 30_000 });
     await scrollToEnd(page);
     await settleAnimations(page);
-    const result = await new AxeBuilder({ page }).analyze();
-    return {
-      url: page.url(),
-      axeVersion: result.testEngine.version,
-      violations: result.violations.map((v) => ({
-        id: v.id,
-        impact: v.impact ?? null,
-        help: v.help,
-        helpUrl: v.helpUrl,
-        nodes: v.nodes.map((n) => ({
-          target: n.target.map(String),
-          html: n.html.slice(0, 1000),
-        })),
-      })),
-    };
+    return { url: page.url(), ...(await analyzePage(page)) };
   } finally {
     await context.close();
   }

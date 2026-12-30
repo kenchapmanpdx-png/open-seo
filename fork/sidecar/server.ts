@@ -22,6 +22,7 @@ import {
   type TlsResponse,
 } from "../../src/server/features/handbook/contracts/sidecar";
 import { CONTRACTS_VERSION } from "../../src/server/features/handbook/contracts/version";
+import { sharedBrowser } from "./browser";
 import { maxRendersFromEnv } from "./classify";
 
 /**
@@ -30,7 +31,7 @@ import { maxRendersFromEnv } from "./classify";
  * so the HTTP layer is testable without a browser; `main()` wires the real
  * ones. Requests and responses are validated with the K3 Zod schemas.
  */
-export const SIDECAR_VERSION = "1.4.0";
+export const SIDECAR_VERSION = "1.5.0";
 const MAX_BODY = 64 * 1024;
 
 export type Engines = {
@@ -380,17 +381,14 @@ async function main() {
     import("./lighthouse"),
     import("./tls"),
   ]);
-  let browser = await chromium.launch();
+  const { live, recycle } = await sharedBrowser(() => chromium.launch());
   const engines: Engines = {
-    chromium: async () => browser.version(),
-    render: (req) => render(browser, req),
-    axe: (req) => runAxe(browser, req),
+    chromium: async () => (await live()).version(),
+    render: async (req) => render(await live(), req),
+    axe: async (req) => runAxe(await live(), req),
     lighthouse: (req) => runLighthouse(req),
     tls: (req) => readCertificate(req),
-    recycle: async () => {
-      await browser.close().catch(() => {});
-      browser = await chromium.launch();
-    },
+    recycle,
   };
   const host = process.env.HANDBOOK_SIDECAR_HOST ?? "127.0.0.1";
   createSidecar({

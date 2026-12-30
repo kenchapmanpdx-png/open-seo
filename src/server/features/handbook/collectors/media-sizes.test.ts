@@ -127,5 +127,19 @@ describe("withMediaSizes (WO-B31-010)", () => {
       },
     ]);
     expect(fetchOffsite).toHaveBeenCalledTimes(1);
+
+    // A later batch: a known size stays, an unknown one is asked again.
+    const later = await withMediaSizes(
+      c,
+      render,
+      [],
+      [
+        { url: "https://a.test/known.mp4", bytes: 5, method: "head" },
+        { url: "https://a.test/lost.mp4", bytes: null, method: "unknown" },
+      ],
+    );
+    expect(later.mediaSizes).toEqual([
+      { url: "https://a.test/known.mp4", bytes: 5, method: "head" },
+    ]);
   });
 });

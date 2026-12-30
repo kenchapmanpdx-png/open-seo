@@ -89,6 +89,8 @@ export function isCreditError(error: unknown): boolean {
  * base doubling, honoring `retry-after` (ADR-019).
  */
 export const LLM_MAX_RETRIES = 3;
+/** Longest wait for one AI answer (all SDK retries included). */
+export const LLM_TIMEOUT_MS = 180_000;
 
 /** Below this confidence a verdict is asked a second time (ADR-019). */
 const STABLE_CONFIDENCE = 0.7;
@@ -173,6 +175,7 @@ export function createJudge(options: {
             output: Output.object({ schema: llmVerdictSchema }),
             maxOutputTokens: MAX_OUTPUT_TOKENS,
             maxRetries: LLM_MAX_RETRIES,
+            abortSignal: AbortSignal.timeout(LLM_TIMEOUT_MS),
           });
           tokensIn += result.usage.inputTokens ?? 0;
           tokensOut += result.usage.outputTokens ?? 0;

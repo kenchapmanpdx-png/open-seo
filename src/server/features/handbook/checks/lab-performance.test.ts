@@ -35,6 +35,29 @@ describe("labMetricsCheck", () => {
     expect(statusOf(result, "P7-09")).toBe("OPEN");
     expect(statusOf(result, "P7-10")).toBe("BLOCKED");
   });
+  it("never reads a run without LCP or CLS as a good one", async () => {
+    const page = (path: string, lcpMs: number | null, cls: number | null) => ({
+      url: `${ORIGIN}${path}`,
+      formFactor: "mobile" as const,
+      environment: "test",
+      performance: null,
+      lcpMs,
+      cls,
+      tbtMs: null,
+      lcpElement: null,
+      storageKey: null,
+    });
+    const run = (pages: ReturnType<typeof page>[]) =>
+      labMetricsCheck.run(context({ lighthouse: { status: "ok", pages } }));
+    const none = await run([page("/", null, null)]);
+    expect(statusOf(none, "P7-09")).toBe("BLOCKED");
+    expect(statusOf(none, "P7-08")).toBe("BLOCKED");
+    const some = await run([page("/", 900, 0), page("/b", null, 0)]);
+    expect(statusOf(some, "P7-09")).toBe("PASS");
+    expect(JSON.stringify(some)).toContain(
+      `no LCP or CLS reading on ${ORIGIN}/b`,
+    );
+  });
   it("passes P7-10 with CrUX field data, including a no-data record", async () => {
     const page = {
       url,

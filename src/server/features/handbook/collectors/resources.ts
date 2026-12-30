@@ -4,7 +4,7 @@ import type {
   ResourcesData,
 } from "@/server/features/handbook/contracts/collectors";
 import { imageUrl } from "@/server/features/handbook/engine/page-images";
-import { hostPacer, pool, probeUrl } from "./probe";
+import { hostPacer, poolInTime, probeUrl } from "./probe";
 
 /**
  * Page resources (ADR-031, SUPP-20): unique `<img>` URLs (`imageUrl`: http
@@ -62,10 +62,13 @@ export const resourcesCollector: Collector<"resources"> = {
         probed: MAX_RESOURCES,
       });
     const pace = hostPacer();
-    const resources: ResourcesData["resources"][number][] = await pool(
+    const { done: resources, ...left } = await poolInTime(
+      ctx,
       picked,
       WORKERS,
-      async ([url, { kind, sources }]) => {
+      async ([url, { kind, sources }]): Promise<
+        ResourcesData["resources"][number]
+      > => {
         const own = new URL(url).hostname.toLowerCase() === host;
         const probe = own
           ? await probeUrl(ctx, ctx.fetch, pace, url)
@@ -73,6 +76,6 @@ export const resourcesCollector: Collector<"resources"> = {
         return { url, kind, sourceUrls: sources, probe };
       },
     );
-    return { status: "ok", resources, found: found.size };
+    return { status: "ok", resources, found: found.size, ...left };
   },
 };

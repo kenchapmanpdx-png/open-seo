@@ -72,6 +72,48 @@ describe("supabase evidence store transient errors (WO-B20-008)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("reads again when Storage answers 520 then 200", async () => {
+    const fetchMock = answers([520, 200]);
+    await expect(store.get("p/r/stages/crawl-0.json.gz")).resolves.toEqual(
+      new TextEncoder().encode("{}"),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads again when the connection is cut halfway through the body", async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        if (calls > 1) return new Response("{}");
+        const cut = new ReadableStream({
+          start: (c) => {
+            c.enqueue(new Uint8Array([1]));
+            c.error(new Error("connection reset"));
+          },
+        });
+        return new Response(cut);
+      }),
+    );
+    await expect(store.get("p/r/stages/crawl-0.json.gz")).resolves.toEqual(
+      new TextEncoder().encode("{}"),
+    );
+    expect(calls).toBe(2);
+  });
+
+  it("reads a missing object as null and any other 400 as a failure", async () => {
+    const answer = (status: number, text: string) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(text, { status })),
+      );
+    answer(400, '{"statusCode":"404","error":"not_found"}');
+    await expect(store.get("p/r/x.html")).resolves.toBeNull();
+    answer(400, '{"error":"InvalidJWT"}');
+    await expect(store.get("p/r/x.html")).rejects.toThrow();
+  });
+
   it("still fails after three transient answers", async () => {
     answers([520, 503, 429]);
     await expect(

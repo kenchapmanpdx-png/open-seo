@@ -1,10 +1,8 @@
-import type {
-  CollectedData,
-  Collector,
-  CollectorContext,
-  CollectorKey,
-} from "@/server/features/handbook/contracts/collectors";
+import type { CollectedData } from "@/server/features/handbook/contracts/collectors";
+import { STAGE_COLLECTORS, STAGES, type StageName } from "./collect-stage";
 import type { EvidenceStore } from "@/server/features/handbook/contracts/evidence-store";
+import type { CoverageGap } from "@/server/features/handbook/contracts/exports";
+import { NOT_CONFIGURED } from "./coverage-gaps";
 import {
   LIGHTHOUSE_BATCH_SIZE,
   livePageUrls,
@@ -24,17 +22,7 @@ import {
  * The workflow adapter runs one unit per `pgStep`; the CLI runs them all
  * in-process through `runStagedHandbook` — the same code either way.
  */
-export const STAGES = [
-  "crawl",
-  "render",
-  "axe",
-  "lighthouse",
-  "map",
-  "reduce",
-  "checks",
-  "report",
-] as const;
-export type StageName = (typeof STAGES)[number];
+export { collectStage, STAGES, type StageName } from "./collect-stage";
 export type StageStatus = "pending" | "running" | "done" | "failed" | "skipped";
 
 /** Default whole-run cap; `HANDBOOK_RUN_MAX_MINUTES` overrides. */
@@ -66,76 +54,11 @@ export function resolveCrawlMaxMinutes(env: string | undefined): number {
     : DEFAULT_CRAWL_MAX_MINUTES;
 }
 
-/** Collector keys owned by a sidecar stage; every other collector runs in `crawl`. */
-const STAGE_COLLECTORS: Partial<Record<StageName, readonly CollectorKey[]>> = {
-  render: ["render"],
-  // WO-B28-004: one cheap `/tls` call, no browser slot; rides the axe unit.
-  axe: ["axe", "certificate"],
-  lighthouse: ["lighthouse"],
-};
-
-function collectorStage(key: CollectorKey): StageName {
-  return STAGES.find((s) => STAGE_COLLECTORS[s]?.includes(key)) ?? "crawl";
-}
-
-/**
- * Crawl batch 1 (B18 WO-B18-011): the link, outbound and resource probes run
- * in their own unit after the page crawl, so neither half can reach the
- * 30-min step timeout on a large site. Every other crawl collector is batch 0.
- */
-const CRAWL_PROBE_KEYS: readonly CollectorKey[] = [
-  "outbound",
-  "linkTargets",
-  "resources",
-];
-
-function collectorBatch(key: CollectorKey): number {
-  return CRAWL_PROBE_KEYS.includes(key) ? 1 : 0;
-}
-
-/**
- * Runs the collectors `stage` owns (in dependency order) on top of `prior`
- * and returns only their output. A throwing collector reads `unavailable`.
- */
-export async function collectStage(
-  collectors: readonly Collector<CollectorKey>[],
-  ctx: CollectorContext,
-  stage: StageName,
-  prior: Partial<CollectedData>,
-  batch = 0,
-): Promise<Partial<CollectedData>> {
-  const collected: Partial<CollectedData> = { ...prior };
-  const produced: Partial<CollectedData> = {};
-  for (const collector of collectors) {
-    if (collectorStage(collector.key) !== stage) continue;
-    if (stage === "crawl" && collectorBatch(collector.key) !== batch) continue;
-    let value: unknown;
-    try {
-      value = await collector.collect(ctx, collected);
-    } catch (error) {
-      ctx.log("handbook.collector.error", {
-        key: collector.key,
-        error: String(error),
-      });
-      value = {
-        status: "unavailable",
-        reason: `collector error: ${String(error).slice(0, 200)}`,
-      };
-    }
-    Object.assign(collected, { [collector.key]: value });
-    Object.assign(produced, { [collector.key]: value });
-  }
-  return produced;
-}
-
 /** Keys no stage produced read "collector not configured". */
 export function completeCollected(
   collected: Partial<CollectedData>,
 ): CollectedData {
-  const off = {
-    status: "unavailable",
-    reason: "collector not configured",
-  } as const;
+  const off = { status: "unavailable", reason: NOT_CONFIGURED } as const;
   return {
     pages: collected.pages ?? off,
     robots: collected.robots ?? off,
@@ -156,8 +79,12 @@ export function completeCollected(
   };
 }
 
-/** Stages the run cap may skip; crawl, checks and report always run. */
-const CAPPABLE = new Set<StageName>([
+/**
+ * Stages a run can do without: the run cap may skip them, and one that keeps
+ * failing is skipped instead of failing the run. Crawl, checks and report
+ * always run.
+ */
+export const CAPPABLE = new Set<StageName>([
   "render",
   "axe",
   "lighthouse",
@@ -172,7 +99,8 @@ function lighthouseAllPages(crawl: Partial<CollectedData>): number {
 
 /**
  * Batch count per stage after the crawl (ADR-018: render and Lighthouse
- * 25 pages per batch, map 20). Crawl is always 2: pages, then probes. Lighthouse `all` takes ⌈live pages / 25⌉
+ * 25 pages per batch, map 20). Crawl is always 3: pages, link and file
+ * probes, bot comparison. Lighthouse `all` takes ⌈live pages / 25⌉
  * batches (each measures the next 25 pages not yet measured); render and
  * map stay one batch until their collectors take page batches (WO-B9-015).
  */
@@ -181,7 +109,7 @@ export function planBatches(
   lighthouse: LighthouseScope = "templates",
 ): Record<StageName, number> {
   return {
-    crawl: 2,
+    crawl: 3,
     // WO-B27-090: one step per 50 live pages, so no render step nears the
     // 30-min step limit (a timed-out body keeps rendering beside its retry).
     render: Math.max(
@@ -369,22 +297,43 @@ export type StageContext = {
 
 export type UnitOutcome = "done" | "replayed" | "skipped";
 
+/** Start of the skip reason of a unit that failed its retry too. */
+export const STEP_FAILED = "step failed";
+
 /** Collection stages in order; checks reload their output. */
 const COLLECTION_STAGES = STAGES.filter(
   (s) => s !== "checks" && s !== "report",
 );
 
-/** Every collection unit's output merged in stage order (skipped units included). */
+const isOk = (value: unknown) =>
+  typeof value === "object" &&
+  value !== null &&
+  "status" in value &&
+  value.status === "ok";
+
+/**
+ * Every collection unit's output merged in stage order (skipped units
+ * included). A render or Lighthouse batch re-emits the earlier ones' pages, so
+ * loading stops at the newest batch whose own output is `ok`. A later batch
+ * that failed never replaces what an earlier one measured.
+ */
 export async function loadCollected(
   store: StageStore,
   batches: Record<StageName, number>,
 ): Promise<Partial<CollectedData>> {
   const out: Partial<CollectedData> = {};
   for (const stage of COLLECTION_STAGES) {
-    for (let batch = 0; batch < batches[stage]; batch++) {
+    const own = STAGE_COLLECTORS[stage];
+    const loaded: Record<string, unknown> = {};
+    for (let batch = batches[stage] - 1; batch >= 0; batch--) {
       const data = await store.load(stage, batch);
-      if (data && typeof data === "object") Object.assign(out, data);
+      if (!data || typeof data !== "object") continue;
+      for (const [key, value] of Object.entries(data))
+        if (!(key in loaded) || (!isOk(loaded[key]) && isOk(value)))
+          loaded[key] = value;
+      if (own?.some((key) => isOk(loaded[key]))) break;
     }
+    Object.assign(out, loaded);
   }
   return out;
 }
@@ -413,18 +362,33 @@ export async function runStageUnit(
   }
   const sidecarSkip = await sidecarSkipReason(stage, batch, ctx);
   if (sidecarSkip) return skipUnit(stage, batch, ctx, sidecarSkip);
-  await ctx.tracker.start(stage, batch);
+  const attempt = await ctx.tracker.start(stage, batch);
+  // A step that times out is not cancelled: once it was tried again or
+  // skipped, the older try must not write over the newer one.
+  const current = async () => {
+    const now = await ctx.tracker.get(stage, batch);
+    return now?.status === "running" && now.attempt === attempt;
+  };
   try {
-    const items = await runWork(stage, batch, batches, engine, ctx.store);
+    const { items, output } = await runWork(
+      stage,
+      batch,
+      batches,
+      engine,
+      ctx.store,
+    );
+    if (!(await current())) return "replayed";
+    if (output) await ctx.store.save(stage, batch, output);
     await ctx.tracker.finish(stage, batch, items);
     return "done";
   } catch (error) {
-    await ctx.tracker.fail(stage, batch, String(error).slice(0, 500));
+    if (await current())
+      await ctx.tracker.fail(stage, batch, String(error).slice(0, 500));
     throw error;
   }
 }
 
-async function skipUnit(
+export async function skipUnit(
   stage: StageName,
   batch: number,
   ctx: StageContext,
@@ -447,7 +411,8 @@ const BROWSER_STAGES = new Set<StageName>(["render", "axe", "lighthouse"]);
  * Why a browser unit is skipped before it starts (WO-B13-007), or null.
  * `render` batch 0 probes the sidecar; every later browser unit follows
  * that row: `skipped` → same reason, otherwise run (later outages are
- * handled per URL by the sidecar gate). No probe (CLI) → never skipped.
+ * handled per URL by the sidecar gate). A batch 0 skipped because its step
+ * failed says nothing about the sidecar. No probe (CLI) → never skipped.
  */
 async function sidecarSkipReason(
   stage: StageName,
@@ -457,14 +422,15 @@ async function sidecarSkipReason(
   if (!ctx.sidecarProbe || !BROWSER_STAGES.has(stage)) return null;
   if (stage === "render" && batch === 0) return ctx.sidecarProbe();
   const first = await ctx.tracker.get("render", 0);
-  return first?.status === "skipped"
+  return first?.status === "skipped" && !first.error?.startsWith(STEP_FAILED)
     ? (first.error ?? "sidecar unavailable")
     : null;
 }
 
-/** Unavailable output for every collector a skipped stage owns. */
-function unavailable(stage: StageName, reason: string): Partial<CollectedData> {
-  const out: Partial<CollectedData> = {};
+/** Unavailable output for every collector a skipped stage owns; the AI step owns none and leaves a gap. */
+function unavailable(stage: StageName, reason: string) {
+  const out: Partial<CollectedData> & { aiGaps?: CoverageGap[] } = {};
+  if (stage === "map") out.aiGaps = [{ what: "aiStep", reason, count: 0 }];
   for (const key of STAGE_COLLECTORS[stage] ?? [])
     out[key] = { status: "unavailable", reason };
   return out;
@@ -476,19 +442,23 @@ async function runWork(
   batches: Record<StageName, number>,
   engine: StageEngine,
   store: StageStore,
-): Promise<number> {
+): Promise<{ items: number; output?: Partial<CollectedData> }> {
   // WO-B20-006: checks items = checks run; report items = result rows saved.
   if (stage === "checks")
-    return (await engine.evaluate(await loadCollected(store, batches))) ?? 1;
-  if (stage === "report") return (await engine.report()) ?? 1;
+    return {
+      items: (await engine.evaluate(await loadCollected(store, batches))) ?? 1,
+    };
+  if (stage === "report") return { items: (await engine.report()) ?? 1 };
   const prior =
     stage === "crawl" && batch === 0 ? {} : await loadCollected(store, batches);
-  const patch = await engine.collect(stage, prior, batch);
-  await store.save(stage, batch, patch);
+  const output = await engine.collect(stage, prior, batch);
   // Crawl items = pages read (progress and the pages total use it).
   if (stage === "crawl")
-    return patch.pages?.status === "ok" ? patch.pages.snapshots.length : 0;
-  return Object.keys(patch).length;
+    return {
+      items: output.pages?.status === "ok" ? output.pages.snapshots.length : 0,
+      output,
+    };
+  return { items: Object.keys(output).length, output };
 }
 
 /**

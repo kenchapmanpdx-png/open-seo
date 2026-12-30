@@ -20,6 +20,8 @@ const FORM_FACTORS = ["PHONE", "DESKTOP"] as const;
 
 type Field = NonNullable<LighthouseData["field"]>[number];
 
+const CRUX_TIMEOUT_MS = 20_000;
+
 const metric = z
   .object({ percentiles: z.object({ p75: z.coerce.number() }) })
   .optional()
@@ -60,6 +62,7 @@ async function queryRecord(
         ...(target.url ? { url: target.url } : { origin: target.origin }),
         formFactor,
       }),
+      signal: AbortSignal.timeout(CRUX_TIMEOUT_MS),
     });
     if (res.status === 404) return empty;
     if (!res.ok) {

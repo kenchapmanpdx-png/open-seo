@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BOT_USER_AGENTS,
@@ -7,6 +8,14 @@ import {
 } from "@/server/features/handbook/contracts/collectors";
 import { AI_BOT_TOKENS } from "./ai-bot-tokens";
 import { botFetchCollector } from "./bot-fetch";
+
+// WebCrypto answers on real time while the pacing runs on fake timers; hashing
+// in place keeps the two in step.
+vi.mock("@/server/lib/audit/ids", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  sha256Hex: async (text: string) =>
+    createHash("sha256").update(text).digest("hex"),
+}));
 
 const ORIGIN = "http://example.test";
 const href = (path: string) => new URL(path, ORIGIN).href;
@@ -93,6 +102,81 @@ afterEach(() => {
 });
 
 describe("botFetch escalation", () => {
+  it("works several at a time and stops at its time limit on a large, slow site", async () => {
+    const { ctx, calls, log } = site(
+      (bot, url) => bot === "GPTBot" && url === href("/"),
+    );
+    let open = 0;
+    let most = 0;
+    const slow: CollectorContext = {
+      ...ctx,
+      fetch: async (url, init) => {
+        open += 1;
+        most = Math.max(most, open);
+        const res = await ctx.fetch(url, init);
+        await new Promise((resolve) => setTimeout(resolve, 5_000));
+        open -= 1;
+        return res;
+      },
+    };
+    const paths = ["/", ...Array.from({ length: 299 }, (_, i) => `/p${i}`)];
+    const { timeLimit } = await collect(slow, templates(paths));
+    const last = calls.at(-1)?.at ?? 0;
+    // Its workflow step has 30 minutes.
+    expect(last - calls[0].at).toBeLessThan(25 * 60_000);
+    // One at a time would allow about 240 fetches in 20 minutes.
+    expect(calls.length).toBeGreaterThan(800);
+    expect(most).toBe(4);
+    expect(timeLimit?.planned).toBeGreaterThan(timeLimit?.made ?? Infinity);
+    expect(log).toHaveBeenCalledWith(
+      "handbook.botfetch.time_limit",
+      expect.anything(),
+    );
+  });
+
+  it("finishes the largest plan, so a page refused once reads as intermittent", async () => {
+    const paths = ["/", ...Array.from({ length: 260 }, (_, i) => `/p${i}`)];
+    const seen = new Map<string, number>();
+    const { ctx } = site((bot, url) => {
+      if (bot === "GPTBot") return true;
+      const n = (seen.get(`${bot} ${url}`) ?? 0) + 1;
+      seen.set(`${bot} ${url}`, n);
+      return bot === "Googlebot" && url === href("/p190") && n === 1;
+    });
+    const { fetches, timeLimit } = await collect(ctx, templates(paths));
+    expect(
+      fetches
+        .filter((f) => f.bot === "Googlebot" && f.url === href("/p190"))
+        .map((f) => f.status),
+    ).toEqual([403, 200]);
+    expect(count(fetches, "Googlebot")).toBe(400);
+    expect(timeLimit).toBeUndefined();
+  });
+
+  it("judges a bot's answers in the order they were asked, however slow one is", async () => {
+    const { ctx } = site(
+      (bot, url) =>
+        bot === "GPTBot" ||
+        (bot === "Googlebot" && ![href("/"), href("/p1")].includes(url)),
+    );
+    const slow: CollectorContext = {
+      ...ctx,
+      fetch: async (url, init) => {
+        const late =
+          botOf(init?.userAgent) === "Googlebot" && url === href("/p1");
+        await new Promise((resolve) =>
+          setTimeout(resolve, late ? 12_000 : 200),
+        );
+        return ctx.fetch(url, init);
+      },
+    };
+    const paths = ["/", ...Array.from({ length: 14 }, (_, i) => `/p${i + 1}`)];
+    const { fetches } = await collect(slow, templates(paths));
+    expect(
+      fetches.filter((f) => f.bot === "Googlebot").map((f) => f.status),
+    ).toEqual([200, 200, 403, 403, 403, 403, 403]);
+  });
+
   it("does not escalate when every bot gets the browser page", async () => {
     const { ctx, calls } = site(() => false);
     await collect(ctx, templates(["/", "/a", "/b"]));

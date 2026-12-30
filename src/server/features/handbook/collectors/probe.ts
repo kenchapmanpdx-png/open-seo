@@ -4,6 +4,7 @@ import type {
   ProbeFailure,
   SafeFetch,
 } from "@/server/features/handbook/contracts/collectors";
+import { pastDeadline } from "./limiter";
 import { dnsNameMissing } from "@/server/features/handbook/engine/dns-name";
 import {
   type RetryPolicy,
@@ -246,4 +247,23 @@ export async function pool<T, R>(
   };
   await Promise.all(Array.from({ length: workers }, worker));
   return out;
+}
+
+/**
+ * `pool` inside one time-limited unit: past `ctx.deadline` no new item starts.
+ * A site that answers 429 slows the pacer to 4 s per request; without a limit
+ * its few hundred probes outlasted the 30-min step and failed the run.
+ */
+export async function poolInTime<T, R>(
+  ctx: Pick<CollectorContext, "deadline">,
+  items: readonly T[],
+  workers: number,
+  task: (item: T) => Promise<R>,
+): Promise<{ done: R[]; unchecked?: number }> {
+  const out = await pool(items, workers, async (item) =>
+    pastDeadline(ctx) ? null : { value: await task(item) },
+  );
+  const done = out.flatMap((o) => (o ? [o.value] : []));
+  const unchecked = items.length - done.length;
+  return { done, ...(unchecked > 0 ? { unchecked } : {}) };
 }

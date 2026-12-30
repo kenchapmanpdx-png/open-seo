@@ -43,7 +43,13 @@ import {
   type CheckSize,
 } from "./checkSite";
 import { runButtonView } from "./forkHealthView";
-import { forkHealthQuery, handbookRunsQuery } from "./queries";
+import {
+  forkHealthQuery,
+  handbookRunsQuery,
+  LIVE_POLL,
+  pollSignal,
+  pollWhile,
+} from "./queries";
 import { RunProgress } from "./RunProgress";
 
 const POLL_MS = 5_000;
@@ -308,14 +314,17 @@ function CheckProgress({
   const navigate = useNavigate();
   const auditQuery = useQuery({
     queryKey: ["audit-status", projectId, auditId],
-    queryFn: () => getAuditStatus({ data: { projectId, auditId } }),
+    queryFn: () =>
+      getAuditStatus({ data: { projectId, auditId }, signal: pollSignal() }),
+    ...LIVE_POLL,
     refetchInterval: (query) =>
-      query.state.data?.status === "running" ? POLL_MS : false,
+      pollWhile(query.state.data?.status, (status) => status === "running"),
   });
   const audit = auditQuery.data;
   const auditDone = audit?.status === "completed";
   const runsQuery = useQuery({
     ...handbookRunsQuery(projectId),
+    ...LIVE_POLL,
     enabled: auditDone,
     refetchInterval: (query) => {
       const r = query.state.data?.find((x) => x.auditId === auditId);

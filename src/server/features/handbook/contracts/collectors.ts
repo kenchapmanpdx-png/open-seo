@@ -27,7 +27,8 @@ export type CollectorKey = (typeof COLLECTOR_KEYS)[number];
 
 import type { DeviceProbeRow } from "./device-probe";
 import type * as Sidecar from "./render-data";
-import type { CrawlScope, UnreadCoverage } from "./exports";
+import type { Coverage } from "./coverage";
+export type { Coverage } from "./coverage";
 import type { AiAddressedText } from "./ai-addressed";
 import type { LinkProbe, ProbeFailure } from "./link-probe";
 export type { LinkProbe, ProbeFailure } from "./link-probe";
@@ -67,6 +68,11 @@ export type CollectorContext = {
    * Optional and in-process only: no version bump (the sidecar API is unchanged).
    */
   progress?: (pagesRead: number) => void;
+  /**
+   * Epoch ms after which the running unit starts no new page or probe, so one
+   * unit stays inside its 30-min workflow step. Set per unit; in-process only.
+   */
+  deadline?: number;
 };
 
 export type SafeFetchResult = {
@@ -434,6 +440,8 @@ export type BotFetchData = {
     status: number;
     blockedReason: string | null;
   }>;
+  /** The escalated pass hit its time limit: requests planned vs made. 1.15.0 (ADR-046) */
+  timeLimit?: { planned: number; made: number };
 };
 
 /** Outbound (off-site) links found on crawled pages, fetched as browser and as one bot (P5-13). */
@@ -446,6 +454,8 @@ export type OutboundData = {
     /** Why `browser` is null; `nxdomain` = on both probes (ADR-044). 1.13.0 */
     failure?: ProbeFailure;
   }>;
+  /** Links left out because the unit ran out of time. 1.15.0 (ADR-046) */
+  unchecked?: number;
 };
 
 /** Internal link targets the crawl did not fetch, probed for P3-08 (ADR-031). 1.9.0 */
@@ -457,6 +467,8 @@ export type LinkTargetsData = {
   }>;
   /** Un-crawled internal targets found; `targets.length` ≤ cap (200). */
   found: number;
+  /** Picked targets left out because the unit ran out of time. 1.15.0 (ADR-046) */
+  unchecked?: number;
 };
 
 /** `<img>`, stylesheet and script URLs on read pages, probed once each (SUPP-20, ADR-031). 1.9.0 */
@@ -469,6 +481,8 @@ export type ResourcesData = {
   }>;
   /** Unique resource URLs found; `resources.length` ≤ cap (300). */
   found: number;
+  /** Picked URLs left out because the unit ran out of time. 1.15.0 (ADR-046) */
+  unchecked?: number;
 };
 
 export type JsonLdNode = {
@@ -508,23 +522,6 @@ export type TemplatesData = {
      */
     boilerplate?: { blocks: readonly string[]; words: number };
   }>;
-};
-
-/** Crawl coverage (ADR-018): read < discovered when the page cap applied. 1.5.0 */
-export type Coverage = {
-  discovered: number;
-  read: number;
-  capped: boolean;
-  /** URLs the crawl saw and the run did not read, classified (ACCURACY #0). 1.9.0 */
-  unread?: UnreadCoverage;
-  /** The site refused the full app name; pages were read with the short one (WO-B27-001). Additive, not K3; 1.11.0 kept (ADR-039) */
-  shortName?: true;
-  /** Page limit, scope and unread sitemap URLs (WO-B27-003 / 004). Additive, not K3; 1.11.0 kept (ADR-040) */
-  scope?: CrawlScope;
-  /** Live pages the render did not read, with the reason (WO-B27-090). Additive, not K3; 1.11.0 kept (ADR-041) */
-  unrendered?: ReadonlyArray<{ url: string; reason: string }>;
-  /** SUPP-20 resource URLs found vs checked when the 300 cap was hit (WO-B31-012). Additive, not K3; 1.14.0 (ADR-045) */
-  resourcesCap?: { found: number; checked: number };
 };
 
 export type CollectedData = {

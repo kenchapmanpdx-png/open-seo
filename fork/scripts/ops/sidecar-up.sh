@@ -103,7 +103,7 @@ if [ "$BUILD" -eq 1 ] || ! "$DOCKER" image inspect "$image" >/dev/null 2>&1; the
   build_flag=(--build)
   say "building $image"
 fi
-(umask 077 && grep -m1 '^HANDBOOK_SIDECAR_TOKEN=' "$ENV_FILE" | tr -d '\r' >"$TMP_ENV")
+(umask 077 && grep -E '^HANDBOOK_SIDECAR_(TOKEN|MAX_RENDERS)=' "$ENV_FILE" | tr -d '\r' >"$TMP_ENV")
 "$DOCKER" compose --env-file "$TMP_ENV" -f "$COMPOSE" up -d "${build_flag[@]}" >/dev/null 2>&1 ||
   die "docker compose up failed"
 rm -f "$TMP_ENV"

@@ -32,19 +32,20 @@ export type SidecarConfig = {
 };
 
 /**
- * WO-B27-090: a sidecar unit stops starting calls 20 min after it began, so
+ * WO-B27-090: a unit stops starting calls 20 min after it began, so
  * the calls in flight (client timeout 120 s, one restart retry) end well
  * inside the 30-min workflow step limit. A step that times out is not
  * cancelled: its body kept rendering beside the retry and the run failed.
  */
-const UNIT_MAX_MS = 20 * 60_000;
+export const UNIT_MAX_MS = 20 * 60_000;
 
 const DEFAULT_CONCURRENCY = 3;
 /**
  * The one sidecar call path of a collector set: every call goes through the
  * shared limiter and the timeout gate, and none starts past the running
  * unit's deadline (`startUnit` at the start of each collect; stages run one
- * unit at a time).
+ * unit at a time). A unit that collects several times (the render stage's
+ * browser-only pages) passes its own `deadline`, so its time never starts over.
  */
 export function createSidecarCall(config: SidecarConfig) {
   const want = config.concurrency ?? DEFAULT_CONCURRENCY;
@@ -56,8 +57,11 @@ export function createSidecarCall(config: SidecarConfig) {
   const gate = createSidecarGate(config.url);
   // Set at the start of each collect: stages run one unit at a time.
   let unitDeadline = Infinity;
-  const startUnit = () => {
-    unitDeadline = Date.now() + (config.unitMaxMs ?? UNIT_MAX_MS);
+  const startUnit = (deadline = Infinity) => {
+    unitDeadline = Math.min(
+      deadline,
+      Date.now() + (config.unitMaxMs ?? UNIT_MAX_MS),
+    );
   };
   const sidecar = <T extends z.ZodTypeAny>(
     path: keyof typeof CLIENT_TIMEOUT_MS,

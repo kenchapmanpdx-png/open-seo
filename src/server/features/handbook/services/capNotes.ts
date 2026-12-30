@@ -4,8 +4,12 @@
 // quote that one limit (WO-B29-001: the list and the run page give the same
 // text, both from the run's stored coverage).
 import { parseAuditConfig } from "@/server/lib/audit/types";
+import { gapLines } from "@/server/features/handbook/engine/coverage-gaps";
 import { scopeLines } from "@/server/features/handbook/engine/depth";
-import type { CrawlScope } from "@/server/features/handbook/contracts/exports";
+import type {
+  CoverageGap,
+  CrawlScope,
+} from "@/server/features/handbook/contracts/exports";
 
 type CapRun = { coverageCapped: boolean; coverageRead: number | null };
 type CapAudit = { pagesCrawled: number; config: string } | null;
@@ -22,6 +26,7 @@ export function capNotes(
     scope?: CrawlScope;
     unrendered?: ReadonlyArray<{ url: string; reason: string }>;
     resourcesCap?: { found: number; checked: number };
+    gaps?: readonly CoverageGap[];
   },
 ): string[] {
   const read = run.coverageRead ?? 0;
@@ -37,6 +42,7 @@ export function capNotes(
     notes.push(
       `Broken-file check (images, CSS, scripts) stopped at its cap: ${cap.checked} of ${cap.found} resource URLs checked, most-used first; the other ${cap.found - cap.checked} were not checked.`,
     );
+  notes.push(...gapLines(coverage?.gaps));
   // WO-B27-003 / 004: runs that stored their scope quote its one limit.
   if (coverage?.scope)
     return [

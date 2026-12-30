@@ -1,10 +1,7 @@
 import { REGISTRY } from "@/server/features/handbook/registry";
 import { getReportRows } from "@/server/features/handbook/repositories/HandbookReportRepository";
-import { z } from "zod";
 import {
-  crawlScopeSchema,
-  unrenderedSchema,
-  resourcesCapSchema,
+  coverageExtraSchema,
   REPORT_JSON_VERSION,
   reportJsonSchema,
   type ReportJson,
@@ -26,13 +23,7 @@ import { HandbookGradeRepository } from "@/server/features/handbook/repositories
  * service and the backfill script can import it without a cycle or the
  * Reports / Agency services.
  */
-/** WO-B27-090 (ADR-040): stored shortName / scope; unreadable JSON is dropped, not fatal. */
-const coverageExtraSchema = z.object({
-  shortName: z.literal(true).optional(),
-  scope: crawlScopeSchema.optional(),
-  unrendered: unrenderedSchema.optional(),
-  resourcesCap: resourcesCapSchema.optional(),
-});
+/** WO-B27-090 (ADR-040): the stored extras; unreadable JSON is dropped, not fatal. */
 export function coverageExtra(json: string | null) {
   if (!json) return {};
   try {

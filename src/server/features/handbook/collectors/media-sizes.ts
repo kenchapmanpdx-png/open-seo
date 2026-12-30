@@ -4,6 +4,8 @@ import type {
 } from "@/server/features/handbook/contracts/collectors";
 import { imageUrl, isOwnImage } from "../engine/page-images";
 import type { RenderData } from "@/server/features/handbook/contracts/render-data";
+import { pastDeadline } from "./limiter";
+import { pageWeight } from "./sidecar-effects";
 
 /**
  * Media sizes without downloading bodies (FULL-READ §3.12): one HEAD per
@@ -51,6 +53,7 @@ const header = (
 ) => headers.find(([k]) => k === name)?.[1];
 
 async function probe(ctx: CollectorContext, url: string): Promise<MediaSize> {
+  if (pastDeadline(ctx)) return { url, bytes: null, method: "unknown" };
   try {
     const head = await ctx.fetchOffsite(url, {
       method: "HEAD",
@@ -125,16 +128,29 @@ function unrenderedImages(
   return [...out].slice(0, MAX_UNRENDERED_IMAGES);
 }
 
-/** Render data with `mediaSizes` and media bytes added to page weight. */
+/**
+ * Render data with `mediaSizes` and media bytes added to page weight. Runs
+ * after every render batch, so it must give the same result however often it
+ * runs: `known` sizes (earlier batches) are not probed again (a size nobody
+ * could tell is asked again), and a page's
+ * weight is recomputed from its own requests, never added to the last result.
+ */
 export async function withMediaSizes(
   ctx: CollectorContext,
   render: RenderData,
   snapshots: ReadonlyArray<Pick<PageSnapshot, "url" | "images">> = [],
+  earlier: ReadonlyArray<MediaSize> = [],
 ): Promise<RenderData> {
-  const mediaSizes = await probeMediaSizes(ctx, [
+  const known = earlier.filter((m) => m.bytes !== null);
+  const sized = new Set(known.map((m) => m.url));
+  const fresh = [
     ...targets(render),
     ...unrenderedImages(ctx.origin, render, snapshots),
-  ]);
+  ].filter((u) => !sized.has(u));
+  const mediaSizes = [
+    ...known,
+    ...(fresh.length > 0 ? await probeMediaSizes(ctx, fresh) : []),
+  ];
   const bytes = new Map(mediaSizes.map((m) => [m.url, m.bytes]));
   return {
     ...render,
@@ -146,15 +162,9 @@ export async function withMediaSizes(
           .map((q) => q.url),
       );
       const extra = [...media].reduce((sum, u) => sum + (bytes.get(u) ?? 0), 0);
-      return extra === 0
-        ? page
-        : {
-            ...page,
-            js: {
-              ...page.js,
-              pageWeightBytes: (page.js.pageWeightBytes ?? 0) + extra,
-            },
-          };
+      if (extra === 0) return page;
+      const pageWeightBytes = pageWeight(page.js.requests) + extra;
+      return { ...page, js: { ...page.js, pageWeightBytes } };
     }),
   };
 }

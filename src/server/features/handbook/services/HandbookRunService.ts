@@ -1,10 +1,6 @@
 import { eq } from "drizzle-orm";
 import { scoreRun } from "./HandbookScore";
-import { z } from "zod";
-import {
-  crawlScopeSchema,
-  unrenderedSchema,
-} from "@/server/features/handbook/contracts/exports";
+import type { z } from "zod";
 import { db } from "@/db";
 import { projects } from "@/db/schema";
 import { getOpenRouterAccess } from "@/server/lib/openrouter";
@@ -15,10 +11,9 @@ import {
 } from "@/server/features/handbook/registry";
 import { CONTRACTS_VERSION } from "@/server/features/handbook/contracts/version";
 import type { EvidenceStore } from "@/server/features/handbook/contracts/evidence-store";
-import {
-  siteTierSchema,
-  type HandbookMode,
-  type SiteTier,
+import type {
+  HandbookMode,
+  SiteTier,
 } from "@/server/features/handbook/contracts/status";
 import { LLM_BUDGET_ENV } from "@/server/features/handbook/contracts/llm";
 import { createDefaultCollectors } from "@/server/features/handbook/collectors";
@@ -86,6 +81,7 @@ import type { OpenRouterAccess } from "@/server/lib/openrouter";
 import { HandbookRepository } from "@/server/features/handbook/repositories/HandbookRepository";
 import { collectRunUnit } from "@/server/features/handbook/engine/map-stage";
 import { runCoverage } from "./runCoverage";
+import { runSummarySchema } from "./runSummary";
 import { runScope } from "./runScope";
 import {
   COPY_QUALITY_ENV,
@@ -121,7 +117,7 @@ async function evidenceStore(): Promise<EvidenceStore> {
   return createMemoryEvidenceStore();
 }
 
-type HandbookRunParams = {
+export type HandbookRunParams = {
   runId: string;
   projectId: string;
   auditId: string | null;
@@ -219,7 +215,10 @@ async function serpDeps(
 }
 
 /** Everything one stage unit needs; rebuilt per workflow step (cheap, no I/O but env and settings). */
-async function prepareStage(input: HandbookRunParams, startedAt: string) {
+export async function prepareStage(
+  input: HandbookRunParams,
+  startedAt: string,
+) {
   const depth = resolveDepth(await getOptionalEnvValue(DEPTH_ENV));
   const scope = await runScope(
     input,
@@ -373,7 +372,7 @@ async function runStage(
         await HandbookRepository.saveLlmCalls(input.runId, llmCalls);
         const summary: z.infer<typeof runSummarySchema> = {
           tier: result.intake.tier,
-          coverage: runCoverage(result.collected),
+          coverage: runCoverage(result.collected, result.aiGaps),
           rowsSaved,
         };
         await stageStore.save("report", batch, summary);
@@ -398,23 +397,6 @@ async function runStage(
     ctx,
   );
 }
-
-/** What the checks unit keeps for the report unit; `rowsSaved` = the report step's count (WO-B20-006). */
-const runSummarySchema = z.object({
-  tier: siteTierSchema,
-  coverage: z
-    .object({
-      discovered: z.number(),
-      read: z.number(),
-      capped: z.boolean(),
-      // WO-B27-090: kept so the report rebuild can quote them (ADR-040).
-      shortName: z.literal(true).optional(),
-      scope: crawlScopeSchema.optional(),
-      unrendered: unrenderedSchema.optional(),
-    })
-    .nullable(),
-  rowsSaved: z.number().optional(),
-});
 
 async function failRun(input: HandbookRunParams, error: unknown) {
   await HandbookRepository.finishRun({

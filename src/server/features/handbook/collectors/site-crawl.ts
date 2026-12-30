@@ -2,7 +2,7 @@ import { clusterTemplates } from "./crawl-templates";
 import { fetchPage, normalize, type PageExtra } from "./crawl-fetch";
 import { parseBlock } from "./jsonld-parse";
 import { unreadCoverage } from "@/server/features/handbook/engine/unread";
-import { readAhead } from "./limiter";
+import { pastDeadline, readAhead } from "./limiter";
 import { robotsAllowed } from "./crawl-robots";
 import { sitemapPageUrls } from "./sitemap-pages";
 import {
@@ -349,7 +349,11 @@ export async function crawlSecondPass(
   ];
   const snapshots: PageSnapshot[] = [];
   const jsonld: JsonLdData["pages"][number][] = [];
+  let asked = 0;
   for (const url of wave) {
+    // Out of time: the rest counts as unread and the next batch asks for it.
+    if (pastDeadline(ctx)) break;
+    asked += 1;
     const page = await fetchPage(ctx, url, "render");
     if (!page) continue;
     snapshots.push(page.snapshot);
@@ -364,14 +368,18 @@ export async function crawlSecondPass(
   const unread =
     guarded.filter((u) => !readNow.has(u)).length +
     allSamples.length -
-    samples.length;
+    Math.min(samples.length, asked);
   const { skipped } = variants.counts();
+  // Every batch sees all render-only links again: the counts of the batch
+  // before are taken out first, or a link not followed counts once per batch.
+  const last = before.renderPass ?? { unread: 0, skipped: 0 };
   return {
     snapshots,
     jsonld,
     coverage: {
       ...before,
-      discovered: before.discovered + guarded.length + samples.length,
+      renderPass: { unread, skipped },
+      discovered: before.discovered - last.unread + snapshots.length + unread,
       read: before.read + snapshots.length,
       capped: before.capped || unread > 0,
       unread: unreadCoverage(
@@ -382,7 +390,7 @@ export async function crawlSecondPass(
         ? {
             scope: {
               ...scope,
-              notFollowed: scope.notFollowed + unread,
+              notFollowed: scope.notFollowed - last.unread + unread,
               sitemapUnread: scope.sitemapUnread
                 .map((g) => ({
                   ...g,
@@ -390,8 +398,9 @@ export async function crawlSecondPass(
                 }))
                 .filter((g) => g.urls.length > 0),
               variants: {
-                sampled: scope.variants.sampled + samples.length,
-                skipped: scope.variants.skipped + skipped,
+                sampled:
+                  scope.variants.sampled + Math.min(samples.length, asked),
+                skipped: scope.variants.skipped - last.skipped + skipped,
               },
             },
           }

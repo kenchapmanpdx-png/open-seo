@@ -4,7 +4,7 @@ import type {
   LinkTargetsData,
 } from "@/server/features/handbook/contracts/collectors";
 import { normalizeUrl } from "@/server/features/handbook/checks/support";
-import { hostPacer, pool, probeUrl } from "./probe";
+import { hostPacer, poolInTime, probeUrl } from "./probe";
 
 /**
  * Internal link targets the crawl did not fetch (ADR-031, P3-08): every
@@ -57,15 +57,18 @@ export const linkTargetsCollector: Collector<"linkTargets"> = {
       });
     // 1 request / s on the site: parallel probes drew 429s (salonvata, B15 R4).
     const pace = hostPacer();
-    const targets: LinkTargetsData["targets"][number][] = await pool(
+    const { done: targets, ...left } = await poolInTime(
+      ctx,
       picked,
       WORKERS,
-      async ([url, sourceUrls]) => ({
+      async ([url, sourceUrls]): Promise<
+        LinkTargetsData["targets"][number]
+      > => ({
         url,
         sourceUrls,
         probe: await probeUrl(ctx, ctx.fetch, pace, url),
       }),
     );
-    return { status: "ok", targets, found: found.size };
+    return { status: "ok", targets, found: found.size, ...left };
   },
 };

@@ -1,3 +1,9 @@
+import type { CollectorContext } from "@/server/features/handbook/contracts/collectors";
+
+/** The running unit used up its time (`ctx.deadline`): start nothing new. */
+export const pastDeadline = (ctx: Pick<CollectorContext, "deadline">) =>
+  ctx.deadline !== undefined && Date.now() >= ctx.deadline;
+
 /**
  * Tiny promise pool: at most `max` tasks in flight; the rest wait in FIFO
  * order. A finishing task hands its slot straight to the next waiter, so a

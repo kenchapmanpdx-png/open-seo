@@ -324,6 +324,8 @@ Status: `todo` · `doing` · `done` · `ESCALATE` · `BLOCKED-KEN`. HEAVY writes
 | WO-B31-012 | B31 | SUPP-20 resource cap note stored (held 6.5; contract minor) | — | done (run 125) | contracts 1.14.0, ADR-045; sidecars need rebuild |  |  |
 | WO-B31-013 | B31 | same URL, different HTML by device, cache not told (SUPP-33) | WO-B31-001 | done (run 125) |  | revert "no device probe" |
 | WO-B31-090 | B31 | Exit | WO-B31-001…013 | done (run 125) |  | tag handbook-v3.19.0 |
+| WO-B32-001…012 | B32 | speed + reliability: one visit per page, no lost results, coverage gaps (ADR-046) | — | done (chat 2026-12-30) | contracts 1.15.0; sidecars need rebuild | `fork/reports/B32.md` |
+| WO-B32-090 | B32 | Exit on the PC: BadGEO / GoodGEO, two in-app reruns compared, 5 renders at once, tag | WO-B32-001…012 | todo |  | tag handbook-v3.20.0 |
 | WO-HELD-W1 | held | P4-02 LLM judge skips noindex / admin pages (whyracingevents W05 FALSE) | — | todo (held) |  | fix-list 2026-12-08_1624 |
 | WO-HELD-W2 | held | P5-17 name match accepts shared-surname pairs ("Karissa &amp; Rod Schoene") (W37 FALSE) | — | todo (held) |  | fix-list 2026-12-08_1624 |
 | WO-HELD-W3 | held | P8-04 counts `title` as an icon link's accessible name (W13 PARTIAL) | — | todo (held) |  | fix-list 2026-12-08_1624 |

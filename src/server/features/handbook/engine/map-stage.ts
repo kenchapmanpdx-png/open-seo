@@ -12,12 +12,18 @@ import type { CollectorContext } from "@/server/features/handbook/contracts/coll
 import { createLimiter } from "../collectors/limiter";
 import { collectRunStage } from "./render-pass";
 import type { HandbookRuntime, RunInput } from "./runner";
+import { missedGaps } from "./coverage-gaps";
+import {
+  coverageGapSchema,
+  type CoverageGap,
+} from "@/server/features/handbook/contracts/exports";
 import type { StageName } from "./stages";
 
 /** Stage output: collector data, plus `pageProfiles` from the map stage. */
 type StageOutput = Partial<CollectedData> & {
   pageProfiles?: readonly PageProfile[];
   mapCounts?: MapCounts;
+  aiGaps?: CoverageGap[];
 };
 
 /** One collection unit: the map stage runs the mapper, every other stage its collectors. */
@@ -45,7 +51,7 @@ async function runMapStage(
   input: RunInput,
   runtime: HandbookRuntime,
   prior: Partial<CollectedData>,
-): Promise<{ pageProfiles?: PageProfile[]; mapCounts?: MapCounts }> {
+): Promise<Pick<StageOutput, "pageProfiles" | "mapCounts" | "aiGaps">> {
   const mapper = input.mapper;
   if (!mapper) return {};
   input.budget?.setPages(pagesRead(prior));
@@ -58,11 +64,16 @@ async function runMapStage(
   );
   const profiles: PageProfile[] = [];
   const counts = { cached: 0, budget: 0, credits: 0, schema: 0, error: 0 };
-  for (const outcome of outcomes) {
+  const unread: { url: string; reason: keyof typeof AI_REASONS }[] = [];
+  for (const [i, outcome] of outcomes.entries()) {
     if (outcome.profile) {
       profiles.push(outcome.profile);
       if (outcome.cached) counts.cached += 1;
-    } else counts[outcome.reason] += 1;
+    } else {
+      counts[outcome.reason] += 1;
+      if (jobs[i].scope === "page")
+        unread.push({ url: jobs[i].url, reason: outcome.reason });
+    }
   }
   runtime.log("handbook.map", {
     model: mapper.modelId,
@@ -75,7 +86,27 @@ async function runMapStage(
   return {
     pageProfiles: profiles,
     mapCounts: { cached: counts.cached, skippedBudget: counts.budget },
+    aiGaps: missedGaps(
+      "ai",
+      unread.map((u) => ({ url: u.url, reason: AI_REASONS[u.reason] })),
+    ),
   };
+}
+
+const AI_REASONS = {
+  budget: "AI budget used up",
+  credits: "AI account out of credit",
+  schema: "unreadable AI answer",
+  error: "AI call failed",
+};
+
+/** What the map stage could not read, or why it did not run (`skipUnit`). */
+export function stageAiGaps(partial: Partial<CollectedData>): CoverageGap[] {
+  const parsed =
+    "aiGaps" in partial
+      ? z.array(coverageGapSchema).safeParse(partial.aiGaps)
+      : undefined;
+  return parsed?.success ? parsed.data : [];
 }
 
 /** PageProfiles the map stage saved (stage store JSON in the app → parsed). */

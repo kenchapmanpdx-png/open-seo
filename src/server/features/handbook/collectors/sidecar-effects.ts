@@ -141,7 +141,9 @@ export async function withRestartRetry<T>(
 ): Promise<Outcome<T>> {
   return withRetry(attempt, {
     tries: 2,
-    retryable: (o) => !o.ok && o.reason.includes("unreachable"),
+    // "has been closed": the browser crashed under this page; it is running again.
+    retryable: (o) =>
+      !o.ok && /unreachable|has been closed|Target closed/.test(o.reason),
     wait: () => {
       onRetry();
       return waitHealthy(sidecarUrl, 90_000);

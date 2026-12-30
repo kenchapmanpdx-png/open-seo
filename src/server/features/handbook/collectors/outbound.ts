@@ -8,7 +8,13 @@ import type {
 import { BOT_USER_AGENTS } from "@/server/features/handbook/contracts/collectors";
 import { siblingHosts } from "@/server/features/handbook/engine/safe-fetch";
 import { sleep } from "@/server/features/handbook/engine/transient-retry";
-import { BROWSER_UA, fetchOnce, hostPacer, pool, probeLink } from "./probe";
+import {
+  BROWSER_UA,
+  fetchOnce,
+  hostPacer,
+  poolInTime,
+  probeLink,
+} from "./probe";
 
 /**
  * Outbound links (P5-13, FULL-READ §3.6): every unique off-site link found on
@@ -104,21 +110,37 @@ export const outboundCollector: Collector<"outbound"> = {
       };
     };
     const firstAt = new Map<string, number>();
-    const links = await pool(picked, WORKERS, async ([url, entry]) => {
-      firstAt.set(url, Date.now());
-      return { url, sourceUrls: entry.sources, ...(await probe(url)) };
-    });
+    const { done: links, unchecked = 0 } = await poolInTime(
+      ctx,
+      picked,
+      WORKERS,
+      async ([url, entry]) => {
+        firstAt.set(url, Date.now());
+        return { url, sourceUrls: entry.sources, ...(await probe(url)) };
+      },
+    );
     // No HTTP answer: one more probe at the end of the phase, at least
     // LATE_RETRY_MS after the first (WO-B26-006), not a burst (ADR-035).
     const unanswered = links.filter((l) => !l.browser);
-    await pool(unanswered, WORKERS, async (link) => {
+    const again = await poolInTime(ctx, unanswered, WORKERS, async (link) => {
       await sleep((firstAt.get(link.url) ?? 0) + LATE_RETRY_MS - Date.now());
       const before = link.failure;
       const late = await probe(link.url);
       Object.assign(link, late);
       if (!late.browser) link.failure = bothProbes(before, late.failure);
       else delete link.failure;
+      return link.url;
     });
-    return { status: "ok", links };
+    // A dead link takes two failed probes: one asked only once is left out.
+    const asked = new Set(again.done);
+    const sure = links.filter(
+      (l) => !unanswered.includes(l) || asked.has(l.url),
+    );
+    const left = unchecked + links.length - sure.length;
+    return {
+      status: "ok",
+      links: sure,
+      ...(left > 0 ? { unchecked: left } : {}),
+    };
   },
 };

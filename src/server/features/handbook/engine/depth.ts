@@ -1,6 +1,7 @@
 import { sort } from "remeda";
 import { z } from "zod";
 import type { Coverage } from "@/server/features/handbook/contracts/collectors";
+import { gapLines } from "./coverage-gaps";
 import {
   pagePathBase,
   paginationParam,
@@ -305,6 +306,7 @@ export function depthLines(
   const lines = [
     depthLine(depth, coverage),
     ...(coverage ? scopeLines(scope, coverage) : []),
+    ...gapLines(coverage?.gaps),
     ...lists.map(
       (g) => `not read, ${g.section} (${g.urls.length}): ${g.urls.join(", ")}`,
     ),

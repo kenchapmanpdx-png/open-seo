@@ -69,6 +69,24 @@ const renderOf = (unitMaxMs?: number) =>
     unitMaxMs,
   })[0];
 
+it("a page whose evidence cannot be saved fails alone and is named", async () => {
+  const render = await renderOf().collect(
+    {
+      ...ctx,
+      storeBody: async (kind, url) => {
+        if (url.endsWith("/p7")) throw new Error("evidence upload failed");
+        return `${kind}:${url}`;
+      },
+    },
+    { ...site },
+  );
+  if (render.status !== "ok") throw new Error(render.reason);
+  expect(render.pages).toHaveLength(49);
+  expect(
+    render.unrendered?.find((u) => u.url.endsWith("/p7"))?.reason,
+  ).toContain("evidence upload failed");
+});
+
 async function runBatches(count: number, unitMaxMs?: number) {
   let render: CollectedData["render"] | undefined;
   for (let batch = 0; batch < count; batch++) {

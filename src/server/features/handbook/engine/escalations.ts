@@ -181,6 +181,11 @@ const BOT_PARITY_HTTP_PROBES = 10;
 export const BOT_PARITY_STOP_AFTER = 5;
 /** Minimum gap between two escalation requests to the site. */
 export const BOT_PARITY_GAP_MS = 300;
+/**
+ * No escalation request starts after this long. The largest plan (210 URLs ×
+ * 11 requests) needs about 12 min at one start per 300 ms; the unit has 30.
+ */
+export const BOT_PARITY_MAX_MS = 20 * 60_000;
 
 type BotFetch = BotFetchData["fetches"][number];
 
@@ -284,7 +289,8 @@ const ESCALATION_RULES: readonly EscalationRule[] = [
     // their JS-on count after load stands in (a reveal that needs
     // JavaScript leaves that text hidden when JS is off).
     trigger: "template-hidden-text",
-    action: "JS-off render all pages of that template",
+    action:
+      "render all pages of that template, with JavaScript off where the text differs",
     cap: null,
     fire(collected) {
       const rendered = renderedOf(collected);
@@ -390,7 +396,7 @@ const ESCALATION_RULES: readonly EscalationRule[] = [
         {
           because:
             stopped.length > 0
-              ? `${because}; stopped early (${BOT_PARITY_STOP_AFTER} blocks in a row or HTTP 429): ${stopped.join(", ")}`
+              ? `${because}; stopped early (${BOT_PARITY_STOP_AFTER} blocks in a row, HTTP 429 or the ${BOT_PARITY_MAX_MS / 60_000}-min limit): ${stopped.join(", ")}`
               : because,
           urls,
           capped: plan.truncated || stopped.length > 0,

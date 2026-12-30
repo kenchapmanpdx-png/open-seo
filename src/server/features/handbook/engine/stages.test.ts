@@ -11,9 +11,12 @@ import {
   collectStage,
   createEvidenceStageStore,
   createMemoryStageTracker,
+  loadCollected,
   planBatches,
   runStagedHandbook,
   runStageUnit,
+  skipUnit,
+  STEP_FAILED,
   type StageContext,
   type StageEngine,
 } from "./stages";
@@ -45,6 +48,8 @@ function context(overrides: Partial<StageContext> = {}): StageContext {
     ...overrides,
   };
 }
+
+const pagesOf = (n: number) => ({ status: "ok", snapshots: Array(n) });
 
 describe("staged run", () => {
   it("crawl runs as two units: pages first, then the probes on the stored pages", async () => {
@@ -83,6 +88,105 @@ describe("staged run", () => {
     expect(run.seen[0]?.outbound).toEqual({
       status: "unavailable",
       reason: "saw robots",
+    });
+  });
+
+  it("checks outbound links beside the site's own links and files; the bot comparison is its own unit", async () => {
+    const order: string[] = [];
+    const slow = new Set<CollectorKey>(["outbound"]);
+    const fake = (key: CollectorKey): Collector<CollectorKey> => ({
+      key,
+      dependsOn: [],
+      collect: async () => {
+        order.push(`${key} starts`);
+        await new Promise((r) => setTimeout(r, slow.has(key) ? 30 : 1));
+        order.push(`${key} ends`);
+        return robots;
+      },
+    });
+    const collectors = (
+      ["outbound", "linkTargets", "resources", "botFetch"] as const
+    ).map(fake);
+    const ctx: CollectorContext = {
+      runId: "r",
+      origin: "https://example.com",
+      fetch: () => Promise.reject(new Error("unused")),
+      fetchOffsite: () => Promise.reject(new Error("unused")),
+      storeBody: async () => "k",
+      log: () => {},
+    };
+    const out = await collectStage(collectors, ctx, "crawl", {}, 1);
+    expect(new Set(Object.keys(out))).toEqual(
+      new Set(["linkTargets", "outbound", "resources"]),
+    );
+    expect(order.at(-1)).toBe("outbound ends");
+    expect(order.indexOf("resources starts")).toBeGreaterThan(
+      order.indexOf("linkTargets ends"),
+    );
+    expect(
+      Object.keys(await collectStage(collectors, ctx, "crawl", {}, 2)),
+    ).toEqual(["botFetch"]);
+  });
+
+  it("keeps what an earlier render batch measured when later ones were skipped or failed, and loads no more than that", async () => {
+    const saved: Record<string, unknown> = {
+      "crawl:0": { robots, pages: pagesOf(1) },
+      "render:0": { render: { status: "ok", pages: ["old"] } },
+      "render:1": { render: { status: "ok", pages: [] }, pages: pagesOf(3) },
+      "render:2": { render: { status: "unavailable", reason: "no storage" } },
+      "render:3": {},
+    };
+    const loads: string[] = [];
+    const store = {
+      save: async () => {},
+      load: async (stage: string, batch: number) => {
+        loads.push(`${stage}:${batch}`);
+        return saved[`${stage}:${batch}`] ?? null;
+      },
+    };
+    const out = await loadCollected(store, { ...planBatches({}), render: 4 });
+    expect(out.robots).toEqual(robots);
+    expect(out.render).toEqual({ status: "ok", pages: [] });
+    expect(out.pages).toEqual(pagesOf(3));
+    expect(loads.filter((l) => l.startsWith("render"))).toEqual([
+      "render:3",
+      "render:2",
+      "render:1",
+    ]);
+  });
+
+  it("a try that ends after its retry or its skip writes nothing", async () => {
+    const ctx = context();
+    const batches = planBatches({});
+    const release: Array<() => void> = [];
+    const run = engine();
+    vi.mocked(run.collect).mockImplementation(async (_stage, _prior) => {
+      const nth = release.length;
+      await new Promise<void>((resolve) => release.push(resolve));
+      return { robots: { status: "unavailable", reason: `try ${nth + 1}` } };
+    });
+    const unit = () => runStageUnit("render", 0, batches, run, ctx);
+    const waitFor = (n: number) =>
+      vi.waitFor(() => expect(release).toHaveLength(n));
+    const first = unit();
+    await waitFor(1);
+    const second = unit();
+    await waitFor(2);
+    release[1]();
+    expect(await second).toBe("done");
+    release[0]();
+    expect(await first).toBe("replayed");
+    expect(await ctx.store.load("render", 0)).toMatchObject({
+      robots: { reason: "try 2" },
+    });
+
+    const late = runStageUnit("map", 0, batches, run, ctx);
+    await waitFor(3);
+    await skipUnit("map", 0, ctx, STEP_FAILED);
+    release[2]();
+    expect(await late).toBe("replayed");
+    expect(await ctx.store.load("map", 0)).toEqual({
+      aiGaps: [{ what: "aiStep", reason: STEP_FAILED, count: 0 }],
     });
   });
 
@@ -178,6 +282,16 @@ describe("staged run", () => {
       status: "unavailable",
       reason: "sidecar unreachable: ECONNREFUSED",
     });
+  });
+
+  it("a render step that failed twice does not switch off the later browser units", async () => {
+    const ctx = context({ sidecarProbe: async () => null });
+    const batches = planBatches({});
+    await skipUnit("render", 0, ctx, `${STEP_FAILED}: timed out`);
+    expect(await runStageUnit("axe", 0, batches, engine(), ctx)).toBe("done");
+    expect(await runStageUnit("lighthouse", 0, batches, engine(), ctx)).toBe(
+      "done",
+    );
   });
 
   it("a usable sidecar at render batch 0 runs every browser unit and probes once", async () => {

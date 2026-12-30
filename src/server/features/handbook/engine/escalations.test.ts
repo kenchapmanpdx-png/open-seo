@@ -77,7 +77,8 @@ describe("collectEscalations", () => {
     expect(escalation.because).toContain("/fade/one has 5 words at opacity:0");
     expect(escalation).toMatchObject({
       trigger: "template-hidden-text",
-      action: "JS-off render all pages of that template",
+      action:
+        "render all pages of that template, with JavaScript off where the text differs",
       urls: ["/fade/one", "/fade/two", "/fade/three"].map(href),
       capped: false,
     });

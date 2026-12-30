@@ -184,6 +184,30 @@ describe("buildMapJobs", () => {
     expect(jobs[0]?.text).toContain("> Why Racing lists 21 annual events.");
   });
 
+  it("reads saved pages several at a time and keeps the page order", async () => {
+    const paths = Array.from({ length: 20 }, (_, i) => `/p${i}`);
+    let open = 0;
+    let most = 0;
+    const jobs = await buildMapJobs(
+      {
+        pages: {
+          status: "ok",
+          snapshots: paths.map((p) => ({ ...snapshot(p), rawKey: p })),
+        },
+      },
+      async (key) => {
+        open += 1;
+        most = Math.max(most, open);
+        // Later pages answer first.
+        await new Promise((r) => setTimeout(r, 21 - Number(key.slice(2))));
+        open -= 1;
+        return new TextEncoder().encode(`<main><p>Page ${key}</p></main>`);
+      },
+    );
+    expect(jobs.map((j) => new URL(j.url).pathname)).toEqual(paths);
+    expect(most).toBeGreaterThan(1);
+  });
+
   it("leaves map widget chrome, the font probe and symbol-only blocks out of the page text", async () => {
     const html = `<main><p>Book a cut at 7144 E Stetson Dr.</p><p>\u00ad</p>
       <div class="gm-style"><table><tr><td>Keyboard shortcuts</td></tr></table>

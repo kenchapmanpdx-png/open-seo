@@ -19,7 +19,7 @@ type LhResult = {
       string,
       | {
           numericValue?: number;
-          details?: { items?: { node?: { snippet?: string } }[] };
+          details?: unknown;
         }
       | undefined
     >;
@@ -54,10 +54,17 @@ export async function runLighthouse(
     args: [`--remote-debugging-port=${PORT}`],
   });
   try {
+    // The load wait stays at Lighthouse's own 45 s: with 20 s a layout shift
+    // that comes late on a page with a never-ending request went unseen
+    // (ADR-046).
     const result = await lighthouse(req.url, {
       port: PORT,
       output: "json",
       logLevel: "error",
+      // The checks read the performance category only, never the full-page
+      // picture.
+      onlyCategories: ["performance"],
+      disableFullPageScreenshot: true,
       ...(req.formFactor === "desktop" ? DESKTOP : { formFactor: "mobile" }),
     });
     if (!result) throw new Error("lighthouse returned no result");

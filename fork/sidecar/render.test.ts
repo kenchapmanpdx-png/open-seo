@@ -35,6 +35,7 @@ describe.skipIf(!existsSync(chromium.executablePath()))("render", () => {
         scrollToEnd: false,
         timeoutMs: 30_000,
         blockBeacons: true,
+        axe: false,
       });
       const hang = result.requests.find((r) => r.url.endsWith("/hang"));
       expect(hang?.transferBytes).toBeNull();
@@ -45,4 +46,40 @@ describe.skipIf(!existsSync(chromium.executablePath()))("render", () => {
       server.close();
     }
   }, 30_000);
+
+  it("keeps what happens during the axe run out of the page's facts", async () => {
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html" });
+      // One request and one console error every 50 ms, for as long as it is open.
+      res.end(`<!doctype html><html lang="en"><head><title>t</title></head>
+<body><main><h1>Shop</h1></main>
+<script>let n = 0; setInterval(() => { fetch("/tick?" + ++n); console.error("tick " + n); }, 50);</script></body></html>`);
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("no port");
+    const browser = await chromium.launch();
+    try {
+      const result = await render(browser, {
+        url: `http://127.0.0.1:${address.port}/`,
+        javascript: true,
+        viewport: "mobile",
+        screenshot: "none",
+        scrollToEnd: true,
+        timeoutMs: 30_000,
+        blockBeacons: true,
+        axe: true,
+      });
+      // A request that came in later would have no size entry at all.
+      expect(result.requests.length).toBeGreaterThan(1);
+      expect(result.requests.every((r) => r.transferBytes !== undefined)).toBe(
+        true,
+      );
+      expect(result.axe).toBeDefined();
+    } finally {
+      await browser.close();
+      server.closeAllConnections();
+      server.close();
+    }
+  }, 60_000);
 });

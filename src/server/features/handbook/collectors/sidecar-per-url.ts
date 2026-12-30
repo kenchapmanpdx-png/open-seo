@@ -3,7 +3,13 @@ import { createLimiter } from "./limiter";
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; reason: string };
 
-/** Runs `each` per URL; unavailable only when every URL failed. */
+/** Pages worked on at the same time; each holds its HTML and picture in memory. */
+const PAGES_IN_FLIGHT = 12;
+
+/**
+ * Runs `each` per URL; unavailable only when every URL failed. One page that
+ * throws (its evidence could not be saved) fails alone, with the reason.
+ */
 export async function perUrl<T>(
   ctx: CollectorContext,
   key: string,
@@ -18,8 +24,16 @@ export async function perUrl<T>(
     return { status: "unavailable", reason: "no template samples" };
   const pages: T[] = [];
   let firstError: string | null = null;
-  // All URLs start at once; the shared limiter caps sidecar calls in flight.
-  const outcomes = await Promise.all(urls.map((url) => each(url)));
+  // The shared limiter caps sidecar calls in flight, this one whole pages.
+  const page = createLimiter(PAGES_IN_FLIGHT);
+  const outcomes = await Promise.all(
+    urls.map((url) =>
+      page(() => each(url)).catch((error: unknown) => ({
+        ok: false as const,
+        reason: String(error).slice(0, 200),
+      })),
+    ),
+  );
   for (const [i, outcome] of outcomes.entries()) {
     const url = urls[i];
     if (outcome.ok) pages.push(outcome.value);
@@ -33,6 +47,15 @@ export async function perUrl<T>(
     ? { status: "ok", pages }
     : { status: "unavailable", reason: firstError ?? "no pages rendered" };
 }
+
+export type Missed = { url: string; reason: string }[];
+
+/** A collector's result plus the pages it could not read (ADR-046). */
+export const withMissed = <T extends { status: "ok" | "unavailable" }>(
+  result: T,
+  missed: Missed,
+): T & { missed?: Missed } =>
+  result.status === "ok" && missed.length > 0 ? { ...result, missed } : result;
 
 /** Shared pause before each retry of a page the site answered with 429. */
 const BACKOFF_MS = [5_000, 20_000];

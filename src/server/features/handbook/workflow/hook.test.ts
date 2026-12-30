@@ -3,6 +3,7 @@ import type { WorkflowStep } from "cloudflare:workers";
 import { HandbookLeaseRepository } from "@/server/features/handbook/repositories/HandbookLeaseRepository";
 import { HandbookRepository } from "@/server/features/handbook/repositories/HandbookRepository";
 import { HandbookRunService } from "@/server/features/handbook/services/HandbookRunService";
+import { skipStage } from "@/server/features/handbook/services/skipStage";
 import { runHandbookPhase } from "./hook";
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
@@ -38,6 +39,10 @@ vi.mock("@/server/features/handbook/services/HandbookRunService", () => ({
     runStage: vi.fn(),
     failRun: vi.fn(),
   },
+}));
+
+vi.mock("@/server/features/handbook/services/skipStage", () => ({
+  skipStage: vi.fn(),
 }));
 
 const sleep = vi.fn();
@@ -106,6 +111,62 @@ describe("runHandbookPhase", () => {
       expect.anything(),
     );
     expect(HandbookRunService.failRun).toHaveBeenCalled();
+  });
+
+  it("skips an optional stage that keeps failing and still reports", async () => {
+    vi.mocked(HandbookRepository.getProjectSetting).mockResolvedValue(enabled);
+    const one = { render: 1, axe: 1, lighthouse: 1, map: 1, reduce: 1 };
+    vi.mocked(HandbookRunService.planRun).mockResolvedValue({
+      ...one,
+      crawl: 3,
+      checks: 1,
+      report: 1,
+    });
+    const boom = new Error("step timed out");
+    const ran: string[] = [];
+    vi.mocked(HandbookRunService.runStage).mockImplementation(
+      async (_run, stage) => {
+        if (stage === "lighthouse") throw boom;
+        ran.push(stage);
+        return "done";
+      },
+    );
+    vi.mocked(HandbookRunService.failRun).mockClear();
+    await runHandbookPhase(step, params);
+    expect(skipStage).toHaveBeenCalledWith(
+      expect.objectContaining({ runId: "hb-a1" }),
+      "lighthouse",
+      0,
+      boom,
+    );
+    expect(ran.slice(-4)).toEqual(["map", "reduce", "checks", "report"]);
+    expect(HandbookRunService.failRun).not.toHaveBeenCalled();
+  });
+
+  it("does not write a skip into a run the reconciler already finished", async () => {
+    vi.mocked(HandbookRepository.getProjectSetting).mockResolvedValue(enabled);
+    vi.mocked(HandbookRunService.planRun).mockResolvedValue({
+      crawl: 0,
+      render: 1,
+      axe: 1,
+      lighthouse: 1,
+      map: 1,
+      reduce: 1,
+      checks: 1,
+      report: 1,
+    });
+    vi.mocked(HandbookRunService.runStage).mockImplementation(
+      async (_run, stage) => {
+        if (stage !== "render") return "done";
+        vi.mocked(HandbookRepository.getRun).mockResolvedValue(run("failed"));
+        throw new Error("step timed out");
+      },
+    );
+    vi.mocked(skipStage).mockClear();
+    vi.mocked(HandbookRunService.failRun).mockClear();
+    await runHandbookPhase(step, params);
+    expect(skipStage).not.toHaveBeenCalled();
+    expect(HandbookRunService.failRun).not.toHaveBeenCalled();
   });
 
   it("waits queued while another run holds the lease, then runs and releases", async () => {

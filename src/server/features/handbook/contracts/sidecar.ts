@@ -24,8 +24,18 @@ export const renderRequestSchema = z.object({
    * whether they change the page (P3-20, WO-B19-004). K3 1.3.0.
    */
   abortUrls: z.array(z.string().url()).max(200).optional(),
+  /** Run axe on the same page load, after everything else was read. */
+  axe: z.boolean().default(false),
 });
 export type RenderRequest = z.input<typeof renderRequestSchema>;
+
+const axeViolationSchema = z.object({
+  id: z.string(),
+  impact: z.enum(["minor", "moderate", "serious", "critical"]).nullable(),
+  help: z.string(),
+  helpUrl: z.string(),
+  nodes: z.array(z.object({ target: z.array(z.string()), html: z.string() })),
+});
 
 export const renderResponseSchema = z.object({
   finalUrl: z.string().url(),
@@ -77,6 +87,11 @@ export const renderResponseSchema = z.object({
     }),
   ),
   timingMs: z.number().nonnegative(),
+  /** axe result of this page load; null = it failed or ran out of time (the axe unit then asks `/axe`). */
+  axe: z
+    .object({ axeVersion: z.string(), violations: z.array(axeViolationSchema) })
+    .nullable()
+    .optional(),
 });
 export type RenderResponse = z.infer<typeof renderResponseSchema>;
 

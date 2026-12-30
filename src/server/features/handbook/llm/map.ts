@@ -9,7 +9,12 @@ import {
   type PageProfileExtraction,
 } from "@/server/features/handbook/contracts/page-profile";
 import { normalizeUrl } from "../checks/support";
-import { isCreditError, LLM_MAX_RETRIES, type ModelPrice } from "./judge";
+import {
+  isCreditError,
+  LLM_MAX_RETRIES,
+  LLM_TIMEOUT_MS,
+  type ModelPrice,
+} from "./judge";
 import type { MapJob } from "./map-input";
 import { MAP_SYSTEM_PROMPT } from "./map-prompt";
 
@@ -285,6 +290,7 @@ export function createPageMapper(options: {
         prompt: chunk,
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         maxRetries: LLM_MAX_RETRIES,
+        abortSignal: AbortSignal.timeout(LLM_TIMEOUT_MS),
       });
       usage.in += result.usage.inputTokens ?? 0;
       usage.out += result.usage.outputTokens ?? 0;

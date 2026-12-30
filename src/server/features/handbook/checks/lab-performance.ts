@@ -162,6 +162,11 @@ export const labMetricsCheck: HandbookCheck = {
       (p) => (p.lcpMs ?? 0) > LCP_MS || (p.cls ?? 0) > CLS,
     );
     const failingTpls = tplRows.filter((r) => r.failing);
+    // A run without a reading says nothing: it never counts as a good one.
+    const noReading = runs.filter((p) => p.lcpMs === null || p.cls === null);
+    const unread = noReading.length
+      ? `; no LCP or CLS reading on ${noReading.map((p) => p.url).join(", ")}`
+      : "";
     if (slow.length > 0)
       out.finding({
         itemIds: ["P7-09"],
@@ -183,10 +188,12 @@ export const labMetricsCheck: HandbookCheck = {
         urls: slow.map((p) => p.url),
         evidenceRefs: slow.slice(0, 5).map(ref),
       });
+    else if (noReading.length === runs.length)
+      out.blocked("P7-09", `Lighthouse gave no LCP or CLS reading${unread}`);
     else
       out.pass(
         "P7-09",
-        `${coverage}: LCP ≤ 2.5 s, CLS ≤ 0.1; TBT recorded as INP proxy; CrUX pending (B6)${tplRows.length > 0 ? `\n${tplRows.map(tplLine).join("\n")}` : ""}`,
+        `${coverage}: LCP ≤ 2.5 s, CLS ≤ 0.1; TBT recorded as INP proxy; CrUX pending (B6)${unread}${tplRows.length > 0 ? `\n${tplRows.map(tplLine).join("\n")}` : ""}`,
         runs.slice(0, 3).map(ref),
       );
 
@@ -205,6 +212,8 @@ export const labMetricsCheck: HandbookCheck = {
         urls: shifty.map((p) => p.url),
         evidenceRefs: shifty.slice(0, 5).map(ref),
       });
+    else if (unmeasured.length === runs.length)
+      out.blocked("P7-08", "Lighthouse gave no CLS reading");
     else
       out.pass(
         "P7-08",

@@ -144,6 +144,45 @@ export const resourcesCapSchema = z.object({
   checked: z.number().int().nonnegative(),
 });
 
+/** Something the run set out to check and could not, with the reason. 1.15.0 (ADR-046) */
+export const coverageGapSchema = z.object({
+  what: z.enum([
+    "browser",
+    "accessibility",
+    "speed",
+    "ai",
+    "aiStep",
+    "bots",
+    "ownLinks",
+    "outsideLinks",
+    "files",
+  ]),
+  reason: z.string(),
+  /** Pages, links, files or requests concerned; 0 = the whole step. */
+  count: z.number().int().nonnegative(),
+  /** The first pages concerned, when the gap is about pages. */
+  urls: z.array(z.string()).optional(),
+});
+export type CoverageGap = z.infer<typeof coverageGapSchema>;
+
+/**
+ * Coverage facts beside the page counts: report JSON, `coverage_extra` and the
+ * checks unit's summary all take this one shape, so a field added here cannot
+ * get lost on the way (`resourcesCap` did in 1.14.0).
+ */
+export const coverageExtraSchema = z.object({
+  /** WO-B27-001: read with the short app name. Additive; 1.11.0 kept (ADR-039) */
+  shortName: z.literal(true).optional(),
+  /** WO-B27-003 / 004: page limit, scope and unread sitemap URLs. */
+  scope: crawlScopeSchema.optional(),
+  /** WO-B27-090: live pages not rendered, with the reason (ADR-041). */
+  unrendered: unrenderedSchema.optional(),
+  /** WO-B31-012: SUPP-20 resource cap hit (ADR-045). 1.14.0 */
+  resourcesCap: resourcesCapSchema.optional(),
+  /** What the run could not check (ADR-046). 1.15.0 */
+  gaps: z.array(coverageGapSchema).readonly().optional(),
+});
+
 export type CrawlScope = z.infer<typeof crawlScopeSchema>;
 
 export const reportJsonSchema = z.object({
@@ -168,14 +207,7 @@ export const reportJsonSchema = z.object({
         capped: z.boolean(),
         /** ACCURACY #0: crawled URLs not read, classified. 1.9.0 */
         unread: unreadCoverageSchema.optional(),
-        /** WO-B27-001: read with the short app name. Additive; 1.11.0 kept (ADR-039) */
-        shortName: z.literal(true).optional(),
-        /** WO-B27-003 / 004: page limit, scope and unread sitemap URLs. */
-        scope: crawlScopeSchema.optional(),
-        /** WO-B27-090: live pages not rendered, with the reason (ADR-041). */
-        unrendered: unrenderedSchema.optional(),
-        /** WO-B31-012: SUPP-20 resource cap hit (ADR-045). 1.14.0 */
-        resourcesCap: resourcesCapSchema.optional(),
+        ...coverageExtraSchema.shape,
       })
       .optional(),
   }),

@@ -9,7 +9,12 @@ import { AppError } from "@/server/lib/errors";
 import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
 import { fetchLiveSerp } from "@/server/lib/dataforseo/serp";
 import { isGoogleRedirect } from "@/shared/google-serp-url";
-import { isCreditError, LLM_MAX_RETRIES, type ModelPrice } from "./judge";
+import {
+  isCreditError,
+  LLM_MAX_RETRIES,
+  LLM_TIMEOUT_MS,
+  type ModelPrice,
+} from "./judge";
 import { SERP_ORIGINALITY_RUBRIC } from "./rubrics";
 
 /**
@@ -184,6 +189,7 @@ export function createQueryDeriver(options: {
         prompt,
         maxOutputTokens,
         maxRetries: LLM_MAX_RETRIES,
+        abortSignal: AbortSignal.timeout(LLM_TIMEOUT_MS),
       });
       options.budget.charge(
         cost(result.usage.inputTokens ?? 0, result.usage.outputTokens ?? 0),
@@ -273,6 +279,7 @@ export function createSerpJudge(options: {
         output: Output.object({ schema: serpVerdictSchema }),
         maxOutputTokens: VERDICT_MAX_OUTPUT_TOKENS,
         maxRetries: LLM_MAX_RETRIES,
+        abortSignal: AbortSignal.timeout(LLM_TIMEOUT_MS),
       });
       options.charge(
         cost(result.usage.inputTokens ?? 0, result.usage.outputTokens ?? 0),

@@ -6,6 +6,7 @@ import { HandbookLeaseRepository } from "@/server/features/handbook/repositories
 import { HandbookRepository } from "@/server/features/handbook/repositories/HandbookRepository";
 import { handbookEnabled } from "@/server/features/handbook/services/handbookDefaults";
 import {
+  CAPPABLE,
   planBatches,
   STAGES,
   type StageName,
@@ -164,6 +165,23 @@ export async function runHandbookPhase(
         );
         if (outcome === SUPERSEDED) throw new SupersededError();
       };
+      // A stage the run can do without never costs the whole report.
+      const unitOrSkip: typeof unit = async (stage, batch, batches) => {
+        try {
+          await unit(stage, batch, batches);
+        } catch (error) {
+          if (error instanceof SupersededError || !CAPPABLE.has(stage))
+            throw error;
+          const id = `${runId}:${stage}:${batch}:skip`;
+          const outcome = await hbStep(step, id, undefined, async () => {
+            if (!(await isRunLive(params.projectId, runId))) return SUPERSEDED;
+            const { skipStage } =
+              await import("@/server/features/handbook/services/skipStage");
+            return skipStage(leased, stage, batch, error);
+          });
+          if (outcome === SUPERSEDED) throw new SupersededError();
+        }
+      };
       // Crawl = pages, then probes (WO-B18-011): one step each.
       const first = planBatches({});
       for (let batch = 0; batch < first.crawl; batch++) {
@@ -174,7 +192,7 @@ export async function runHandbookPhase(
       );
       for (const stage of STAGES.slice(1)) {
         for (let batch = 0; batch < batches[stage]; batch++) {
-          await unit(stage, batch, batches);
+          await unitOrSkip(stage, batch, batches);
         }
       }
     } catch (error) {

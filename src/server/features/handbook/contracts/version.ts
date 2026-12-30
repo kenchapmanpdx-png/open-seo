@@ -48,5 +48,11 @@
  * 1.14.0, B31: SUPP-20 resource cap note (ADR-045) — optional
  * `Coverage.resourcesCap` / report `run.coverage.resourcesCap`; optional
  * `VariantsData.device` (SUPP-33 device probe, WO-B31-013). No K3 change.
+ * 1.15.0, B32: one browser visit per page + what a run could not check
+ * (ADR-046) — K3 render request / response `axe`; `RenderData.pages[].axe`;
+ * `noJs.opacityZeroWords` absent when the JS-off view was not opened;
+ * `AxeData.missed`, `LighthouseData.missed`, `BotFetchData.timeLimit`,
+ * `unchecked` on link and resource probes; `Coverage.gaps` / report
+ * `run.coverage.gaps`. Sidecars need a rebuild.
  */
-export const CONTRACTS_VERSION = "1.14.0";
+export const CONTRACTS_VERSION = "1.15.0";

@@ -107,6 +107,19 @@ describe("outbound collector", () => {
 
   // WO-B30-005: DNS says the name does not exist (DoH Status 3), checked on
   // the first probe and again on the late re-probe.
+  it("past the unit's time leaves the rest out and says how many", async () => {
+    const result = await outboundCollector.collect(
+      { ...ctx, deadline: Date.now() - 1 },
+      {
+        pages: {
+          status: "ok",
+          snapshots: [snapshot("/a", { links: ["https://200-200-x.test/"] })],
+        },
+      },
+    );
+    expect(result).toEqual({ status: "ok", links: [], unchecked: 1 });
+  });
+
   it("names why a link got no answer; nxdomain only when DNS says so both times", async () => {
     vi.useFakeTimers();
     let dohCalls = 0;

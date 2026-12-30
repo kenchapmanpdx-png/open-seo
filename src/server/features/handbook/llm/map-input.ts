@@ -5,6 +5,7 @@ import type {
 } from "@/server/features/handbook/contracts/collectors";
 import type { PageProfile } from "@/server/features/handbook/contracts/page-profile";
 import { normalizeUrl } from "../checks/support";
+import { pool } from "../collectors/probe";
 
 /**
  * Map-stage input (ADR-019, FULL-READ §5.1): one job per HTML 200 page (head
@@ -21,6 +22,8 @@ export type MapJob = {
   text: string;
 };
 
+/** Pages whose saved HTML is read at the same time (two objects each, up to a few MB). */
+const BODY_READERS = 4;
 const MAX_IMAGE_LINES = 60;
 const MAX_VIDEO_LINES = 20;
 
@@ -217,26 +220,35 @@ export async function buildMapJobs(
   };
 
   const seen = new Set<string>();
-  const snapshots =
-    collected.pages?.status === "ok" ? collected.pages.snapshots : [];
-  for (const page of snapshots) {
+  const snapshots = (
+    collected.pages?.status === "ok" ? collected.pages.snapshots : []
+  ).filter((page) => {
     const url = normalizeUrl(page.url);
-    if (page.status !== 200 || seen.has(url)) continue;
-    if (!(page.contentType ?? "text/html").includes("html")) continue;
+    if (page.status !== 200 || seen.has(url)) return false;
+    if (!(page.contentType ?? "text/html").includes("html")) return false;
     seen.add(url);
-    const text = pageText(
-      page,
-      boilerplateByUrl.get(url) ?? new Set<string>(),
-      await read(page.rawKey),
-      await read(rendered.get(url)?.renderedKey),
-    );
-    jobs.push({
-      url: page.url,
-      scope: "page",
-      templateKey: null,
-      text,
-    });
-  }
+    return true;
+  });
+  // Page order is kept, so the prompts (and their cache keys) do not change.
+  const pageJobs = await pool(
+    snapshots,
+    BODY_READERS,
+    async (page): Promise<MapJob> => {
+      const url = normalizeUrl(page.url);
+      const [rawHtml, renderedHtml] = await Promise.all([
+        read(page.rawKey),
+        read(rendered.get(url)?.renderedKey),
+      ]);
+      const boilerplate = boilerplateByUrl.get(url) ?? new Set<string>();
+      return {
+        url: page.url,
+        scope: "page",
+        templateKey: null,
+        text: pageText(page, boilerplate, rawHtml, renderedHtml),
+      };
+    },
+  );
+  jobs.push(...pageJobs);
 
   for (const t of templates) {
     const blocks = t.boilerplate?.blocks ?? [];

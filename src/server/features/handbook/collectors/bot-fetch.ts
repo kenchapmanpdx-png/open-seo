@@ -8,6 +8,7 @@ import {
 import {
   BOT_PARITY_BOTS,
   BOT_PARITY_GAP_MS,
+  BOT_PARITY_MAX_MS,
   BOT_PARITY_STOP_AFTER,
   botParityPlan,
   botParityTrigger,
@@ -28,6 +29,7 @@ import {
 } from "@/server/features/handbook/engine/transient-retry";
 import { AI_BOT_TOKENS } from "./ai-bot-tokens";
 import { tryFetch } from "./fetch-collectors";
+import { createLimiter } from "./limiter";
 import { pool } from "./probe";
 
 /**
@@ -119,13 +121,13 @@ async function fetchAs(
   };
 }
 
-/** Resolves when at least `gapMs` has passed since the previous call. */
+/** One start per `gapMs`; callers waiting at the same time get slots in turn. */
 function createPacer(gapMs: number) {
   let next = 0;
   return async () => {
-    const wait = next - Date.now();
-    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-    next = Date.now() + gapMs;
+    const slot = Math.max(Date.now(), next);
+    next = slot + gapMs;
+    await sleep(slot - Date.now());
   };
 }
 
@@ -150,24 +152,37 @@ function hashSuspects(fetches: readonly Fetch[]): string[] {
 /**
  * The escalated pass. Round 1 skips (bot, URL) pairs the probe already
  * fetched, so each bot ends with 2 fetches per planned URL; the browser is
- * fetched once per URL as the parity reference.
+ * fetched once per URL as the parity reference. PROBE_WORKERS fetches in
+ * flight, one per bot, still one start per 300 ms. The stop rule and the
+ * check read a bot's fetches in request order, so a bot's next fetch waits
+ * for its last answer and the result is returned in plan order. Past
+ * BOT_PARITY_MAX_MS no new fetch starts.
  */
 async function escalate(
   ctx: CollectorContext,
   collected: Partial<CollectedData>,
   probe: readonly Fetch[],
   pace: () => Promise<void>,
-): Promise<Fetch[]> {
+): Promise<{ fetches: Fetch[]; planned: number; timedOut: boolean }> {
   const plan = botParityPlan(collected);
   const done = new Set(probe.map((f) => `${f.bot} ${f.url}`));
   const streak = new Map<Agent, number>();
   const stopped = new Set<Agent>();
-  const out: Fetch[] = [];
+  const deadline = Date.now() + BOT_PARITY_MAX_MS;
+  const over = (bot: Agent) =>
+    stopped.has("browser") ||
+    stopped.has(bot) ||
+    stopped.size === BOT_PARITY_BOTS.length ||
+    Date.now() >= deadline;
   const get = async (url: string, bot: Agent, round: 1 | 2) => {
+    if (over(bot)) return null;
     await pace();
+    if (over(bot)) return null;
     const f = await fetchAs(ctx, url, bot, round);
-    if (!f) return;
-    out.push(f);
+    if (f) judge(f, bot, url, round);
+    return f;
+  };
+  const judge = (f: Fetch, bot: Agent, url: string, round: 1 | 2) => {
     // 429 to any UA = the site throttles this pass, not one bot: stop all.
     if (f.status === 429) {
       stopped.add("browser");
@@ -182,25 +197,35 @@ async function escalate(
     if (bot === "browser") return;
     const n = f.blockedReason ? (streak.get(bot) ?? 0) + 1 : 0;
     streak.set(bot, n);
-    if (n < BOT_PARITY_STOP_AFTER) return;
+    if (n < BOT_PARITY_STOP_AFTER || stopped.has(bot)) return;
     stopped.add(bot);
     ctx.log("handbook.botfetch.ua_stopped", { bot, url, round, capped: true });
   };
   const urls = [...plan.urls, ...plan.httpUrls];
-  for (const round of [1, 2] as const) {
-    for (const url of urls) {
-      if (stopped.has("browser") || stopped.size === BOT_PARITY_BOTS.length)
-        return out;
-      if (round === 1 && !done.has(`browser ${url}`))
-        await get(url, "browser", 1);
-      for (const bot of BOT_PARITY_BOTS) {
-        if (stopped.has(bot) || (round === 1 && done.has(`${bot} ${url}`)))
-          continue;
-        await get(url, bot, round);
-      }
-    }
-  }
-  return out;
+  const jobs = ([1, 2] as const).flatMap((round) =>
+    urls.flatMap((url) =>
+      (round === 1
+        ? (["browser", ...BOT_PARITY_BOTS] as const)
+        : BOT_PARITY_BOTS
+      )
+        .filter((bot) => round === 2 || !done.has(`${bot} ${url}`))
+        .map((bot) => ({ url, bot, round })),
+    ),
+  );
+  const out: (Fetch | null)[] = jobs.map(() => null);
+  const slot = createLimiter(PROBE_WORKERS);
+  await Promise.all(
+    [...new Set(jobs.map((j) => j.bot))].map(async (bot) => {
+      for (const [i, j] of jobs.entries())
+        if (j.bot === bot)
+          out[i] = await slot(() => get(j.url, j.bot, j.round));
+    }),
+  );
+  const fetches = out.filter((f) => f !== null);
+  const timedOut = Date.now() >= deadline;
+  if (timedOut)
+    ctx.log("handbook.botfetch.time_limit", { fetched: fetches.length });
+  return { fetches, planned: jobs.length, timedOut };
 }
 
 /**
@@ -284,11 +309,17 @@ export const botFetchCollector: Collector<"botFetch"> = {
     const because = botParityTrigger(marked);
     if (!because) return { status: "ok", fetches: marked, policyMap };
     ctx.log("handbook.botfetch.escalate", { because });
-    const more = await escalate(ctx, collected, marked, pace);
+    const { fetches, planned, timedOut } = await escalate(
+      ctx,
+      collected,
+      marked,
+      pace,
+    );
     return {
       status: "ok",
-      fetches: markRepeatedSmallBodies([...marked, ...more]),
+      fetches: markRepeatedSmallBodies([...marked, ...fetches]),
       policyMap,
+      ...(timedOut ? { timeLimit: { planned, made: fetches.length } } : {}),
     };
   },
 };

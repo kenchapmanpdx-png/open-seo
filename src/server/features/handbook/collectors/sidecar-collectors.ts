@@ -4,12 +4,10 @@ import type {
   CollectorContext,
 } from "@/server/features/handbook/contracts/collectors";
 import type {
-  AxeData,
   LighthouseData,
   RenderData,
 } from "@/server/features/handbook/contracts/render-data";
 import {
-  axeResponseSchema,
   lighthouseResponseSchema,
   renderResponseSchema,
   type RenderRequest,
@@ -29,7 +27,13 @@ import {
   sampleUrls,
   screenshotTargets,
 } from "./sidecar-targets";
-import { createRenderThrottle, perUrl, type Outcome } from "./sidecar-per-url";
+import {
+  createRenderThrottle,
+  perUrl,
+  withMissed,
+  type Missed,
+  type Outcome,
+} from "./sidecar-per-url";
 import { renderBatch } from "./sidecar-render-batch";
 import { createSidecarCall, type SidecarConfig } from "./sidecar-call";
 import { createCertificateCollector } from "./certificate";
@@ -38,7 +42,6 @@ export type { SidecarConfig };
 import { renderOnlyLinks } from "./site-crawl";
 import {
   encode,
-  nodeText,
   pageWeight,
   renderBlocking,
   uncompressed,
@@ -46,6 +49,8 @@ import {
   robotsBlockedEffect,
   withRestartRetry,
 } from "./sidecar-effects";
+import { createAxeCollector } from "./sidecar-axe";
+import { axePage, jsOffNeeded, jsOffView } from "./sidecar-page-facts";
 
 /**
  * K3 client collectors (ADR-004): `render`, `axe` and `lighthouse` call the
@@ -81,12 +86,15 @@ export function createSidecarCollectors(config: SidecarConfig) {
     key: "render",
     dependsOn: full ? ["templates", "pages"] : ["templates"],
     collect: async (ctx, collected) => {
-      startUnit();
+      startUnit(ctx.deadline);
       const samples = sampleUrls(collected);
       const all = full && samples ? livePageUrls(collected) : samples;
       // WO-B27-090: earlier render batches' pages (effects already counted).
       const prior = collected.render?.status === "ok" ? collected.render : null;
       const effects = effectPicker(collected, all ?? [], prior?.pages);
+      const firstSamples = new Set(
+        (sampleUrls(collected, Infinity) ?? []).map(normalizeUrl),
+      );
       const shots = full
         ? screenshotTargets(all ?? [], samples ?? [])
         : new Set((samples ?? []).map(normalizeUrl));
@@ -113,35 +121,58 @@ export function createSidecarCollectors(config: SidecarConfig) {
           scrollToEnd: full,
           blockBeacons: true,
         } as const;
-        const [js, noJs] = await retryThrottled(
+        const raw =
+          collected.pages?.status === "ok"
+            ? collected.pages.snapshots.find((s) => s.url === url)
+            : undefined;
+        const js = await retryThrottled(
           () =>
-            Promise.all([
-              renderCall({
-                ...base,
-                javascript: true,
-                screenshot: shots.has(normalizeUrl(url))
-                  ? "firstScreen"
-                  : "none",
-              }),
-              renderCall({
-                ...base,
-                scrollToEnd: false,
-                javascript: false,
-                screenshot: "none",
-              }),
-            ]),
-          (results) => results.some((r) => r.ok && r.value.status === 429),
+            renderCall({
+              ...base,
+              javascript: true,
+              // axe reads lazy sections too: only on a page scrolled to its end.
+              axe: full,
+              screenshot: shots.has(normalizeUrl(url)) ? "firstScreen" : "none",
+            }),
+          (r) => r.ok && r.value.status === 429,
         );
         if (!js.ok) return js;
-        if (!noJs.ok) return noJs;
-        if (non2xx(js.value.status) || non2xx(noJs.value.status))
-          return {
-            ok: false,
-            reason: `render HTTP ${js.value.status} (no-JS ${noJs.value.status})`,
-          };
+        if (non2xx(js.value.status))
+          return { ok: false, reason: `render HTTP ${js.value.status}` };
+        const jsFacts = extractHtmlFacts(js.value.html, js.value.finalUrl);
+        // JS-off view: opened in the browser only where a check quotes it; on
+        // every other page the server HTML already is that view.
+        const jsOff = jsOffNeeded(
+          raw,
+          js.value,
+          jsFacts,
+          firstSamples.has(normalizeUrl(url)),
+        )
+          ? await retryThrottled(
+              () =>
+                renderCall({
+                  ...base,
+                  scrollToEnd: false,
+                  javascript: false,
+                  screenshot: "none",
+                }),
+              (r) => r.ok && r.value.status === 429,
+            )
+          : null;
+        const noJs = jsOff?.ok && !non2xx(jsOff.value.status) ? jsOff : null;
+        // A failed JS-off view never costs the page its real render.
+        if (jsOff && !noJs) {
+          const reason = jsOff.ok
+            ? `render HTTP ${js.value.status} (no-JS ${jsOff.value.status})`
+            : jsOff.reason;
+          if (!raw) return { ok: false, reason };
+          ctx.log("handbook.render.js_off_failed", { url, reason });
+        }
         const [renderedKey, nojsKey, firstScreenKey] = await Promise.all([
           ctx.storeBody("rendered", url, encode(js.value.html), "text/html"),
-          ctx.storeBody("nojs", url, encode(noJs.value.html), "text/html"),
+          noJs
+            ? ctx.storeBody("nojs", url, encode(noJs.value.html), "text/html")
+            : (raw?.rawKey ?? ""),
           js.value.screenshotPng
             ? ctx.storeBody(
                 "screenshot",
@@ -151,7 +182,6 @@ export function createSidecarCollectors(config: SidecarConfig) {
               )
             : null,
         ]);
-        const jsFacts = extractHtmlFacts(js.value.html, js.value.finalUrl);
         // WO-B19-004 effect: re-render without robots-blocked requests.
         const without = {
           ...base,
@@ -167,10 +197,6 @@ export function createSidecarCollectors(config: SidecarConfig) {
             ctx.log("handbook.render.robots_effect_failed", { url, reason }),
         );
         effects.measured(robotsBlocked?.urls ?? []);
-        const raw =
-          collected.pages?.status === "ok"
-            ? collected.pages.snapshots.find((s) => s.url === url)
-            : undefined;
         const page: RenderData["pages"][number] = {
           url,
           js: {
@@ -205,48 +231,13 @@ export function createSidecarCollectors(config: SidecarConfig) {
                 }
               : {}),
           },
-          noJs: {
-            status: noJs.value.status,
-            nojsKey,
-            words: extractHtmlFacts(noJs.value.html, noJs.value.finalUrl).words,
-            opacityZeroWords: noJs.value.opacityZeroWords,
-          },
+          noJs: jsOffView(noJs?.value ?? null, raw, nojsKey),
           firstScreenKey,
           consoleErrors: js.value.consoleErrors,
+          ...(js.value.axe ? { axe: axePage(url, js.value.axe) } : {}),
         };
         return { ok: true, value: page };
       }
-    },
-  };
-
-  const axe: Collector<"axe"> = {
-    key: "axe",
-    dependsOn: full ? ["templates", "pages"] : ["templates"],
-    collect: (ctx, collected) => {
-      startUnit();
-      // `full`: every live page (same set the render collector reads).
-      const samples = sampleUrls(collected);
-      const urls = full && samples ? livePageUrls(collected) : samples;
-      return perUrl(ctx, "axe", urls, async (url) => {
-        const res = await sidecar(
-          "/axe",
-          { url, viewport: "mobile", scrollToEnd: true },
-          axeResponseSchema,
-        );
-        if (!res.ok) return res;
-        const page: AxeData["pages"][number] = {
-          url,
-          violations: res.value.violations.map((v) => ({
-            id: v.id,
-            impact: v.impact,
-            help: v.help,
-            nodes: v.nodes.length,
-            sampleTargets: v.nodes.slice(0, 5).map((n) => n.target.join(" ")),
-            sampleTexts: v.nodes.slice(0, 3).map((n) => nodeText(n.html)),
-          })),
-        };
-        return { ok: true, value: page };
-      });
     },
   };
 
@@ -295,15 +286,21 @@ export function createSidecarCollectors(config: SidecarConfig) {
     key: "lighthouse",
     dependsOn: full ? ["templates", "render"] : ["templates"],
     async collect(ctx, collected) {
-      startUnit();
+      startUnit(ctx.deadline);
       const home = new URL("/", ctx.origin).href;
       const mobile = lighthouseRun(ctx, "mobile");
+      const missed: Missed = [];
+      const onFail = (url: string, reason: string) =>
+        missed.push({ url, reason });
       if (!full) {
         const samples = sampleUrls(collected);
         const urls = samples
           ? [home, ...samples.filter((u) => u !== home)].slice(0, 3)
           : null;
-        return perUrl(ctx, "lighthouse", urls, mobile);
+        return withMissed(
+          await perUrl(ctx, "lighthouse", urls, mobile, onFail),
+          missed,
+        );
       }
       if (config.lighthouse === "all")
         return lighthouseAllBatch(ctx, collected);
@@ -314,12 +311,13 @@ export function createSidecarCollectors(config: SidecarConfig) {
         collected.templates?.status === "ok"
           ? lighthouseMobileBase(collected)
           : null;
-      const base = await perUrl(ctx, "lighthouse", baseUrls, mobile);
+      const base = await perUrl(ctx, "lighthouse", baseUrls, mobile, onFail);
       const desktop = await perUrl(
         ctx,
         "lighthouse",
         [home],
         lighthouseRun(ctx, "desktop"),
+        onFail,
       );
       const baseRuns = base.status === "ok" ? base.pages : [];
       const { slow, heavy } = lighthouseEscalations(collected, baseRuns);
@@ -333,12 +331,12 @@ export function createSidecarCollectors(config: SidecarConfig) {
         });
       const escalated =
         more.length > 0
-          ? await perUrl(ctx, "lighthouse", more, mobile)
+          ? await perUrl(ctx, "lighthouse", more, mobile, onFail)
           : ({ status: "unavailable", reason: "none" } as const);
       const pages = [base, desktop, escalated].flatMap((r) =>
         r.status === "ok" ? r.pages : [],
       );
-      if (pages.length > 0) return { status: "ok", pages };
+      if (pages.length > 0) return withMissed({ status: "ok", pages }, missed);
       return base.status === "ok" ? base : desktop;
     },
   };
@@ -391,7 +389,7 @@ export function createSidecarCollectors(config: SidecarConfig) {
 
   return [
     render,
-    axe,
+    createAxeCollector({ full, sidecar, startUnit }),
     lighthouse,
     createCertificateCollector(sidecar),
   ] as const;
