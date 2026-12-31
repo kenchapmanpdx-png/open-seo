@@ -101,8 +101,9 @@ function lighthouseAllPages(crawl: Partial<CollectedData>): number {
  * Batch count per stage after the crawl (ADR-018: render and Lighthouse
  * 25 pages per batch, map 20). Crawl is always 3: pages, link and file
  * probes, bot comparison. Lighthouse `all` takes ⌈live pages / 25⌉
- * batches (each measures the next 25 pages not yet measured); render and
- * map stay one batch until their collectors take page batches (WO-B9-015).
+ * batches (each measures the next 25 pages not yet measured), otherwise two:
+ * the second measures what the first had no time for (B33 WO-003). Map stays
+ * one batch until its collector takes page batches (WO-B9-015).
  */
 export function planBatches(
   crawl: Partial<CollectedData>,
@@ -123,7 +124,7 @@ export function planBatches(
             1,
             Math.ceil(lighthouseAllPages(crawl) / LIGHTHOUSE_BATCH_SIZE),
           )
-        : 1,
+        : 2,
     map: 1,
     reduce: 1,
     checks: 1,

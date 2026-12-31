@@ -7,8 +7,12 @@ import type {
   AxeResponse,
   RenderResponse,
 } from "@/server/features/handbook/contracts/sidecar";
-import { isWordDrift } from "@/server/features/handbook/checks/render-parity";
+import {
+  isJsOnly,
+  isWordDrift,
+} from "@/server/features/handbook/checks/render-parity";
 import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
+import { withoutSuggestions } from "@/server/features/handbook/engine/suggestion-blocks";
 import { nodeText } from "./sidecar-effects";
 
 /** One page's axe facts as the checks read them. */
@@ -71,3 +75,19 @@ export const jsOffView = (
         nojsKey,
         words: raw?.wordsRaw ?? 0,
       };
+
+/**
+ * Words of suggestion blocks JavaScript adds, on a page P2-01 would open for
+ * (B33 WO-001). Nothing when the server HTML holds them already.
+ */
+export function suggestionWords(
+  raw: PageSnapshot | undefined,
+  rendered: { html: string; words: number },
+  jsOffHtml: string | undefined,
+): { suggestionWords?: number } {
+  if (!raw || !jsOffHtml || !isJsOnly(raw.wordsRaw, rendered.words)) return {};
+  const added =
+    withoutSuggestions(rendered.html).words -
+    withoutSuggestions(jsOffHtml).words;
+  return added > 0 ? { suggestionWords: added } : {};
+}

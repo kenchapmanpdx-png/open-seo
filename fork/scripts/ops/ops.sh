@@ -26,7 +26,7 @@ usage: run-local.sh ops <verb>
   wait <label> <max-min> | restart app|sidecar|tick | kill-workerd
   sidecar stop|start|pause|unpause | units | maint on|off
   testmode on [--rerun]|off | e2e <args…> | e2e-read <auditId>
-  watchdog | selftest | backfill-grades | weekly | notify-test
+  watchdog | selftest | backfill-grades | weekly | notify-test | notify <text>
 EOF
   exit 2
 }
@@ -333,6 +333,7 @@ case "$verb" in
     ;;
   weekly) bash fork/scripts/ops/weekly.sh ;;
   notify-test) node fork/scripts/ops/watchdog.mjs --notify-test ;;
+  notify) node fork/scripts/ops/watchdog.mjs --notify "$*" ;;
   selftest)
     [ -f fork/scripts/ops/selftest.sh ] || {
       echo "selftest not built yet (WO-B13-016)"

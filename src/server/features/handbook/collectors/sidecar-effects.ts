@@ -11,6 +11,7 @@ import {
   containsText,
   robotsBlockedRequests,
 } from "@/server/features/handbook/engine/robots-blocked";
+import { withoutSuggestions } from "@/server/features/handbook/engine/suggestion-blocks";
 import { normalizeUrl } from "@/server/features/handbook/checks/support";
 import { z } from "zod";
 import type { Outcome } from "./sidecar-per-url";
@@ -28,6 +29,9 @@ type RobotsBlocked = RenderData["pages"][number]["js"]["robotsBlocked"];
  * carousel, a typing animation vary on their own), and a second render with
  * the requests aborted keeps only sentences missing both times (a slow
  * third-party widget can fail to load once under load).
+ * A difference is then read again without the suggestion blocks ("You may
+ * also like"): when the page's own text is the same, `onlySuggestions` is set
+ * (B33 WO-001).
  */
 /** Effect renders beyond the template samples (B20 run 93). */
 const MAX_EXTRA_EFFECTS = 20;
@@ -84,32 +88,61 @@ export async function robotsBlockedEffect(
     ),
   ];
   if (urls.length === 0) return undefined;
-  const textOf = async (abortUrls: string[]) => {
+  const htmlOf = async (abortUrls: string[]) => {
     const r = await renderWithout(abortUrls);
     if (!r.ok) return onFail(r.reason);
     const status = r.value.status;
     if (status !== null && (status < 200 || status >= 300))
       return onFail(`HTTP ${status}`);
-    return extractHtmlFacts(r.value.html, r.value.finalUrl).markup.text;
+    return { html: r.value.html, finalUrl: r.value.finalUrl };
   };
-  const blockedText = await textOf(urls.slice(0, 200));
-  if (blockedText === undefined) return undefined;
-  const first = compareRenderedText(normalText, blockedText);
-  const result = (sameContent: boolean, missing: string[]) => ({
-    urls,
-    ...first,
-    sameContent,
-    missing: missing.slice(0, 5).map((s) => s.slice(0, 200)),
-  });
-  if (first.sameContent) return result(true, first.missing);
-  const controlText = await textOf([]);
-  if (controlText === undefined) return result(false, first.missing);
-  const stable = first.missing.filter((s) => containsText(controlText, s));
-  if (stable.length === 0) return result(true, stable);
-  const againText = await textOf(urls.slice(0, 200));
-  if (againText === undefined) return result(false, stable);
-  const repeated = stable.filter((s) => !containsText(againText, s));
-  return result(repeated.length === 0, repeated);
+  const blocked = await htmlOf(urls.slice(0, 200));
+  if (!blocked) return undefined;
+  // Opened only when the text differs, and then once for both comparisons.
+  const control = once(() => htmlOf([]));
+  const again = once(() => htmlOf(urls.slice(0, 200)));
+
+  /** The comparison on one reading of the page: all its text, or its own text. */
+  const compare = async (before: string, read: (p: Opened) => string) => {
+    const first = compareRenderedText(before, read(blocked));
+    if (first.sameContent) return first;
+    const controlPage = await control();
+    if (!controlPage) return first;
+    const controlText = read(controlPage);
+    const stable = first.missing.filter((s) => containsText(controlText, s));
+    if (stable.length === 0)
+      return { ...first, sameContent: true, missing: [] };
+    const againPage = await again();
+    if (!againPage) return { ...first, missing: stable };
+    const againText = read(againPage);
+    const repeated = stable.filter((s) => !containsText(againText, s));
+    return { ...first, sameContent: repeated.length === 0, missing: repeated };
+  };
+
+  const all = await compare(normalText, visibleText);
+  const result = { urls, ...all, missing: lines(all.missing) };
+  if (all.sameContent) return result;
+  const own = withoutSuggestions(normal.html);
+  if (own.words === 0) return result;
+  const ownText = await compare(
+    visibleText({ html: own.html, finalUrl: normal.finalUrl }),
+    (p) => visibleText({ ...p, html: withoutSuggestions(p.html).html }),
+  );
+  return ownText.sameContent
+    ? { ...result, onlySuggestions: true }
+    : { ...result, missing: lines(ownText.missing) };
+}
+
+const lines = (missing: string[]) =>
+  missing.slice(0, 5).map((s) => s.slice(0, 200));
+
+type Opened = { html: string; finalUrl: string };
+const visibleText = (p: Opened) =>
+  extractHtmlFacts(p.html, p.finalUrl).markup.text;
+
+function once<T>(run: () => Promise<T>): () => Promise<T> {
+  let started: Promise<T> | null = null;
+  return () => (started ??= run());
 }
 
 /** Polls the sidecar `/health` every 5 s until it answers ok or `ms` passes. */

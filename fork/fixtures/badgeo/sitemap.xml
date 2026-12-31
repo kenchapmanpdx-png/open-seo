@@ -81,6 +81,7 @@
   <url><loc>{{ORIGIN}}/coffee-menu.html</loc></url>
   <url><loc>{{ORIGIN}}/shop-links.html</loc></url>
   <url><loc>{{ORIGIN}}/blocked-telemetry.html</loc></url>
+  <url><loc>{{ORIGIN}}/suggestions-blocked.html</loc></url>
   <url><loc>{{ORIGIN}}/drawer-ok.html</loc></url>
   <url><loc>{{ORIGIN}}/widget-down.html</loc></url>
   <url><loc>{{ORIGIN}}/link-form-301.html</loc></url>

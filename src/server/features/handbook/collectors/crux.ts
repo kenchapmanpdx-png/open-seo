@@ -90,7 +90,7 @@ async function queryRecord(
   }
 }
 
-/** Lighthouse data with `field` added; unchanged when no CrUX key is set. */
+/** Lighthouse data with `field` added; unchanged when no CrUX key is set or an earlier part read it. */
 export async function withCruxField(
   ctx: CollectorContext,
   collected: Partial<CollectedData>,
@@ -100,7 +100,7 @@ export async function withCruxField(
     : process.env.CRUX_API_KEY,
   fetchFn: typeof fetch = fetch,
 ): Promise<LighthouseData> {
-  if (!key) return lighthouse;
+  if (!key || lighthouse.field) return lighthouse;
   const origin = new URL(ctx.origin).origin;
   const templates =
     collected.templates?.status === "ok" ? collected.templates.templates : [];

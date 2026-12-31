@@ -35,6 +35,17 @@ trap 'rm -f "$TMP_ENV"' EXIT
 [ -f "$ENV_FILE" ] || die "$ENV_FILE not found in $(pwd)."
 [ -f "$COMPOSE" ] || die "$COMPOSE not found."
 
+# 0. Claude sign-in (B33 WO-004): the app is updated either way, the build needs it.
+build_open() { ! grep -m1 '^status:' fork/STATE.md | grep -qE '^status:[[:space:]]*(done|needs-ken)'; }
+signed_in=0
+if [ "$LAUNCH" -eq 1 ] && build_open; then
+  say "checking the Claude sign-in"
+  bash fork/scripts/claude-signin.sh
+  signed_in=$?
+  [ "$signed_in" -eq 1 ] &&
+    say "Claude is NOT signed in on this PC. The app is updated now; the build waits. In another window run: claude auth login"
+fi
+
 # 1-5. Production sidecar (4777): Docker, token, build, health + contracts, token check.
 # One start path for the build, `ops sidecar start` and the watchdog (WO-B31-006 a).
 say "building and starting the sidecar"
@@ -92,6 +103,10 @@ esac
 [ "$LAUNCH" -eq 1 ] || { say "all checks passed (--check: autopilot not started)"; exit 0; }
 
 # 8. Autopilot
+if [ "$signed_in" -eq 1 ]; then
+  bash fork/scripts/claude-signin.sh
+  [ $? -eq 1 ] && die "The app is updated and running, but the build did not start: Claude is not signed in on this PC. Run: claude auth login   then this script again."
+fi
 say "starting the build. Watch: tail -f fork/runs/autopilot.log   Stop: Ctrl+C"
 bash fork/scripts/autopilot.sh
 rc=$?
@@ -101,6 +116,7 @@ case "$rc" in
   3) say "three runs made no progress: see fork/runs/autopilot.log." ;;
   4) say "usage limit reached: run this script again after the reset." ;;
   5) say "run cap reached: run this script again to continue." ;;
+  6) say "STOPPED. Claude is not signed in on this PC. Run: claude auth login   then this script again." ;;
   *) say "autopilot exited with code $rc: see fork/runs/autopilot.log." ;;
 esac
 exit "$rc"

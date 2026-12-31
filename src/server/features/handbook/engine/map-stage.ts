@@ -69,6 +69,8 @@ async function runMapStage(
     if (outcome.profile) {
       profiles.push(outcome.profile);
       if (outcome.cached) counts.cached += 1;
+      if (outcome.partial && jobs[i].scope === "page")
+        unread.push({ url: jobs[i].url, reason: "partial" });
     } else {
       counts[outcome.reason] += 1;
       if (jobs[i].scope === "page")
@@ -97,6 +99,7 @@ const AI_REASONS = {
   budget: "AI budget used up",
   credits: "AI account out of credit",
   schema: "unreadable AI answer",
+  partial: "unreadable AI answer for a part of the page",
   error: "AI call failed",
 };
 

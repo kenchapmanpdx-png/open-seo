@@ -613,11 +613,18 @@ async function notifyTest() {
   console.log(`notify-test: toast ${toast}, email ${email}`);
 }
 
+/** `ops notify <text>` (B33 WO-004): one message to Ken, e.g. why the build stopped. */
+const notifyAt = process.argv.indexOf("--notify");
+const run = () => {
+  if (process.argv.includes("--notify-test")) return notifyTest();
+  if (notifyAt > 0)
+    return notify("build", process.argv[notifyAt + 1] ?? "The build stopped.");
+  return main();
+};
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  (process.argv.includes("--notify-test") ? notifyTest() : main()).catch(
-    (error) => {
-      log(`watchdog crashed: ${error instanceof Error ? error.stack : error}`);
-      process.exit(1);
-    },
-  );
+  run().catch((error) => {
+    log(`watchdog crashed: ${error instanceof Error ? error.stack : error}`);
+    process.exit(1);
+  });
 }

@@ -4,6 +4,7 @@ import { renderResourcesCheck } from "./render-resources";
 
 type Measured = {
   sameContent: boolean;
+  onlySuggestions?: boolean;
   missing?: string[];
 };
 
@@ -31,6 +32,7 @@ function page(
               wordsBlocked: measured.sameContent ? 100 : 20,
               sameContent: measured.sameContent,
               missing: measured.missing ?? [],
+              ...(measured.onlySuggestions ? { onlySuggestions: true } : {}),
             },
           }
         : {}),
@@ -129,6 +131,20 @@ describe("renderResourcesCheck", () => {
     });
     expect(result.findings[0].severity).toBe("S1");
     expect(result.findings[0].detail).toContain("missing: Espresso 3.50");
+  });
+
+  it("reports a blocked suggestions block as nice to have, on unmeasured pages too (B33 WO-001)", async () => {
+    const result = await run(
+      "/assets/private/recommendations",
+      "fetch",
+      { sameContent: false, onlySuggestions: true },
+      "/other",
+    );
+    expect(result.findings.map((f) => [f.severity, f.urls])).toEqual([
+      ["S3", [`${ORIGIN}/`, `${ORIGIN}/other`]],
+    ]);
+    expect(result.findings[0]?.severityReason).toBeTruthy();
+    expect(result.findings[0]?.title).toContain("suggestions block");
   });
 
   // A one-page template gets no re-render of its own (valentinecoffeeco /cart).

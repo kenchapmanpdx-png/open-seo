@@ -244,3 +244,110 @@ describe("buildMapJobs", () => {
     ]);
   });
 });
+
+/** A model that answers each call from a list: text + why it stopped. */
+function modelAnswering(
+  answers: { text: string; stop?: "stop" | "length" }[],
+  seen: string[] = [],
+) {
+  let call = 0;
+  return new MockLanguageModelV3({
+    doGenerate: async ({ prompt }) => {
+      seen.push(JSON.stringify(prompt));
+      const a = answers[Math.min(call, answers.length - 1)];
+      call += 1;
+      return {
+        content: [{ type: "text", text: a.text }],
+        finishReason: { unified: a.stop ?? "stop", raw: a.stop ?? "stop" },
+        usage: {
+          inputTokens: {
+            total: 1000,
+            noCache: 1000,
+            cacheRead: 0,
+            cacheWrite: 0,
+          },
+          outputTokens: { total: 200, text: 200, reasoning: 0 },
+        },
+        warnings: [],
+      };
+    },
+  });
+}
+
+describe("unreadable AI answers (B33 WO-002)", () => {
+  const text = "title: Refund policy\nWe refund within 30 days.";
+  const answer = (over: Record<string, unknown>) =>
+    JSON.stringify({ ...extraction(), ...over });
+
+  it("asks again, naming the page types, when the type is not one of ours", async () => {
+    const seen: string[] = [];
+    const model = modelAnswering(
+      [
+        { text: answer({ pageType: "policy" }) },
+        { text: answer({ pageType: "legal" }) },
+      ],
+      seen,
+    );
+    const out = await mapperWith(model).profile(job(text));
+    expect(out.profile?.pageType).toBe("legal");
+    expect(seen).toHaveLength(2);
+    expect(seen[0]).not.toContain("could not be read");
+    expect(seen[1]).toContain("could not be read: pageType");
+  });
+
+  it("keeps the page as `other` when the type stays unknown", async () => {
+    const model = modelAnswering([{ text: answer({ pageType: "landing" }) }]);
+    const out = await mapperWith(model).profile(job(text));
+    expect(out.profile?.pageType).toBe("other");
+  });
+
+  it("reads a page in halves when the answer is cut off at the length limit", async () => {
+    const half = (q: string) => answer({ freshness: [{ text: q, quote: q }] });
+    const model = modelAnswering([
+      { text: '{"pageType":"about","names":[{"kind":"br', stop: "length" },
+      { text: half("alpha 2025") },
+      { text: half("omega 2026") },
+    ]);
+    const out = await mapperWith(model).profile(
+      job("title: Long\nalpha 2025\nmiddle\nomega 2026"),
+    );
+    expect(out.profile?.freshness.map((f) => f.text)).toEqual([
+      "alpha 2025",
+      "omega 2026",
+    ]);
+  });
+
+  it("does not store a page of which a part stayed unreadable, and says so", async () => {
+    const cache = memoryCache();
+    const put = vi.spyOn(cache, "put");
+    const model = modelAnswering([
+      { text: "cut", stop: "length" },
+      { text: answer({}) },
+      { text: "no json at all" },
+    ]);
+    const out = await mapperWith(model, cache).profile(
+      job("title: Long\nalpha 2025\nomega 2026"),
+    );
+    expect(out.profile).not.toBeNull();
+    expect(out).toMatchObject({ partial: true });
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it("logs why an answer could not be read", async () => {
+    const log = vi.fn();
+    const mapper = createPageMapper({
+      model: modelAnswering([{ text: "Sorry, no." }]),
+      modelId: "mock",
+      price: { input: 0.1, output: 0.5 },
+      budgetUsd: () => 1,
+      cache: memoryCache(),
+      log,
+    });
+    const out = await mapper.profile(job("title: x"));
+    expect(out).toMatchObject({ profile: null, reason: "schema" });
+    expect(log).toHaveBeenCalledWith(
+      "handbook.map.unreadable",
+      expect.objectContaining({ url, problem: "no JSON object" }),
+    );
+  });
+});

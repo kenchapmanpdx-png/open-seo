@@ -165,6 +165,7 @@ export function createJudge(options: {
     let tokensIn = 0;
     let tokensOut = 0;
     let parsed: LlmVerdict | null = null;
+    let cut = false;
     try {
       for (let attempt = 0; attempt < 2 && !parsed; attempt++) {
         try {
@@ -173,7 +174,9 @@ export function createJudge(options: {
             system,
             prompt,
             output: Output.object({ schema: llmVerdictSchema }),
-            maxOutputTokens: MAX_OUTPUT_TOKENS,
+            // Twice the room the second time: an answer cut off at the limit
+            // would be cut at the same place again.
+            maxOutputTokens: MAX_OUTPUT_TOKENS * (attempt + 1),
             maxRetries: LLM_MAX_RETRIES,
             abortSignal: AbortSignal.timeout(LLM_TIMEOUT_MS),
           });
@@ -185,6 +188,12 @@ export function createJudge(options: {
           // Schema failure: retry once, then unsure. Anything else is a
           // provider/network failure the caller reports as a checker error.
           if (!isOutputError(error)) throw error;
+          if (NoObjectGeneratedError.isInstance(error)) {
+            // A refused answer is paid for too.
+            tokensIn += error.usage?.inputTokens ?? 0;
+            tokensOut += error.usage?.outputTokens ?? 0;
+            cut = error.finishReason === "length";
+          }
         }
       }
     } finally {
@@ -197,7 +206,9 @@ export function createJudge(options: {
       verdict: "unsure" as const,
       quotes: [],
       confidence: 0,
-      rationale: "output failed schema validation twice",
+      rationale: cut
+        ? "answer cut off at the length limit twice"
+        : "output failed schema validation twice",
     };
     const quotesVerified = verdict.quotes.every((q) => verifyQuote(q, pages));
     const unsupported =

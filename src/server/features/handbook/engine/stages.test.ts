@@ -259,7 +259,7 @@ describe("staged run", () => {
       }),
     );
     expect(planBatches({ pages }, "all").lighthouse).toBe(3);
-    expect(planBatches({ pages }).lighthouse).toBe(1);
+    expect(planBatches({ pages }).lighthouse).toBe(2);
     expect(
       [0, 1, 2].map((b) => tracker.rows.get(`lighthouse:${b}`)?.status),
     ).toEqual(["done", "done", "done"]);

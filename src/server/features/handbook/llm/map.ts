@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { generateText, type LanguageModel } from "ai";
+import { generateText, type LanguageModel, type ModelMessage } from "ai";
 import {
   PAGE_PROFILE_CHUNK_CHARS,
   PAGE_PROFILE_MAX_CHARS,
   PAGE_PROFILE_PROMPT_VERSION,
+  PAGE_TYPES,
   pageProfileExtractionSchema,
   type PageProfile,
   type PageProfileExtraction,
@@ -42,7 +43,8 @@ export type ProfileCache = {
 };
 
 export type MapOutcome =
-  | { profile: PageProfile; cached: boolean }
+  /** `partial`: a part of the page stayed unreadable; the profile is not cached. */
+  | { profile: PageProfile; cached: boolean; partial?: boolean }
   | { profile: null; reason: "budget" | "credits" | "schema" | "error" };
 
 export type PageMapper = {
@@ -51,8 +53,10 @@ export type PageMapper = {
   spentUsd: () => number;
 };
 
-/** Measured ≈ 3 k tokens per why page (B9 run 43); room so long pages are not cut mid-JSON. */
+/** Measured ≈ 3 k tokens per why page (B9 run 43); a longer answer is cut and the page read in halves. */
 const MAX_OUTPUT_TOKENS = 8_000;
+/** How often an unreadable chunk is halved: at most four quarters. */
+const MAX_HALVINGS = 2;
 
 /** ≤ 24 k-char chunks on line boundaries; text past 100 k chars is not read. */
 function chunkText(text: string): { chunks: string[]; truncated: boolean } {
@@ -109,30 +113,42 @@ const ARRAY_FIELDS = [
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
+type Parsed =
+  | { value: PageProfileExtraction; problem?: undefined }
+  | { value: null; problem: string };
+
 /**
  * Validates model output, repairing what the schema rejects instead of losing
  * the page: over-long arrays are cut to their limit, invalid items dropped,
  * an over-long topic cut to 12 words. Two passes; null when still invalid.
+ * `lastTry` also repairs the page type and topic: a type that is not on the
+ * list ("landing", "policy") reads as `other`, a missing topic as the title.
+ * Before that the model is asked again, because the type decides which checks
+ * read the page (B33 WO-002).
  */
-function parseExtraction(value: unknown): PageProfileExtraction | null {
-  if (!isRecord(value)) return null;
+function parseExtraction(value: unknown, lastTry?: { title: string }): Parsed {
+  if (!isRecord(value)) return { value: null, problem: "not a JSON object" };
   let draft: Record<string, unknown> = { ...value };
+  let problem = "";
   for (let pass = 0; pass < 3; pass++) {
     const parsed = pageProfileExtractionSchema.safeParse(draft);
-    if (parsed.success) return parsed.data;
+    if (parsed.success) return { value: parsed.data };
+    problem = parsed.error.issues
+      .slice(0, 3)
+      .map((i) => `${i.path.join(".") || "object"}: ${i.message}`)
+      .join("; ");
     const next: Record<string, unknown> = { ...draft };
     const dropItems = new Map<string, Set<number>>();
     for (const issue of parsed.error.issues) {
       const [field, index] = issue.path;
-      if (typeof field !== "string") return null;
+      if (typeof field !== "string") return { value: null, problem };
       const current = next[field];
-      if (field === "topic" && typeof current === "string") {
-        next.topic = current
-          .split(/\s+/)
-          .filter(Boolean)
-          .slice(0, 12)
-          .join(" ")
-          .slice(0, 120);
+      if (field === "topic" && typeof current === "string" && current.trim()) {
+        next.topic = shortTopic(current);
+      } else if (field === "topic" && lastTry) {
+        next.topic = shortTopic(lastTry.title) || "not stated";
+      } else if (field === "pageType" && lastTry) {
+        next.pageType = "other";
       } else if (Array.isArray(current) && typeof index === "number") {
         const set = dropItems.get(field) ?? new Set<number>();
         set.add(index);
@@ -153,7 +169,7 @@ function parseExtraction(value: unknown): PageProfileExtraction | null {
       ) {
         next[field] = null;
       } else {
-        return null;
+        return { value: null, problem };
       }
     }
     for (const [field, drop] of dropItems) {
@@ -163,8 +179,11 @@ function parseExtraction(value: unknown): PageProfileExtraction | null {
     }
     draft = next;
   }
-  return null;
+  return { value: null, problem };
 }
+
+const shortTopic = (text: string) =>
+  text.split(/\s+/).filter(Boolean).slice(0, 12).join(" ").slice(0, 120);
 
 /** Chunk profiles → one: first chunk's type/topic, arrays concatenated and de-duplicated. */
 function mergeExtractions(
@@ -196,7 +215,7 @@ function mergeExtractions(
       : video.includes("none")
         ? "none"
         : null;
-  return parseExtraction(merged);
+  return parseExtraction(merged).value;
 }
 
 const normalize = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -250,16 +269,58 @@ function verifyQuotes(
 const sha256 = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 
-/** The first `{` … last `}` of the model's answer, parsed; undefined if not JSON. */
-function jsonObject(text: string): unknown {
+/** The first `{` … last `}` of the model's answer, parsed; else what is wrong with it. */
+function jsonObject(text: string): { json: unknown; problem?: string } {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) return undefined;
+  if (start < 0 || end <= start)
+    return { json: undefined, problem: "no JSON object" };
   try {
-    return JSON.parse(text.slice(start, end + 1));
-  } catch {
-    return undefined;
+    return { json: JSON.parse(text.slice(start, end + 1)) };
+  } catch (error) {
+    return { json: undefined, problem: String(error).slice(0, 200) };
   }
+}
+
+/** Two halves on a line boundary; null when there is only one line. */
+function halves(chunk: string): [string, string] | null {
+  const lines = chunk.split("\n");
+  if (lines.length < 2) return null;
+  let size = 0;
+  let cut = 0;
+  while (cut < lines.length - 1 && size < chunk.length / 2) {
+    size += lines[cut].length + 1;
+    cut += 1;
+  }
+  return [lines.slice(0, cut).join("\n"), lines.slice(cut).join("\n")];
+}
+
+const titleOf = (chunk: string) =>
+  /^(?:title|h1): *(.+)$/m.exec(chunk)?.[1] ?? "";
+
+const askAgain = (problem: string) =>
+  [
+    `That answer could not be read: ${problem}.`,
+    "Send the whole object again as one valid JSON object, nothing around it.",
+    'Inside strings write every double quote as \\".',
+    `pageType must be exactly one of: ${PAGE_TYPES.join(", ")}. Shipping, refund, privacy and terms pages are "legal"; when none fits, use "other".`,
+  ].join(" ");
+
+type Failed = { answer: string; problem: string };
+
+/** The page text; the second time followed by the bad answer and what was wrong. */
+function question(
+  chunk: string,
+  failed: Failed | null,
+): { prompt: string } | { messages: ModelMessage[] } {
+  if (!failed) return { prompt: chunk };
+  return {
+    messages: [
+      { role: "user", content: chunk },
+      { role: "assistant", content: failed.answer.trim() || "(empty)" },
+      { role: "user", content: askAgain(failed.problem) },
+    ],
+  };
 }
 
 export function createPageMapper(options: {
@@ -277,27 +338,72 @@ export function createPageMapper(options: {
   const cost = (tokensIn: number, tokensOut: number) =>
     (tokensIn * options.price.input + tokensOut * options.price.output) / 1e6;
 
-  /**
-   * One chunk → extraction. JSON as plain text (the full schema is too large
-   * for Anthropic's structured-output grammar), repaired locally; one retry.
-   */
-  const extract = async (chunk: string, usage: { in: number; out: number }) => {
+  type Usage = { in: number; out: number };
+
+  /** One chunk, asked twice: the second time with what was wrong. */
+  const askTwice = async (url: string, chunk: string, usage: Usage) => {
+    let failed: Failed | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const result = await generateText({
         model: options.model,
         // Fixed prefix first: providers that cache prompt prefixes reuse it.
         system: MAP_SYSTEM_PROMPT,
-        prompt: chunk,
+        ...question(chunk, failed),
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         maxRetries: LLM_MAX_RETRIES,
         abortSignal: AbortSignal.timeout(LLM_TIMEOUT_MS),
       });
       usage.in += result.usage.inputTokens ?? 0;
       usage.out += result.usage.outputTokens ?? 0;
-      const parsed = parseExtraction(jsonObject(result.text));
-      if (parsed) return parsed;
+      const { json, problem } = jsonObject(result.text);
+      const parsed: Parsed =
+        json === undefined
+          ? { value: null, problem: problem ?? "no JSON object" }
+          : parseExtraction(
+              json,
+              failed ? { title: titleOf(chunk) } : undefined,
+            );
+      if (parsed.value) return parsed.value;
+      const cut = result.finishReason === "length";
+      options.log?.("handbook.map.unreadable", {
+        url,
+        attempt: attempt + 1,
+        problem: cut ? "answer cut off at the length limit" : parsed.problem,
+        chunkChars: chunk.length,
+        answerChars: result.text.length,
+        answerEnd: result.text.slice(-120),
+      });
+      // The same question would be cut at the same place again.
+      if (cut) return null;
+      const bad: Failed = { answer: result.text, problem: parsed.problem };
+      failed = bad;
     }
     return null;
+  };
+
+  /**
+   * One chunk → extractions. JSON as plain text (the full schema is too large
+   * for Anthropic's structured-output grammar), repaired locally. A chunk
+   * whose answer stays unreadable is read in halves, so a long page costs two
+   * calls more instead of the page. `lost` = parts no answer could be read for.
+   */
+  const extract = async (
+    url: string,
+    chunk: string,
+    usage: Usage,
+    depth = 0,
+  ): Promise<{ parts: PageProfileExtraction[]; lost: number }> => {
+    const whole = await askTwice(url, chunk, usage);
+    if (whole) return { parts: [whole], lost: 0 };
+    const two = depth < MAX_HALVINGS ? halves(chunk) : null;
+    if (!two || spent + cost(usage.in, usage.out) > options.budgetUsd())
+      return { parts: [], lost: 1 };
+    const first = await extract(url, two[0], usage, depth + 1);
+    const second = await extract(url, two[1], usage, depth + 1);
+    return {
+      parts: [...first.parts, ...second.parts],
+      lost: first.lost + second.lost,
+    };
   };
 
   const profile = async (job: MapJob): Promise<MapOutcome> => {
@@ -325,10 +431,12 @@ export function createPageMapper(options: {
 
     const usage = { in: 0, out: 0 };
     const parts: PageProfileExtraction[] = [];
+    let lost = 0;
     try {
       for (const chunk of chunks) {
-        const part = await extract(chunk, usage);
-        if (part) parts.push(part);
+        const read = await extract(job.url, chunk, usage);
+        parts.push(...read.parts);
+        lost += read.lost;
       }
     } catch (error) {
       spent += cost(usage.in, usage.out);
@@ -358,6 +466,8 @@ export function createPageMapper(options: {
       tokensOut: usage.out,
       costUsd,
     };
+    // A page with an unread part is asked again next time.
+    if (lost > 0) return { profile: result, cached: false, partial: true };
     await options.cache.put(result);
     return { profile: result, cached: false };
   };

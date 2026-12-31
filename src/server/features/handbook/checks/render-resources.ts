@@ -20,7 +20,8 @@ type RobotsEffect = NonNullable<
  * template sample with the blocked requests aborted; each page takes its
  * own result, else its template sample's. Different text → S1 with the
  * missing lines as evidence; same text → S4 ("blocked resources do not
- * change the rendered content"); one finding per outcome. No
+ * change the rendered content"); different only in a suggestions block ("You
+ * may also like") → S3 (B33 WO-001); one finding per outcome. No
  * platform allow-list. Renders without that measurement (older runs) keep
  * the by-type rule: S1 for a script, stylesheet, image or font, S2 when
  * only XHR/fetch calls are blocked.
@@ -100,12 +101,21 @@ export const renderResourcesCheck: HandbookCheck = {
         effectFor(url) ?? effectFor(pathOf(url));
       const groups = {
         changed: [] as string[],
+        suggestions: [] as string[],
         same: [] as string[],
         unknown: [] as string[],
       };
       for (const page of new Set(blocked.map((b) => b.page))) {
         const e = effectOf(page);
-        groups[!e ? "unknown" : e.sameContent ? "same" : "changed"].push(page);
+        groups[
+          !e
+            ? "unknown"
+            : e.sameContent
+              ? "same"
+              : e.onlySuggestions
+                ? "suggestions"
+                : "changed"
+        ].push(page);
       }
       // An unmeasured page whose every blocked request was measured
       // "unchanged" on another page and never "changed" takes that result.
@@ -126,9 +136,29 @@ export const renderResourcesCheck: HandbookCheck = {
       );
       groups.unknown = groups.unknown.filter((p) => !inferred.includes(p));
       groups.same.push(...inferred);
+      // The same for requests that elsewhere fed a suggestions block only.
+      const suggestionRequests = requestsOf(groups.suggestions);
+      const likeSuggestions = groups.unknown.filter((page) =>
+        blocked
+          .filter((b) => b.page === page)
+          .every(
+            (b) =>
+              cleared(b.url) ||
+              (suggestionRequests.has(endpoint(b.url)) &&
+                !changedRequests.has(endpoint(b.url))),
+          ),
+      );
+      groups.unknown = groups.unknown.filter(
+        (p) => !likeSuggestions.includes(p),
+      );
+      groups.suggestions.push(...likeSuggestions);
       const emit = (
         pages: string[],
-        effect: { severity: "S1" | "S2" | "S4"; severityReason?: string },
+        effect: {
+          severity: "S1" | "S2" | "S3" | "S4";
+          severityReason?: string;
+          fix?: string;
+        },
         title: string,
         lines: string[],
       ) => {
@@ -136,6 +166,7 @@ export const renderResourcesCheck: HandbookCheck = {
         const mine = blocked.filter((b) => pages.includes(b.page));
         out.finding({
           itemIds: ["P3-20"],
+          fix: "Remove the Disallow rules that match scripts, styles, images, fonts or API calls used while rendering (or add a longer Allow rule for them).",
           ...effect,
           title,
           detail: [
@@ -144,7 +175,6 @@ export const renderResourcesCheck: HandbookCheck = {
               .slice(0, 20)
               .map((b) => `${b.page} loads ${b.type} ${b.url} — ${b.rule}`),
           ].join("\n"),
-          fix: "Remove the Disallow rules that match scripts, styles, images, fonts or API calls used while rendering (or add a longer Allow rule for them).",
           fixability: "FIXABLE",
           effort: "S",
           urls: pages,
@@ -179,6 +209,8 @@ export const renderResourcesCheck: HandbookCheck = {
         const e = effectOf(url);
         if (inferred.includes(url))
           return `${url} — not re-rendered; its blocked requests left ${groups.same.length - inferred.length} measured page(s) unchanged`;
+        if (likeSuggestions.includes(url))
+          return `${url} — not re-rendered; on ${groups.suggestions.length - likeSuggestions.length} measured page(s) its blocked requests fed the suggestions block only`;
         const words = `${e?.wordsNormal} words rendered normally, ${e?.wordsBlocked} with the blocked requests aborted`;
         return e?.sameContent
           ? `${url} — same content without them (${words})`
@@ -189,6 +221,17 @@ export const renderResourcesCheck: HandbookCheck = {
         { severity: "S1" },
         "robots.txt blocks resources needed to render the page",
         groups.changed.map(effectLine),
+      );
+      emit(
+        groups.suggestions,
+        {
+          severity: "S3",
+          severityReason:
+            "only a suggestions block depends on them; the page's own text is the same",
+          fix: "Nothing is wrong with the page's own content. If the suggested links should count for Google, put the block in the server HTML or allow its request in robots.txt.",
+        },
+        'robots.txt hides a suggestions block ("You may also like") from Google',
+        groups.suggestions.map(effectLine),
       );
       emit(
         groups.same,

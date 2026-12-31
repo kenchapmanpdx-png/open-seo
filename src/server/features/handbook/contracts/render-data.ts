@@ -48,7 +48,17 @@ export type RenderData = {
         sameContent: boolean;
         /** Up to 5 text lines present only in the normal render. */
         missing: readonly string[];
+        /**
+         * The text differs only in a suggestions block ("You may also like");
+         * the page's own text is the same. Additive, not K3 (ADR-047).
+         */
+        onlySuggestions?: boolean;
       };
+      /**
+       * Words of suggestion blocks that only JavaScript adds; measured where
+       * P2-01 would open. Additive, not K3 (ADR-047).
+       */
+      suggestionWords?: number;
       /** `<form>` count in the rendered DOM (P2-08 JS-only forms). 1.3.0 */
       forms?: number;
       /**

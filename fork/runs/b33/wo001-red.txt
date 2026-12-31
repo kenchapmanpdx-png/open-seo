@@ -1,0 +1,10 @@
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/server/features/handbook/checks/render-parity.test.ts > renderParityCheck > does not call an added suggestions block core content (B33 WO-001)
+AssertionError: expected 'OPEN' to be 'PASS' // Object.is equality
+ FAIL  src/server/features/handbook/checks/render-resources.test.ts > renderResourcesCheck > reports a blocked suggestions block as nice to have, on unmeasured pages too (B33 WO-001)
+AssertionError: expected [ [ 'S1', …(1) ], [ 'S2', …(1) ] ] to deeply equal [ [ 'S3', [ …(2) ] ] ]
+ FAIL  src/server/features/handbook/collectors/sidecar-effects.test.ts > robotsBlockedEffect (P3-20 by effect) > tells a missing suggestions block from missing page text
+AssertionError: expected { …(5) } to match object { sameContent: false, …(1) }
+ FAIL  src/server/features/handbook/collectors/sidecar-effects.test.ts > robotsBlockedEffect (P3-20 by effect) > keeps the must-fix when the page's own text is missing as well
+AssertionError: expected 'Product name Variant Email Notify me …' not to contain 'Pine candle'
+      Tests  4 failed | 23 passed (27)

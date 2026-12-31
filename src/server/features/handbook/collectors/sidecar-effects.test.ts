@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CollectedData } from "@/server/features/handbook/contracts/collectors";
 import { renderResponseSchema } from "@/server/features/handbook/contracts/sidecar";
+import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
 import { robotsBlockedEffect, withRestartRetry } from "./sidecar-effects";
 
 describe("withRestartRetry (WO-B19-016)", () => {
@@ -123,5 +124,38 @@ describe("robotsBlockedEffect (P3-20 by effect)", () => {
     expect(effect?.missing).toEqual([
       "Free estimates on every new system install.",
     ]);
+  });
+
+  // antiquecandleco.com 2026-12-30: /recommendations/products is disallowed.
+  const own = `<section><h1>Safety Matchbox</h1><p>${steady}</p><p>Product name Variant Email Notify me</p></section>`;
+  const block =
+    '<product-recommendations class="related-products"><h2>You may also like</h2><p>Pine candle in a 16 oz jar for the hearth.</p></product-recommendations>';
+  const textOf = (body: string) =>
+    extractHtmlFacts(response(body).html, "https://a.test/").markup.text;
+
+  it("tells a missing suggestions block from missing page text", async () => {
+    const full = own + block;
+    const effect = await robotsBlockedEffect(
+      async (abort) => page(abort.length ? own : full),
+      response(full),
+      textOf(full),
+      robots,
+    );
+    expect(effect).toMatchObject({ sameContent: false, onlySuggestions: true });
+  });
+
+  it("keeps the must-fix when the page's own text is missing as well", async () => {
+    const price = "<p>The matchbox costs twelve dollars this winter.</p>";
+    const full = own + price + block;
+    const effect = await robotsBlockedEffect(
+      async (abort) => page(abort.length ? own : full),
+      response(full),
+      textOf(full),
+      robots,
+    );
+    expect(effect?.sameContent).toBe(false);
+    expect(effect?.onlySuggestions).toBeUndefined();
+    expect(effect?.missing.join(" ")).toContain("twelve dollars");
+    expect(effect?.missing.join(" ")).not.toContain("Pine candle");
   });
 });

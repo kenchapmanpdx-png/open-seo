@@ -164,6 +164,28 @@ describe("createJudge", () => {
     expect(log).toHaveBeenCalledTimes(2);
   });
 
+  it("gives a cut-off answer twice the room, and pays for both", async () => {
+    let call = 0;
+    const model = new MockLanguageModelV3({
+      doGenerate: async () => {
+        call += 1;
+        return call === 1
+          ? {
+              ...generated({}),
+              content: [{ type: "text" as const, text: '{"verdict":"pa' }],
+              finishReason: { unified: "length" as const, raw: "length" },
+            }
+          : generated(pass);
+      },
+    });
+    const { judge } = judgeWith(model);
+    const verdict = await judge(input);
+    expect(verdict.verdict).toBe("pass");
+    const [first, second] = model.doGenerateCalls;
+    expect(second?.maxOutputTokens).toBe(2 * (first?.maxOutputTokens ?? 0));
+    expect(verdict.call.tokensOut).toBe(200);
+  });
+
   it("answers an unchanged prompt from the cache at no cost and never caches unsure", async () => {
     const store = new Map<string, LlmVerdict>();
     const cache: VerdictCache = {

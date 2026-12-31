@@ -1,0 +1,10 @@
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/server/features/handbook/llm/map.test.ts > unreadable AI answers (B33 WO-002) > keeps the page as `other` when the type stays unknown
+AssertionError: expected undefined to be 'other' // Object.is equality
+ FAIL  src/server/features/handbook/llm/map.test.ts > unreadable AI answers (B33 WO-002) > reads a page in halves when the answer is cut off at the length limit
+AssertionError: expected [ 'alpha 2025' ] to deeply equal [ 'alpha 2025', 'omega 2026' ]
+ FAIL  src/server/features/handbook/llm/map.test.ts > unreadable AI answers (B33 WO-002) > does not store a page of which a part stayed unreadable, and says so
+AssertionError: expected { profile: { …(28) }, cached: false } to match object { partial: true }
+ FAIL  src/server/features/handbook/llm/map.test.ts > unreadable AI answers (B33 WO-002) > logs why an answer could not be read
+AssertionError: expected "vi.fn()" to be called with arguments: [ 'handbook.map.unreadable', …(1) ]
+      Tests  4 failed | 8 passed (12)

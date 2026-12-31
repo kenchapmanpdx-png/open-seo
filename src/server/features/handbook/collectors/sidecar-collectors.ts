@@ -16,10 +16,6 @@ import { extractHtmlFacts } from "@/server/features/handbook/engine/html-facts";
 import { numericMismatches } from "@/server/features/handbook/engine/numeric-parity";
 import { renderRemovedAiTexts } from "@/server/features/handbook/engine/ai-addressed";
 import { normalizeUrl } from "@/server/features/handbook/checks/support";
-import {
-  lighthouseEscalations,
-  lighthouseMobileBase,
-} from "@/server/features/handbook/engine/escalations";
 import { createLimiter } from "./limiter";
 import {
   LIGHTHOUSE_BATCH_SIZE,
@@ -50,7 +46,13 @@ import {
   withRestartRetry,
 } from "./sidecar-effects";
 import { createAxeCollector } from "./sidecar-axe";
-import { axePage, jsOffNeeded, jsOffView } from "./sidecar-page-facts";
+import { lighthouseTemplates } from "./sidecar-lighthouse";
+import {
+  axePage,
+  jsOffNeeded,
+  jsOffView,
+  suggestionWords,
+} from "./sidecar-page-facts";
 
 /**
  * K3 client collectors (ADR-004): `render`, `axe` and `lighthouse` call the
@@ -210,6 +212,11 @@ export function createSidecarCollectors(config: SidecarConfig) {
             opacityZeroWords: js.value.opacityZeroWords,
             mainWords: js.value.mainWords,
             robotsBlocked,
+            ...suggestionWords(
+              raw,
+              { html: js.value.html, words: jsFacts.words },
+              noJs?.value.html,
+            ),
             firstScreenActions: js.value.firstScreenActions,
             forms: jsFacts.markup.counts.forms,
             // Without the raw snapshot every rendered link would look JS-only.
@@ -287,57 +294,30 @@ export function createSidecarCollectors(config: SidecarConfig) {
     dependsOn: full ? ["templates", "render"] : ["templates"],
     async collect(ctx, collected) {
       startUnit(ctx.deadline);
-      const home = new URL("/", ctx.origin).href;
-      const mobile = lighthouseRun(ctx, "mobile");
-      const missed: Missed = [];
-      const onFail = (url: string, reason: string) =>
-        missed.push({ url, reason });
       if (!full) {
+        if (collected.lighthouse) return collected.lighthouse;
+        const home = new URL("/", ctx.origin).href;
+        const missed: Missed = [];
         const samples = sampleUrls(collected);
         const urls = samples
           ? [home, ...samples.filter((u) => u !== home)].slice(0, 3)
           : null;
         return withMissed(
-          await perUrl(ctx, "lighthouse", urls, mobile, onFail),
+          await perUrl(
+            ctx,
+            "lighthouse",
+            urls,
+            lighthouseRun(ctx, "mobile"),
+            (url, reason) => missed.push({ url, reason }),
+          ),
           missed,
         );
       }
       if (config.lighthouse === "all")
         return lighthouseAllBatch(ctx, collected);
-      // `full` (HANDBOOK_LIGHTHOUSE=templates): rank-1 of every template
-      // (cap 15) + 3 heaviest pages on mobile, home on desktop, then the
-      // LCP > 4 s and > 5 MB escalations (FULL-READ §4) on mobile.
-      const baseUrls =
-        collected.templates?.status === "ok"
-          ? lighthouseMobileBase(collected)
-          : null;
-      const base = await perUrl(ctx, "lighthouse", baseUrls, mobile, onFail);
-      const desktop = await perUrl(
-        ctx,
-        "lighthouse",
-        [home],
-        lighthouseRun(ctx, "desktop"),
-        onFail,
+      return lighthouseTemplates(ctx, collected, (form) =>
+        lighthouseRun(ctx, form),
       );
-      const baseRuns = base.status === "ok" ? base.pages : [];
-      const { slow, heavy } = lighthouseEscalations(collected, baseRuns);
-      const tried = new Set((baseUrls ?? []).map(normalizeUrl));
-      const more = [...slow, ...heavy]
-        .flatMap((f) => f.urls)
-        .filter((u) => {
-          if (tried.has(normalizeUrl(u))) return false;
-          tried.add(normalizeUrl(u));
-          return true;
-        });
-      const escalated =
-        more.length > 0
-          ? await perUrl(ctx, "lighthouse", more, mobile, onFail)
-          : ({ status: "unavailable", reason: "none" } as const);
-      const pages = [base, desktop, escalated].flatMap((r) =>
-        r.status === "ok" ? r.pages : [],
-      );
-      if (pages.length > 0) return withMissed({ status: "ok", pages }, missed);
-      return base.status === "ok" ? base : desktop;
     },
   };
 

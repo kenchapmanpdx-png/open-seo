@@ -41,6 +41,18 @@ describe("renderParityCheck", () => {
     expect(statusOf(result, "P2-09")).toBe("OPEN");
   });
 
+  it("does not call an added suggestions block core content (B33 WO-001)", async () => {
+    const page = rendered("/x", 400);
+    const result = await run({
+      ...page,
+      js: { ...page.js, suggestionWords: 260 },
+    });
+    expect(statusOf(result, "P2-01")).toBe("PASS");
+    // The word difference itself is still reported.
+    expect(statusOf(result, "P2-09")).toBe("OPEN");
+    expect(result.findings[0]?.detail).toContain("260 in a suggestions block");
+  });
+
   it("passes when raw and rendered match", async () => {
     const result = await run(rendered("/x", 105));
     expect(

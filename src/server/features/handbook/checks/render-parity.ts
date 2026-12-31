@@ -25,6 +25,10 @@ export function isWordDrift(raw: number, rendered: number): boolean {
 }
 const JS_ONLY_WORDS = 150;
 const JS_ONLY_SHARE = 0.4;
+
+/** JavaScript adds enough text to be core content (P2-01). */
+export const isJsOnly = (raw: number, rendered: number) =>
+  rendered - raw >= JS_ONLY_WORDS && rendered - raw >= JS_ONLY_SHARE * rendered;
 const OPACITY_WORDS = 30;
 /** Share of a page's rendered words at opacity:0 that makes P2-07 S2. */
 const MOSTLY_HIDDEN = 0.5;
@@ -35,6 +39,8 @@ type Pair = {
   templateKey: string | null;
   raw: number;
   rendered: number;
+  /** Of `rendered`: suggestion blocks that only JavaScript adds (B33 WO-001). */
+  suggestions: number;
   /** Words of the browser's JS-off view; null = not opened, the server HTML stands in. */
   noJs: number | null;
   opacityZero: number;
@@ -54,7 +60,7 @@ const jsOff = (p: Pair) =>
     ? "browser JS off not opened"
     : `browser JS off ${p.noJs} words`;
 const numbers = (p: Pair) =>
-  `raw (JS off, server HTML) ${p.raw} words · rendered ${p.rendered} words · ${jsOff(p)}`;
+  `raw (JS off, server HTML) ${p.raw} words · rendered ${p.rendered} words${p.suggestions > 0 ? ` (${p.suggestions} in a suggestions block)` : ""} · ${jsOff(p)}`;
 
 const mostlyHidden = (p: Pair) =>
   p.opacityZero > MOSTLY_HIDDEN * Math.max(p.opacityBase, 1);
@@ -88,6 +94,7 @@ export const renderParityCheck: HandbookCheck = {
           templateKey: templateOf.get(normalizeUrl(r.url)) ?? null,
           raw: snap.wordsRaw,
           rendered: r.js.words,
+          suggestions: r.js.suggestionWords ?? 0,
           noJs: r.noJs.opacityZeroWords === undefined ? null : r.noJs.words,
           opacityZero: r.js.opacityZeroWords,
           opacityBase: r.js.mainWords ?? r.js.words,
@@ -122,10 +129,9 @@ export const renderParityCheck: HandbookCheck = {
     const passRefs = () => pairs.slice(0, 3).flatMap(refs);
 
     // P2-01 — core content added by JavaScript (deterministic part).
-    const jsOnly = pairs.filter(
-      (p) =>
-        p.rendered - p.raw >= JS_ONLY_WORDS &&
-        p.rendered - p.raw >= JS_ONLY_SHARE * p.rendered,
+    // "You may also like" is about other pages, never this page's core content.
+    const jsOnly = pairs.filter((p) =>
+      isJsOnly(p.raw, p.rendered - p.suggestions),
     );
     if (jsOnly.length > 0)
       out.finding({
