@@ -18,7 +18,7 @@ Inputs: this file, `fork/reports/B33.md`, `fork/reports/B32.md`, `fork/adr/ADR-0
 | 003 | Speed test: a second part measures what the first one's 20 minutes left over                         | built  |
 | 004 | Sign-in check before the build; a stopped build says why (terminal, log, Windows message)            | built  |
 
-### WO-B33-090 — exit (PC)
+### WO-B33-090 — exit (PC) — done run 126 (`fork/reports/B33.md` § Exit)
 
 - Session checks against `fork/BASELINE.md`; BadGEO 0 / 0 (118 pages) and GoodGEO 0 with sidecar 4778.
 - The whole-site before / after runs of B32 are done (chat, in the app, 2026-12-30; table in `fork/reports/B32.md`): do not repeat them.

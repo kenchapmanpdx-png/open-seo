@@ -3,7 +3,7 @@
 //
 //   --base http://127.0.0.1:3001  --url https://salonvata.com/  --max-pages <n>
 //   --label <name>  [--project <id>]  [--via button|form|check-page]  [--no-wait-handbook]
-//   [--timeout-min 60]  [--audit <id>]
+//   [--timeout-min 60]  [--audit <id>]  [--skip /blogs/,/tag/] (check-page only)
 //
 // Resolves the B13 test project (A11; created once through the UI, id kept in
 // fork/runs/_ops/test-project-id), turns its Handbook on through the Handbook
@@ -51,6 +51,7 @@ function parseArgs(argv) {
     timeoutMin: 60,
     audit: null,
     size: "quick",
+    skip: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -69,6 +70,7 @@ function parseArgs(argv) {
     else if (a === "--timeout-min") opts.timeoutMin = Number(next());
     else if (a === "--audit") opts.audit = next();
     else if (a === "--size") opts.size = next();
+    else if (a === "--skip") opts.skip = next();
     else usage(`unknown argument ${a}`);
   }
   if (!opts.label || !/^[\w-]+$/.test(opts.label)) usage("--label <name>");
@@ -315,6 +317,11 @@ async function startAuditViaCheckPage(projectId) {
   const site = page.getByLabel("Website");
   await site.waitFor({ timeout: 60_000 });
   await site.fill(new URL(opts.url).hostname);
+  // `--skip /blogs/,/tag/`: "Leave out sections", one path per line.
+  if (opts.skip)
+    await page
+      .getByLabel("Leave out sections (optional)")
+      .fill(opts.skip.split(",").join("\n"));
   await page
     .getByRole("radio", {
       name:
@@ -338,7 +345,7 @@ async function startAuditViaCheckPage(projectId) {
   const started = page.waitForURL(/\/handbook\/check\?.*auditId=/, {
     timeout: 120_000,
   });
-  if (opts.size === "whole") {
+  if (opts.size === "whole" || opts.skip) {
     const shown = await Promise.race([
       started.then(() => false),
       start.waitFor({ timeout: 120_000 }).then(() => true),
