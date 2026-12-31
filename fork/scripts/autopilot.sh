@@ -5,7 +5,7 @@
 set -u
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
-MODEL="${MODEL:-claude-opus-5-5}"
+MODEL="${MODEL:-claude-opus-5-6}"   # needs Claude Code 2.1.354 or later (claude update)
 PERM_MODE="${PERM_MODE:-auto}"     # auto = classifier-gated (default) · bypassPermissions = isolated VM/container only
 MAX_RUNS="${MAX_RUNS:-60}"
 STALL_LIMIT="${STALL_LIMIT:-3}"    # consecutive runs without a new commit → stop

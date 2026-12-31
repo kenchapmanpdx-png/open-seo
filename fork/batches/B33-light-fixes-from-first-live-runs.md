@@ -1,4 +1,4 @@
-# B33 — Fixes from the first live B32 runs · LIGHT (SINGLE: Opus 5.5)
+# B33 — Fixes from the first live B32 runs · LIGHT (SINGLE: Opus 5.6)
 
 GO (Ken, 2026-12-30: "Yeah, make the four fixes"). WO-001…004 were built and tested by the chat; this batch has only the exit left (WO-B33-090). It also closes WO-B32-090.
 Inputs: this file, `fork/reports/B33.md`, `fork/reports/B32.md`, `fork/adr/ADR-047-suggestion-blocks-and-second-speed-part.md`, `fork/FORK.md`.

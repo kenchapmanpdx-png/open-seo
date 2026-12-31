@@ -17,8 +17,8 @@ Source of truth for architecture, dependencies, model batching, schedule. `fork/
 
 | Mode   | Default  | Models                                                       | Switches |
 | ------ | -------- | ------------------------------------------------------------ | -------- |
-| SINGLE | ✅       | Opus 5.5 for every batch                                     | 0        |
-| SPLIT  | fallback | HEAVY batches Opus 5.5 / Fable 5.2; LIGHT batches Sonnet 5.5 | 6        |
+| SINGLE | ✅       | Opus 5.6 for every batch                                     | 0        |
+| SPLIT  | fallback | HEAVY batches Opus 5.6 / Fable 5.2; LIGHT batches Sonnet 5.5 | 6        |
 
 - SINGLE rules: HEAVY/LIGHT labels stay (they mark where SPLIT would switch). Batch end → set `STATE.md` to the next batch and continue; context full → RUN CHECKPOINT (§1.3). No switch banner, no model guard beyond "is Opus". WOs still written (persistent task list across `/clear`), compact form allowed (Files, Spec, Acceptance required; rest optional). ESCALATE resolved inline. Levers L1/L2 unused.
 - Plan = Claude Ultra: one weekly limit shared by all models (+ a separate Fable cap); verified accounts have no five-hour limit. Sonnet does not open a second pool; it only drains the shared weekly limit more slowly.
@@ -30,7 +30,7 @@ Source of truth for architecture, dependencies, model batching, schedule. `fork/
 
 | Class | Models                                                                         | Owns                                                                                                                                                               |
 | ----- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| HEAVY | Opus 5.5 or Fable 5.2 (interchangeable; Opus preferred for B5 security review) | Architecture, contracts, schema, interpretation of the handbook, hard algorithms, LLM-judge design, scoring, security, reviewing LIGHT output, writing work orders |
+| HEAVY | Opus 5.6 or Fable 5.2 (interchangeable; Opus preferred for B5 security review) | Architecture, contracts, schema, interpretation of the handbook, hard algorithms, LLM-judge design, scoring, security, reviewing LIGHT output, writing work orders |
 | LIGHT | Sonnet 5.5                                                                     | Executing work orders against frozen contracts: checks from spec, fixtures, tests, UI on existing patterns, ports with a mapping, scripts, docs, deploy files      |
 
 ### 1.2 Batching rules
@@ -58,7 +58,7 @@ Source of truth for architecture, dependencies, model batching, schedule. `fork/
 - End of batch: full checks, batch report `fork/reports/B{n}.md`, `STATE.md` → next batch, commit + push, print:
   ```
   === BATCH B{n} COMPLETE — SWITCH MODEL ===
-  1. /model → {Sonnet 5.5 | Opus 5.5 or Fable 5.2}
+  1. /model → {Sonnet 5.5 | Opus 5.6 or Fable 5.2}
   2. /clear
   3. Read fork/STATE.md and continue the build.
   ```
@@ -80,12 +80,12 @@ Source of truth for architecture, dependencies, model batching, schedule. `fork/
 ### 1.7 Autonomy (default AUTOPILOT)
 
 - Goal: zero Ken interaction between start and `status: done`.
-- Driver: `bash fork/scripts/autopilot.sh` (WSL). Loops `claude -p "Read fork/STATE.md and continue the build…" --model claude-opus-5-5 --permission-mode auto`; one fresh context per run, so no `/clear`.
+- Driver: `bash fork/scripts/autopilot.sh` (WSL). Loops `claude -p "Read fork/STATE.md and continue the build…" --model claude-opus-5-6 --permission-mode auto`; one fresh context per run, so no `/clear`.
 - Stops only on: `status: done` (exit 0) · `status: needs-ken` (2) · 3 runs without a new commit (3) · usage limit (4) · MAX_RUNS 60 (5). Re-running resumes from `STATE.md`.
 - Permission mode `auto`: a classifier reviews each action; deny rules in `.claude/settings.local.json` still apply in every mode. Repeated classifier blocks abort a headless run → the loop retries; stall rule stops it. `PERM_MODE=bypassPermissions` only on an isolated VM/container (WSL can reach Windows drives).
 - Agent behavior: never asks, never waits; defaults + ADRs decide; missing credentials → only dependent steps `BLOCKED-KEN`; `needs-ken` only when nothing else can proceed.
 - Every Ken input moves before start: credentials in `.env.local`, access set up, `bash fork/scripts/preflight.sh` all PASS (§7).
-- Fallback: INTERACTIVE — `claude --model claude-opus-5-5 --permission-mode auto`, type the universal command once; the agent keeps going through checkpoints (auto-compact) instead of exiting.
+- Fallback: INTERACTIVE — `claude --model claude-opus-5-6 --permission-mode auto`, type the universal command once; the agent keeps going through checkpoints (auto-compact) instead of exiting.
 - Watch progress: `tail -f fork/runs/autopilot.log`, `fork/STATE.md`, `fork/reports/`.
 
 ## 2. Work classification
@@ -269,7 +269,7 @@ Source of truth for architecture, dependencies, model batching, schedule. `fork/
 | B7 v2 + maintenance                 | HEAVY                  | 43–44 | 2–3       | v2.0 tagged; playbooks written                                                                                                             |
 
 - Totals: 7 batches · 28–41 runs · SINGLE mode 0 switches (SPLIT: 6).
-- "Model" column = class label; in SINGLE mode every batch runs on Opus 5.5.
+- "Model" column = class label; in SINGLE mode every batch runs on Opus 5.6.
 - First useful output: end of B2 (deterministic handbook audit on any site via CLI + UI).
 
 ## 6. Single-day mode

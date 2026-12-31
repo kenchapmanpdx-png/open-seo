@@ -4,7 +4,7 @@ Six loops keep the fork current (BLUEPRINT §9). Each loop is a runnable checkli
 
 `Read fork/MAINTENANCE.md and run loop M<n>.`
 
-Rules from `fork/FORK.md` still apply: never ask Ken, record decisions, never open `.env*`, log upstream edits in `fork/UPSTREAM-EDITS.md`. In SINGLE mode every loop runs on Opus 5.5. In SPLIT mode use the Model column; a loop that needs both models switches once, at the marked step.
+Rules from `fork/FORK.md` still apply: never ask Ken, record decisions, never open `.env*`, log upstream edits in `fork/UPSTREAM-EDITS.md`. In SINGLE mode every loop runs on Opus 5.6. In SPLIT mode use the Model column; a loop that needs both models switches once, at the marked step.
 
 | Loop                | Trigger                                        | Model                    | Output                                                           |
 | ------------------- | ---------------------------------------------- | ------------------------ | ---------------------------------------------------------------- |

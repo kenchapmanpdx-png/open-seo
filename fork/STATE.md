@@ -1,12 +1,12 @@
 # STATE (read first, every run)
 
 autonomy: AUTOPILOT (AUTOPILOT = unattended, BLUEPRINT §1.7; INTERACTIVE = Ken typed the command in a live session)
-mode: SINGLE (SINGLE = Opus 5.5 for every batch; SPLIT = fallback, BLUEPRINT §1.0)
+mode: SINGLE (SINGLE = Opus 5.6 for every batch; SPLIT = fallback, BLUEPRINT §1.0)
 status: not-started (not-started | in-progress | needs-ken | done)
 needs_ken: (none; B33 exit is unattended). WO-B31-008 stays BLOCKED-KEN, see § needs_ken detail.
 current_batch: B33
 batch_file: fork/batches/B33-light-fixes-from-first-live-runs.md
-required_model: Opus 5.5 (SINGLE)
+required_model: Opus 5.6 (SINGLE)
 current_run: 125
 next_action: B32 and B33 were built and tested by the chat 2026-12-30 (`fork/reports/B32.md`, `fork/reports/B33.md`); run WO-B33-090 (exit) only, it closes WO-B32-090 too. Then: M1 (was due 2026-12-26); next field round (3 matched sites, Screaming Frog as second opinion, M6).
 contracts_version: 1.15.0 (B32: ADR-046 K3 `axe` on /render, `Coverage.gaps`, `missed` / `unchecked` / `timeLimit`; sidecars need a rebuild; 1.14.0 B31 run 125: ADR-045 Coverage.resourcesCap (SUPP-20 cap note), sidecars need rebuild; 1.13.0 B30 run 120: ADR-044 ProbeFailure + OutboundData.links[].failure, LinkProbe split to contracts/link-probe.ts; sidecars need rebuild; 1.12.0 B28 run 114: ADR-042 K3 POST /tls request / response, collector `certificate` (SUPP-28, wiring run 115); sidecar 1.4.0; B19 run 89: ADR-033 K3 abortUrls / mainWords / aborted robots, RenderData js.mainWords + js.robotsBlocked; 1.10.0 B17 run 84: ADR-032 PageSnapshot `redirectChain` + `doctype`, SUPP-21…26; 1.9.0 B15 run 82: ADR-031 collectors `linkTargets` + `resources`, `LinkProbe`, SUPP-20; 1.8.0 B14 run 76: ADR-029 report categoryScores + finding categories; 1.7.0 B11 run 55: scaled content + copy quality additions, ADR-022…024; 1.6.0 B10 run 53: closed B9 escalations — SafeFetch ttfbMs + request headers, bot-fetch excerpt, noJs opacity count, PageMarkup.firstAnswerNosnippet, EVIDENCE_RETAIN_RUNS 2; no K3 change; 1.5.1 B8 R2 follow-up: additive B9 inputs, render-data split, no K3 change; 1.5.0 B8 R2: K2/K3 full-read additions, K14 PageProfile, K15 SiteFactMap, SUPP registry, report depth/coverage/escalations; 1.4.0 B5 R3: integration contracts K9–K13, ADR-013…017; B5 R3: integration contracts K9–K13, ADR-013…017; 1.3.0 B5 R1: loose K8 MCP outputs, `CheckContext.fetchOffsite`, render forms, axe sampleTexts, Lighthouse renderBlocking; 1.2.0 B3 R2; 1.1.0 B3 R1; 1.0.0 frozen at end of B1)
@@ -54,7 +54,7 @@ Optional BLOCKED-KEN items (do not block B8–B11):
 ## Protocol (every run)
 
 1. Never ask Ken a question and never wait for input. Unclear → choose the documented default (BLUEPRINT, ADRs, build-plan) or the most conservative reversible option; record the choice in the batch report.
-2. Model guard: SINGLE → must be Opus 5.5 (Fable 5.2 accepted). SPLIT → own model vs batch's Model column. Mismatch → set `status: needs-ken`, `needs_ken: switch model to …`, commit, exit.
+2. Model guard: SINGLE → must be Opus 5.6 (Fable 5.2 accepted; a build already started on Opus 5.5 may finish). SPLIT → own model vs batch's Model column. Mismatch → set `status: needs-ken`, `needs_ken: switch model to …`, commit, exit.
 3. Set `status: in-progress`. Open `batch_file`; resume at `next_action`.
 4. Missing credential or access (run `bash fork/scripts/preflight.sh`; never read `.env*`) → mark only the dependent WOs/steps `BLOCKED-KEN` and continue everything else.
 5. End of run scope or ~70% context: commit (every run must produce ≥1 commit; it is the autopilot progress signal), update this file (run log, next_action; table rows with single-space cells — the Run log and `fork/queue.md` sit inside prettier-ignore blocks, so prettier does not pad them). AUTOPILOT → exit. INTERACTIVE → keep going (auto-compact handles context).
